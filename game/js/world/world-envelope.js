@@ -301,7 +301,7 @@ export function collectChunkDeltas(snapshot) {
     // Land reshaping: terraces, drainage and the biome works ledgers.
     // Regional simulation: per-chunk stocks, wildlife and recent events are
     // indexed into the existing resources, animals and events delta buckets.
-    const regionalRows = regionalChunkDeltaRows();
+    const regionalRows = regionalChunkDeltaRows(source.regional);
     for (const row of regionalRows.resources) add("resources", row[1] * CHUNK_SIZE, row[2] * CHUNK_SIZE, row);
     for (const row of regionalRows.animals) add("animals", row[1] * CHUNK_SIZE, row[2] * CHUNK_SIZE, row);
     for (const row of regionalRows.events) add("events", row[1], row[2], row);

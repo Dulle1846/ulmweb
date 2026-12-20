@@ -831,24 +831,34 @@ export function getRegionalSnapshot() {
 
 // Rows indexed into the existing chunk delta domains (resources, animals,
 // events) so chunk records show regional changes without a second save file.
-export function regionalChunkDeltaRows() {
-    const regional = ensureRegionalState();
+export function regionalChunkDeltaRows(source) {
+    // Callers that pass a save snapshot must get rows derived from that
+    // snapshot only. Reading live state here makes an async chunk save race
+    // the next simulation tick and drop changed chunks from the store.
+    const regional = source === undefined
+        ? ensureRegionalState()
+        : (source && typeof source === "object" && !Array.isArray(source) ? source : { chunks: {} });
+    const chunks = regional.chunks && typeof regional.chunks === "object" ? regional.chunks : {};
     const resources = [], animals = [], events = [];
-    for (const rec of Object.values(regional.chunks)) {
+    for (const rec of Object.values(chunks)) {
+        if (!rec || typeof rec !== "object") continue;
+        const stock = rec.resources && typeof rec.resources === "object" ? rec.resources : {};
         resources.push([
             "regional", rec.cx, rec.cy,
-            round(rec.resources.timber, 1), round(rec.resources.stone, 1), round(rec.resources.ore, 1),
-            round(rec.resources.coal, 1), round(rec.resources.precious, 1), round(rec.resources.rare, 1),
-            round(rec.fertility, 1), round(rec.resources.fish, 1), round(rec.resources.water, 1),
-            round(rec.resources.game, 1), Math.round(rec.population), Math.round(rec.forest),
+            round(stock.timber, 1), round(stock.stone, 1), round(stock.ore, 1),
+            round(stock.coal, 1), round(stock.precious, 1), round(stock.rare, 1),
+            round(rec.fertility, 1), round(stock.fish, 1), round(stock.water, 1),
+            round(stock.game, 1), Math.round(Number(rec.population) || 0), Math.round(Number(rec.forest) || 0),
         ]);
-        for (const [species, count] of Object.entries(rec.wildlife).slice(0, 4)) {
-            animals.push(["regional-fauna", rec.cx, rec.cy, species, Math.round(count)]);
+        const wildlife = rec.wildlife && typeof rec.wildlife === "object" ? rec.wildlife : {};
+        for (const [species, count] of Object.entries(wildlife).slice(0, 4)) {
+            animals.push(["regional-fauna", rec.cx, rec.cy, species, Math.round(Number(count) || 0)]);
         }
         const tx = rec.cx * CHUNK_SIZE + CHUNK_SIZE / 2;
         const ty = rec.cy * CHUNK_SIZE + CHUNK_SIZE / 2;
-        for (const event of rec.events.slice(-2)) {
-            events.push(["regional", tx, ty, String(event.kind || "event").slice(0, 24) + ":" + Math.round(event.severity), event.year]);
+        const recEvents = Array.isArray(rec.events) ? rec.events : [];
+        for (const event of recEvents.slice(-2)) {
+            events.push(["regional", tx, ty, String(event?.kind || "event").slice(0, 24) + ":" + Math.round(Number(event?.severity) || 0), Number(event?.year) || 0]);
         }
     }
     return { resources, animals, events };

@@ -10,7 +10,7 @@ import {
     materializeRegionalChunk, normalizeRegionalSnapshot, regionalChunkDeltaRows, resetRegionalSimulation,
     restoreRegionalState, serializeRegionalState, validateRegionalSnapshot,
 } from "../../js/systems/regional-simulation.js";
-import { collectChunkDeltas, buildWorldEnvelope } from "../../js/world/world-envelope.js";
+import { buildWorldChunkRecords, collectChunkDeltas, buildWorldEnvelope, validateChunkRecord } from "../../js/world/world-envelope.js";
 import { createWorldMapState } from "../../js/systems/world-map.js";
 
 function setupRealm() {
@@ -223,6 +223,39 @@ test("regional stocks, wildlife and events become chunk delta rows in the existi
     const envelope = buildWorldEnvelope(snapshot);
     assert.ok(envelope.chunkIndex.some(row => row.cx === rec.cx && row.cy === rec.cy));
     assert.ok(envelope.indexHash.length >= 8);
+});
+
+test("regional chunk delta rows come from the saved snapshot, not the live ledger", () => {
+    setupRealm();
+    const chunks = dryFrontierChunks(2);
+    for (const chunk of chunks) setFrontierExploredAt(chunk.cx * 32 + 16, chunk.cy * 32 + 16, true);
+    for (let year = 2; year <= 5; year++) advanceRegionalSimulation({ year, budget: 12 });
+    const snapshot = {
+        worldSeed: state.worldSeed, worldOptions: state.worldOptions, terrainVersion: 1,
+        worldW: 160, worldH: 160, tick: state.tick, explored: state.explored,
+        frontier: serializeFrontierState(), regional: serializeRegionalState(),
+        entities: [], roads: { tiles: {} }, resourceGeography: null, treeVegetation: null,
+        forestSuccession: null, geology: null, water: null, biomeAtlas: null,
+    };
+    const before = JSON.stringify(collectChunkDeltas(snapshot).map.get(chunks[0].cx + "," + chunks[0].cy)?.deltas.resources || []);
+    // Advance the live ledger after the snapshot was taken, as the game loop
+    // does before an async chunk save validates its records.
+    for (let year = 6; year <= 8; year++) advanceRegionalSimulation({ year, budget: 12 });
+    restoreRegionalState({ ...JSON.parse(JSON.stringify(snapshot.regional)), lastUpdatedYear: 99 });
+    const frozen = JSON.stringify(collectChunkDeltas(snapshot).map.get(chunks[0].cx + "," + chunks[0].cy)?.deltas.resources || []);
+    assert.equal(frozen, before, "snapshot delta rows must not follow the live regional ledger");
+    const envelope = buildWorldEnvelope(snapshot);
+    const built = buildWorldChunkRecords(snapshot);
+    assert.equal(built.records.length, envelope.chunkIndex.length);
+    const hashes = new Map(envelope.chunkIndex.map(entry => [entry.cx + "," + entry.cy, entry.deltaHash]));
+    for (const record of built.records) {
+        const check = validateChunkRecord(record, {
+            worldId: envelope.worldId, key: record.key, cx: record.cx, cy: record.cy,
+            generatorVersion: envelope.generatorVersion,
+        });
+        assert.ok(check.ok, `record ${record.key} must validate: ${check.code || ""} ${check.reason || ""}`);
+        assert.equal(record.deltaHash, hashes.get(record.key));
+    }
 });
 
 test("regional reset and unknown chunks stay bounded and deterministic", () => {
