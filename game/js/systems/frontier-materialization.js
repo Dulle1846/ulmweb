@@ -199,6 +199,14 @@ export function materializeFrontierChunk(cx, cy, { force = false } = {}) {
     const occupied = new Set();
     const buildingRows = [];
     const roadRows = [];
+    // All five baseline samples (including the chunk centre) are water: this
+    // is an open-water chunk with no population or court site. Record it
+    // without probing dozens of dry-tile candidates, which made the first
+    // frontier crossing a long task.
+    if (Number(baseline.landRatio) <= 0) {
+        rec.materialized = buildMaterializedRecord(rec, x, y, province, [], [], null, "");
+        return rec.materialized;
+    }
 
     // A province's power-centre chunk hosts its court settlement. Other dry
     // chunks with people host a smaller hamlet or works tied to the regional
@@ -411,7 +419,7 @@ export function advanceFrontierMaterialization(budgetMs = 1.4) {
     if (!queue.length || !state.hasStarted || !frontierEnabled()) return 0;
     const started = typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
     let processed = 0;
-    while (queue.length && processed < 2) {
+    while (queue.length && processed < 1) {
         if (processed > 0 && (typeof performance !== "undefined" ? performance.now() : Date.now()) - started > budgetMs) break;
         const item = queue.shift();
         queued.delete(item.key);
