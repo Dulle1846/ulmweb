@@ -303,6 +303,86 @@ event panel and phone `REGION`/home buttons are readable with no clipped or
 hidden controls and no black or white tiles. Local suite: **2,257 / 2,257**
 tests pass.
 
+## 3.129.0 live verification
+
+Commits for 3.129.0: runtime and source-fix commit
+`35a7b960603ac3bbee9b6f61b62cf2604229500f` (complete chunk delta coverage in
+`js/world/world-envelope.js`, expanded lifecycle proof, strict evidence gate,
+version bump, docs and working-tree spec audit); `5eee1ced9ee11cac010c852e5f573d4488c2a0e1`
+(re-stamped only the committed-tree spec-coverage metadata and audit docs);
+`595bb6fdd08f543b1f9636e946450dc19922cd3d` (proof-only reload pause and wider
+unload-save wait); measured app commit
+`d4e713b684140f18ea4f4ab45eac1a0f8c84d05c` (re-staged only the root evidence
+summary marker; its first-attempt browser matrix passed and both hosts served
+it); and the evidence commit that adds the live captures, summary index,
+runtime-equivalence artifact and these verification paragraphs. These commits
+share one runtime tree (589 runtime files, runtime hash
+`7fc2a94cc05a8e8a0b4831e0712829bf4fab4b8ad7edeccf16a21b2e9221745d`; 590 / 590
+served package files matched on canonical and mirror, recorded in
+`artifacts/player-session-final/runtime-equivalence-d4e713b6.json`). The spec
+`evidenceCommit`/`auditRecordCommit` fields name the spec-audit anchor
+`35a7b960` (1,896 / 1,896 points across 55 sections, sourceHash
+`c308136b2bf8c4553aeaa136e9e93795cd8a79e9c93b7502feca47edf58c9c03`,
+committed-tree).
+
+Player-perspective chunk persistence proofs on both hosts
+(`artifacts/chunk-persistence-lifecycle/live-canonical-d4e713b6/proof.json` and
+`artifacts/chunk-persistence-lifecycle/live-mirror-d4e713b6/proof.json`, six
+screenshots each, zero page or console errors): the player cut two trees at
+`100:52` and planted one ash, prospected and mined the deposit at `20:20` to
+exhaustion, raised irrigation full at `116:24`, placed, completed and
+demolished tent `e5o-1l`, founded `Northgate` at `85,87` with town hall
+`e5o-1m`, placed farm `e5o-1n` with field at `89:85` (fertility 16.16 /
+16.24), sold six seasonal rounds for 387.8 / 387.4 gold, discovered biome
+`biome-10` (27 / 24 seen, survey level 2, elk population 3), cancelled the
+special-biome tent `e5o-1o`, hunted elk to 0 and reintroduced population 3 from
+three surviving wild sources, explored 5,351 tiles over 9 frontier chunks and
+placed road `426:42` while playing live (145.4 / 148.2 s). Every flow passed on
+both hosts: (a) 44 / 44 chunks restored with identical record digest; (b) road
+`377:88` out of view saved on unload in 4.95 / 6.82 s and restored 58 / 58;
+(c) browser close reconciled in 16 / 2 ms and restored 58 / 58; (d) four roads
+in chunks `11,2`, `12,2`, `11,3` and `12,3` restored 58 / 58; (e) 198 / 198
+chunks restored with 150 / 149 streamer evictions, six edited road chunks
+evicted, duplicate resave skipped and matching terrain; (f) corrupt `0,0`,
+legacy `-1,-2`, missing `0,1` and `1,0`, orphan `999,999` and stale staging
+rolled back, faulted restore kept 195 / 198, visible Save repaired 198 / 198
+and reload restored 198 / 198 clean; (g) the staged journal rolled back to
+baseline revision 1436 / 1423 with 198 / 198 chunks, crash road `90:87` was
+absent as expected, then repair and reload were clean; (h) the schema-16
+fixture migrated to schema 18 / legacy generator 1 with preserved terrain hash
+`5e290124`, buildings, inventory, old bounds and 41 initial chunks, then
+restored 53 / 53 clean after exploring 16 outer chunks with the old terrain
+hash unchanged and an identical record digest.
+
+Player playtest and streaming proofs on the same measured commit:
+
+- **Desktop full playthrough** (`artifacts/p4-playtest/live-canonical-d4e713b6/`,
+  `artifacts/p4-playtest/live-mirror-d4e713b6/`): 3,830 / 3,628 frames, frame
+  p95 **50 / 50 ms**, 9 / 30 long tasks, 284 / 281 worker jobs, legs
+  289 / 222 / 511 / 444 tiles, matching worker checksums and 7 screenshots.
+- **Throttled low-end mobile full playthrough**: 4,102 / 4,093 frames, frame
+  p95 **33.5 / 50 ms**, 9 / 18 long tasks, 227 / 223 worker jobs, legs
+  295 / 227 / 522 / 454 tiles, matching worker checksums and 9 screenshots.
+- **Forced failures** (fail-crash, fail-error and fail-block): all six runs
+  settled with zero pending chunks, p95 33.3 / 50 ms (fail-crash), 33.4 / 50 ms
+  (fail-error) and 33.4 / 33.4 ms (fail-block), 3 screenshots each and matching
+  recovered checksums.
+- **Streaming proofs**
+  (`artifacts/p4-chunk-streaming/live-canonical-d4e713b6/proof.json`,
+  `artifacts/p4-chunk-streaming/live-mirror-d4e713b6/proof.json`):
+  4,171 / 4,139 frames, frame p95 **50 / 50 ms**, 24 / 13 long tasks,
+  232 / 229 worker jobs, 255 / 252 generated chunks, 244 / 241 unloaded with
+  durable writes, 25 / 25 durable hits, 295 / 227 / 522 / 454 travelled tiles,
+  matching worker checksums, 11 lifecycle states, 14 transitions and
+  6 screenshots each.
+- **Six low-end player sessions** on the canonical host stayed inside the
+  55 ms / 50 task budget: action p95 33.4-50 ms, 14-32 long tasks; explore p95
+  50-50.1 ms, 1-4 long tasks; 0 idle long tasks; zero page or console errors;
+  5 units bought for 19 gold in every run.
+
+Full suite: **2,262 / 2,262** tests pass; spec audit covers 1,896 / 1,896
+points across 55 sections; strict `npm run verify:evidence` passes.
+
 ## 3.128.0 live verification
 
 Commits for 3.128.0: source-fix commit
