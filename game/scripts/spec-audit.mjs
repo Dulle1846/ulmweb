@@ -1155,7 +1155,7 @@ const SYSTEM_SPECS = [
             { file: "docs/SAVE_LOAD_DERIVED_VIEWS.md", symbol: "management", role: "contract" }
         ], tests: ["tests/browser/save-load-derived-views.mjs", "tests/ui/master-ui-contract.test.js"] },
         { id: "3.14.3", label: "Additive fields and nested DTOs survive without a schema bump", evidence: [
-            { file: "js/core/save-validation.js", symbol: "SAVE_SCHEMA_VERSION = 18", role: "version guard" },
+            { file: "js/core/save-validation.js", symbol: "SAVE_SCHEMA_VERSION = 19", role: "version guard" },
             { file: "js/core/save-runtime.js", symbol: "createSaveSnapshot", role: "save path" },
             { file: "tests/systems/save-load-derived-views.test.js", symbol: "legacy", role: "legacy defaults" }
         ], tests: ["tests/systems/save-load-derived-views.test.js"] }
@@ -1334,6 +1334,96 @@ const SYSTEM_SPECS = [
         ],
         tests: ["tests/world/world-envelope.test.js", "tests/core/chunk-persistence.test.js", "tests/core/save-infinite.test.js"],
         note: "Release 3.127.0 (schema 18), lifecycle proven for 3.129.0. The snapshot ledgers stay the central save authority; the IndexedDB store mirrors compact per-chunk delta records and never persists deterministic base terrain. See docs/CHUNK_PERSISTENCE.md for the record format, write protocol, recovery, monitoring, quarantine and migration, and for the 3.129.0 real-browser lifecycle proof."
+    }),
+    section("P6", "Living Frontier — game systems across chunk borders", [
+        {
+            id: "6.1", label: "Buildings and settlements work in newly generated regions, keep construction state and never double-build across chunk borders",
+            evidence: [
+                { file: "js/systems/construction.js", symbol: "canPlaceBuilding", role: "placement" },
+                { file: "js/systems/construction.js", symbol: "placeDirectBuilding", role: "construction" },
+                { file: "js/systems/settlement-owners.js", symbol: "syncSettlementSeats", role: "settlement-seats" },
+                { file: "js/simulation/villagers.js", symbol: "frontierBlockedBuildingTiles", role: "far-collision" }
+            ],
+            tests: ["tests/world/living-frontier.test.js", "tests/systems/city-builder.test.js"]
+        },
+        {
+            id: "6.2", label: "Roads span chunks and unloaded regions with persisted bridges, mountain passes, forest paths, global route restoration and transport connectivity",
+            evidence: [
+                { file: "js/systems/road-network.js", symbol: "planRoadNetwork", role: "planned-network" },
+                { file: "js/systems/road-network.js", symbol: "buildRoadNetwork", role: "built-network" },
+                { file: "js/systems/road-network.js", symbol: "describeRoadNetwork", role: "connectivity" },
+                { file: "js/systems/roads.js", symbol: "placeBridge", role: "bridge-structure" },
+                { file: "js/systems/roads.js", symbol: "roadStructureAt", role: "structure-lookup" },
+                { file: "js/simulation/chunk-navigation.js", symbol: "findChunkRoute", role: "global-route" },
+                { file: "js/simulation/chunk-navigation.js", symbol: "globalTerrainStep", role: "terrain-cost" }
+            ],
+            tests: ["tests/world/living-frontier.test.js"]
+        },
+        {
+            id: "6.3", label: "Every chunk owns deterministic resources, specialties, fertility, wildlife and water that survive reload unchanged",
+            evidence: [
+                { file: "js/systems/regional-simulation.js", symbol: "chunkBaseline", role: "deterministic-profile" },
+                { file: "js/systems/regional-simulation.js", symbol: "getChunkRegionalProfile", role: "cached-profile" },
+                { file: "js/systems/regional-simulation.js", symbol: "RESOURCE_KEYS", role: "resource-families" }
+            ],
+            tests: ["tests/world/regional-simulation.test.js"]
+        },
+        {
+            id: "6.4", label: "Ecology continues in chunk space with forest growth, harvesting, regeneration, wildlife movement, soil and water, season and deterministic drought, flood, fire and disease hazards",
+            evidence: [
+                { file: "js/systems/regional-simulation.js", symbol: "advanceRegionalSimulation", role: "annual-pass" },
+                { file: "js/systems/regional-simulation.js", symbol: "simulateChunkYear", role: "ecology-and-hazards" },
+                { file: "js/systems/regional-simulation.js", symbol: "migrateWildlife", role: "wildlife-migration" },
+                { file: "js/systems/regional-simulation.js", symbol: "materializeRegionalChunk", role: "catch-up" }
+            ],
+            tests: ["tests/world/regional-simulation.test.js"]
+        },
+        {
+            id: "6.5", label: "Unloaded chunks advance in bounded yearly slices with production, population, trade, regional events and deterministic save/restore",
+            evidence: [
+                { file: "js/systems/regional-simulation.js", symbol: "REGIONAL_ANNUAL_BUDGET", role: "round-robin-budget" },
+                { file: "js/systems/regional-simulation.js", symbol: "normalizeRegionalSnapshot", role: "normalization" },
+                { file: "js/systems/regional-simulation.js", symbol: "validateRegionalSnapshot", role: "validation" },
+                { file: "js/simulation/simulation.js", symbol: "annual.regional = advanceRegionalSimulation()", role: "annual-task" },
+                { file: "js/core/save-runtime.js", symbol: "restoreRegionalState", role: "restore" },
+                { file: "js/world/world-envelope.js", symbol: "regionalChunkDeltaRows", role: "envelope-deltas" }
+            ],
+            tests: ["tests/world/regional-simulation.test.js", "tests/core/save-infinite.test.js"]
+        },
+        {
+            id: "6.6", label: "Villagers and animals move over chunk borders with global coordinates, long-distance paths, bridge awareness and no lost or duplicate units",
+            evidence: [
+                { file: "js/simulation/villagers.js", symbol: "findPath", role: "hierarchical-and-global-path" },
+                { file: "js/simulation/villagers.js", symbol: "isChunkRouteWalkable", role: "route-walkability" },
+                { file: "js/simulation/villagers.js", symbol: "isWalkable", role: "bridge-and-far-blocking" },
+                { file: "js/systems/expeditions.js", symbol: "updateExpeditions", role: "expedition-travel" }
+            ],
+            tests: ["tests/world/living-frontier.test.js", "tests/world/frontier.test.js"]
+        },
+        {
+            id: "6.7", label: "Frontier kingdoms and provinces live inside the existing world-map and diplomacy systems with cultures, power centres, expansion, conflicts, trade, treaties and diplomatic missions",
+            evidence: [
+                { file: "js/systems/frontier-polities.js", symbol: "discoverFrontierPolities", role: "province-discovery" },
+                { file: "js/systems/frontier-polities.js", symbol: "updateFrontierPolities", role: "annual-polity-tick" },
+                { file: "js/systems/frontier-polities.js", symbol: "validateFrontierProvincesSnapshot", role: "validation" },
+                { file: "js/systems/world-map.js", symbol: "updateFrontierPolities(map, year)", role: "world-map-tick" },
+                { file: "js/systems/world-map.js", symbol: "frontierProvinces", role: "shared-state" },
+                { file: "js/presentation/world-map-panel.js", symbol: "frontierKingdomCard", role: "world-map-ui" }
+            ],
+            tests: ["tests/world/living-frontier.test.js", "tests/systems/world-map.test.js"]
+        }
+    ], {
+        source: "docs/LIVING_FRONTIER.md",
+        consumers: [
+            { file: "js/systems/regional-simulation.js", symbol: "advanceRegionalSimulation", role: "annual-simulation" },
+            { file: "js/simulation/chunk-navigation.js", symbol: "findChunkRoute", role: "global-router" },
+            { file: "js/systems/road-network.js", symbol: "buildRoadNetwork", role: "road-network" },
+            { file: "js/systems/frontier-polities.js", symbol: "updateFrontierPolities", role: "frontier-polities" },
+            { file: "js/core/save-validation.js", symbol: "SAVE_SCHEMA_VERSION = 19", role: "schema-19" },
+            { file: "js/core/save-migrations.js", symbol: "18:snapshot", role: "schema-migration" }
+        ],
+        tests: ["tests/world/regional-simulation.test.js", "tests/world/living-frontier.test.js"],
+        note: "Release 3.130.0 (schema 19). The living frontier keeps deterministic base terrain and adds only a sparse, bounded annual ledger; politics stays inside worldMap and diplomacy."
     })
 ];
 
@@ -1759,7 +1849,7 @@ export function runSpecAudit({ write = false } = {}) {
     const result = {
         version: 2,
         generatedBy: "scripts/spec-audit.mjs",
-        scope: "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract, the shipped 8.0 Tabletop Atlas, the shipped 3.127.0 durable chunk storage with save integrity (Prompt 5) and the 3.129.0 real-browser chunk persistence lifecycle proof.",
+        scope: "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract, the shipped 8.0 Tabletop Atlas, the shipped 3.127.0 durable chunk storage with save integrity (Prompt 5), the 3.129.0 real-browser chunk persistence lifecycle proof and the shipped 3.130.0 living frontier simulation and transport integration (Prompt 6).",
         evidenceCommit: readCommit(),
         sourceState: readSourceState(),
         sourceHash: hashFiles(allFiles),

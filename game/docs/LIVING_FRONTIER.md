@@ -1,0 +1,89 @@
+# Living Frontier (3.130.0) — Prompt 6
+
+The infinite chunk world is a playable world, not only a rendered landscape.
+The existing city, road, resource, ecology, simulation, inhabitant, diplomacy
+and world-map systems now operate on generated land outside the founding
+rectangle. No second engine or parallel political state was added.
+
+## What is integrated
+
+- **Buildings and settlements** (`js/systems/construction.js`,
+  `js/systems/settlement-owners.js`): placement already accepted explored
+  frontier tiles; the villager collision grid now indexes far buildings in a
+  sparse signed-coordinate set instead of clamping them to the legacy dense
+  array (`frontierBlockedBuildingTiles` in `js/simulation/villagers.js`).
+  Construction sites keep their normal persistence and delivery pipeline, and
+  a completed keep or town hall outside the old map registers a real
+  settlement seat with the same founding grant and save round-trip.
+- **Roads and transport** (`js/systems/road-network.js`,
+  `js/systems/roads.js`, `js/simulation/chunk-navigation.js`): roads can be
+  planned and built over global chunk routes. The builder emits connected
+  eight-neighbour tiles, raises persisted bridges over rivers and lake shores,
+  records mountain passes and forest paths, refuses open sea and unexplored
+  land, and reports components, cross-chunk edges and far tiles. Bridges are an
+  explicit `structure: "bridge"` tag that survives `serializeRoads` /
+  `restoreRoads`. Road travel cost and speed already used sparse far-tile
+  storage.
+- **Resources and economy** (`js/systems/regional-simulation.js`): every chunk
+  has a deterministic profile derived from five ground samples. It separates
+  timber, stone, ore, coal, precious metal, rare minerals, fish, game,
+  agriculture and water, plus soil, fertility and one regional specialty.
+  Profiles depend only on world seed, world options and coordinate, so reload
+  never rerolls them.
+- **Ecology** (`js/systems/regional-simulation.js`): the annual abstract pass
+  grows or thins forest toward local capacity, regenerates deposits and soil,
+  tracks water and fertility, moves wildlife between chunks, and records
+  deterministic drought, flood, fire and disease hazards in the same event
+  ledger. Live loaded chunks stay with the existing per-tile ecology and their
+  summaries catch up when queried or re-entered.
+- **Abstract unloaded-chunk simulation**: one bounded annual pass processes at
+  most `REGIONAL_ANNUAL_BUDGET = 24` chunks in round-robin order. It stores only
+  sparse changed chunks (cap 4096), not base terrain, and performs simplified
+  production, population, prosperity, trade movement, migration and hazard
+  rolls. It is idempotent per year, skips loaded chunks, and replays identically
+  after save/restore. `materializeRegionalChunk` catches a chunk up to the
+  current year deterministically.
+- **Inhabitants and animals** (`js/simulation/villagers.js`,
+  `js/simulation/chunk-navigation.js`): `findChunkRoute` is a signed-coordinate
+  coarse A* that works over loaded and unloaded chunks, discounts built roads,
+  allows bridge crossings, charges for mountain passes and forest paths and
+  accepts a live walkability callback. Villager `findPath` falls back to it
+  whenever the legacy dense grid or capped local window cannot serve a
+  cross-chunk destination. The fallback honours frontier building blocks,
+  hazards and built bridges. Units remain ordinary persisted entities, so they
+  are not duplicated or lost at chunk borders.
+- **Diplomacy and kingdoms** (`js/systems/frontier-polities.js`,
+  `js/systems/world-map.js`, `js/presentation/world-map-panel.js`): discovered
+  frontier regions (8 × 8 chunks) become provinces inside the existing
+  `state.worldMap` record. They are owned by the crown, one of the four
+  existing diplomatic realms or an independent frontier kingdom, with named
+  cultures, rulers and power centres outside the old rectangle when the region
+  overlaps it. Relations, treaties, trade volume, diplomatic missions,
+  territorial control, border conflicts and ownership changes read and write
+  the same diplomacy ledger, missions list, trade routes and world-map history
+  as the heartland provinces. The World Map panel shows frontier crowns,
+  provinces, control, specialized resources and power centres beside a compact
+  living-land summary from the regional ledger.
+
+## Save data
+
+Schema 19 adds `regional` to the save snapshot. Migration 18 sets it to `null`
+for older saves, and the next annual boundary catches discovered chunks up.
+`serializeRegionalState`, `normalizeRegionalSnapshot`,
+`restoreRegionalState` and `validateRegionalSnapshot` clamp, deduplicate and
+bound every field. The chunk envelope mirrors regional resource, wildlife and
+event rows into its existing `resources`, `animals` and `events` domains and
+bridge tags into `roads`, so the IndexedDB chunk store sees frontier changes
+without a new store.
+
+## Bounds and tests
+
+`game/tests/world/regional-simulation.test.js` (7 tests) covers deterministic
+profiles, bounded/idempotent annual slices, loaded-chunk exclusion, ecology,
+hazards, wildlife conservation, migration, round-trip, validation, reset and
+envelope rows. `game/tests/world/living-frontier.test.js` (8 tests) covers
+signed-coordinate routing and caching, terrain classes, bridge persistence and
+sea refusal, multi-chunk road building/restore, real river bridges, villager
+cross-chunk paths and far building blocks, frontier building placement and far
+settlement seats, and frontier polity discovery, missions, trade, conflicts,
+world-map snapshots and validation.

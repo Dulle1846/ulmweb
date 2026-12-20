@@ -75,6 +75,7 @@ import { updateRoadWear } from "../systems/roads.js";
 import { updateSettlementMaintenance } from "../systems/settlement-owners.js";
 import { updateScenario } from "../systems/scenario.js";
 import { updateWorldMap } from "../systems/world-map.js";
+import { advanceRegionalSimulation } from "../systems/regional-simulation.js";
 import { updateForestWarfare } from "../systems/forest-warfare.js";
 import { updateCampaignProgress, settleAnnualCampaigns } from "../systems/feudal-campaigns.js";
 import { updateCouncilDocket } from "../systems/council-laws.js";
@@ -137,6 +138,10 @@ const ANNUAL_TASKS = [
     // grants: it moves standing caravans through the existing market stock and
     // reads the border pressure the realms just settled.
     { name: "worldMap", run(annual) { annual.worldMap = updateWorldMap(); } },
+    // The living land beyond loaded chunks advances a bounded slice per year:
+    // forest growth, regeneration, wildlife migration, simplified production,
+    // hazards and trade movements. Loaded chunks stay with the live systems.
+    { name: "regional", run(annual) { annual.regional = advanceRegionalSimulation(); } },
     // Feudal contracts read the settled houses, hosts and theatres above. One
     // annual pass settles ready campaigns with the dedicated campaign stream;
     // nothing here touches combat's random draw order.

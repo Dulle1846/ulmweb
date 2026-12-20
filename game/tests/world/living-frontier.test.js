@@ -1,0 +1,381 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { resetState, state } from "../../js/core/state.js";
+import { TYPE } from "../../js/core/types.js";
+import { createFrontierState, revealFrontierArea, setFrontierExploredAt } from "../../js/world/frontier.js";
+import { createDiplomacyState } from "../../js/systems/diplomacy.js";
+import { createMarketState } from "../../js/systems/market.js";
+import {
+    initializeSettlementOwners, restoreSettlementOwners, serializeSettlementOwners, syncSettlementSeats,
+} from "../../js/systems/settlement-owners.js";
+import { initializeCityForRealm } from "../../js/systems/logistics.js";
+import { canPlaceBuilding, cancelConstruction, placeDirectBuilding } from "../../js/systems/construction.js";
+import { spawnEntity } from "../../js/world/entities.js";
+import { chunkBaseline } from "../../js/systems/regional-simulation.js";
+import {
+    clearChunkRouteCache, chunkNavStats, describeChunkRoute, findChunkRoute, globalTerrainStep,
+} from "../../js/simulation/chunk-navigation.js";
+import {
+    clearRoadNetworkCache, buildRoadNetwork, describeRoadNetwork, planRoadNetwork, restoreRoadRoutes, roadTilesForRoute,
+} from "../../js/systems/road-network.js";
+import { placeBridge, placeRoad, restoreRoads, roadStructureAt, serializeRoads } from "../../js/systems/roads.js";
+import { findPath, isWalkable, rebuildBlockedBuildingTiles } from "../../js/simulation/villagers.js";
+import {
+    ensureWorldMap, getWorldMapSnapshot, normalizeWorldMapSnapshot, updateWorldMap, validateWorldMapSnapshot,
+} from "../../js/systems/world-map.js";
+import {
+    discoverFrontierPolities, frontierKingdomsSnapshot, frontierProvincesSnapshot, updateFrontierPolities,
+    validateFrontierProvincesSnapshot,
+} from "../../js/systems/frontier-polities.js";
+
+// Deterministic landmarks for seed 424242. Sites are resolved after setup()
+// because chunk baselines read the active seed and world options.
+const BRIDGE_TILE = { x: -210, y: -256 };
+const DEEP_SEA_TILE = { x: -202, y: -254 };
+const PASS_TILE = { x: 1344, y: 704 };
+let SITES = null;
+
+function setupFrontier() {
+    resetState();
+    state.worldSeed = 424242;
+    state.worldW = 160;
+    state.worldH = 160;
+    state.terrainResolution = 4;
+    state.terrainPixW = 640;
+    state.terrainPixH = 640;
+    state.seaLevel = 0.33;
+    state.worldOptions = {
+        __normalized: true, size: "standard", shape: "continent", climate: "temperate",
+        landmass: 50, ruggedness: 55, forests: 52, water: 48, fertility: 55, resources: 50,
+        mountains: 55, rivers: 50, lakes: 50, coastline: 50, snow: 50, wetlands: 50, aridity: 50,
+    };
+    state.heightMap = new Float32Array(640 * 640).fill(0.52);
+    state.moistureMap = new Float32Array(640 * 640).fill(0.55);
+    state.temperatureMap = new Float32Array(640 * 640).fill(0.6);
+    state.explored = Array.from({ length: 160 }, () => Array(160).fill(true));
+    state.frontier = createFrontierState({ mode: "endless" });
+    state.hasStarted = true;
+    state.isPaused = true;
+    state.year = 2;
+    state.tick = 20;
+    state.kingdomName = "Eldria";
+    state.entities = [];
+    state.buildingCollisionVersion = 0;
+    state.diplomacy = createDiplomacyState();
+    state.market = createMarketState();
+    state.roads = null;
+    state.resources = { wood: 9000, stone: 9000, gold: 9000, food: 9000 };
+    state.statistics = { totalRoadTilesBuilt: 0 };
+    state.worldMap = null;
+    initializeSettlementOwners();
+    clearChunkRouteCache();
+    clearRoadNetworkCache();
+    SITES = {
+        start: chunkBaseline(5, 0).site,
+        mid: chunkBaseline(5, 2).site,
+        far: chunkBaseline(0, 5).site,
+    };
+}
+
+function exploreChunk(cx, cy) {
+    revealFrontierArea(cx * 32 + 16, cy * 32 + 16, 24);
+}
+
+test("global router finds signed-coordinate routes across unloaded chunks and caches them", () => {
+    setupFrontier();
+    const route = findChunkRoute(SITES.start.x + 0.5, SITES.start.y + 0.5, SITES.far.x + 0.5, SITES.far.y + 0.5);
+    assert.equal(route.ok, true, "dry frontier sites must connect without loading their chunks");
+    assert.ok(route.distance > 150, "the route spans many chunks");
+    assert.ok(route.chunks.length >= 8, "the route reports every chunk it crosses");
+    assert.ok(route.chunks.some(row => row.key === "5,0"));
+    assert.ok(route.chunks.some(row => row.key === "0,5"));
+    assert.ok(route.points.length > 2);
+    const described = describeChunkRoute(SITES.start.x + 0.5, SITES.start.y + 0.5, SITES.far.x + 0.5, SITES.far.y + 0.5);
+    assert.equal(described.ok, true);
+    assert.equal(described.chunks, route.chunks.length);
+    assert.equal(described.distance, route.distance);
+    assert.ok(chunkNavStats().hits >= 1, "repeated route requests use the bounded cache");
+    const again = findChunkRoute(SITES.start.x + 0.5, SITES.start.y + 0.5, SITES.far.x + 0.5, SITES.far.y + 0.5);
+    assert.deepEqual(again.points, route.points, "cached routes are byte-identical");
+
+    const negativeSite = chunkBaseline(-12, -12).site;
+    const negative = findChunkRoute(negativeSite.x + 0.5, negativeSite.y + 0.5, negativeSite.x + 9.5, negativeSite.y + 4.5);
+    assert.equal(negative.ok, true, "signed negative coordinates are first-class world tiles");
+    assert.ok(negative.points.some(point => point.x < 0 && point.y < 0));
+    assert.equal(findChunkRoute(2_000_000, 0, 0, 0).reason, "OUTSIDE_WORLD");
+    assert.equal(findChunkRoute(0, 0, 0, 0).ok, true, "an in-tile route is an empty success");
+});
+
+test("global terrain steps classify forest paths, passes and bridge-only river crossings", () => {
+    setupFrontier();
+    const forest = globalTerrainStep(SITES.start.x + 0.5, SITES.start.y + 0.5);
+    assert.equal(forest.ok, true);
+    assert.equal(forest.forest, true);
+    assert.ok(forest.cost > 1, "forest paths cost more than open meadow");
+    const crossing = globalTerrainStep(BRIDGE_TILE.x + 0.5, BRIDGE_TILE.y + 0.5);
+    assert.equal(crossing.ok, true);
+    assert.equal(crossing.bridge, true);
+    assert.equal(crossing.water, false);
+    const noBridge = globalTerrainStep(BRIDGE_TILE.x + 0.5, BRIDGE_TILE.y + 0.5, { allowBridges: false });
+    assert.equal(noBridge.ok, false, "river crossings are only passable when bridges are allowed");
+    assert.equal(noBridge.water, true);
+    const pass = globalTerrainStep(PASS_TILE.x + 0.5, PASS_TILE.y + 0.5);
+    assert.equal(pass.ok, true);
+    assert.equal(pass.pass, true, "the seeded frontier exposes mountain terrain");
+    assert.ok(pass.cost > forest.cost, "mountain passes cost more than lowland forest");
+    assert.equal(describeChunkRoute(PASS_TILE.x + 0.5, PASS_TILE.y + 0.5, PASS_TILE.x + 6.5, PASS_TILE.y + 2.5).ok, true, "routes cross mountain terrain");
+});
+
+test("bridges persist across save/restore and open sea stays closed", () => {
+    setupFrontier();
+    exploreChunk(Math.floor(BRIDGE_TILE.x / 32), Math.floor(BRIDGE_TILE.y / 32));
+    assert.equal(isWalkable(BRIDGE_TILE.x + 0.5, BRIDGE_TILE.y + 0.5), false, "unbridged water blocks walkers");
+    const built = placeBridge(BRIDGE_TILE.x, BRIDGE_TILE.y, "gravel");
+    assert.equal(built.ok, true);
+    assert.equal(built.structure, "bridge");
+    assert.equal(roadStructureAt(BRIDGE_TILE.x, BRIDGE_TILE.y), "bridge");
+    assert.equal(isWalkable(BRIDGE_TILE.x + 0.5, BRIDGE_TILE.y + 0.5), true, "a built bridge is walkable over water");
+    assert.equal(placeBridge(BRIDGE_TILE.x, BRIDGE_TILE.y, "gravel").ok, false);
+    const saved = serializeRoads();
+    assert.equal(saved.tiles[BRIDGE_TILE.x + ":" + BRIDGE_TILE.y].structure, "bridge");
+    state.roads = null;
+    restoreRoads(saved);
+    assert.equal(roadStructureAt(BRIDGE_TILE.x, BRIDGE_TILE.y), "bridge");
+    assert.equal(serializeRoads().tiles[BRIDGE_TILE.x + ":" + BRIDGE_TILE.y].structure, "bridge", "bridge tag survives round-trip");
+    exploreChunk(Math.floor(DEEP_SEA_TILE.x / 32), Math.floor(DEEP_SEA_TILE.y / 32));
+    const deep = placeBridge(DEEP_SEA_TILE.x, DEEP_SEA_TILE.y, "gravel");
+    assert.equal(deep.ok, false);
+    assert.match(deep.reason, /sea/i);
+});
+
+test("road network builder enforces exploration, connects chunks and restores the same persisted network", () => {
+    setupFrontier();
+    const sx = SITES.start.x + 0.5, sy = SITES.start.y + 0.5, tx = SITES.far.x + 0.5, ty = SITES.far.y + 0.5;
+    const plan = planRoadNetwork(sx, sy, tx, ty, { type: "gravel" });
+    assert.equal(plan.ok, true);
+    assert.ok(plan.tiles.length > 60);
+    assert.ok(plan.chunks.length >= 8, "the planned road crosses many chunks");
+    const tiles = roadTilesForRoute(plan.route);
+    assert.equal(tiles.length, plan.tiles.length);
+    for (let i = 1; i < tiles.length; i++) {
+        assert.ok(Math.max(Math.abs(tiles[i].x - tiles[i - 1].x), Math.abs(tiles[i].y - tiles[i - 1].y)) <= 1, "road tiles stay 8-connected");
+    }
+    const refused = buildRoadNetwork(sx, sy, tx, ty, { type: "gravel" });
+    assert.equal(refused.ok, false);
+    assert.equal(refused.built, 0);
+    assert.match(refused.reason, /Explore/i, "roads cannot be built into unexplored frontier");
+    for (const tile of plan.tiles) setFrontierExploredAt(tile.x, tile.y, true);
+    for (const tile of plan.tiles) exploreChunk(Math.floor(tile.x / 32), Math.floor(tile.y / 32));
+    const built = buildRoadNetwork(sx, sy, tx, ty, { type: "gravel" });
+    assert.equal(built.ok, true, built.reason);
+    assert.equal(built.built, plan.tiles.length);
+    assert.ok(built.forestPaths > 0, "the route records forest paths");
+    const described = describeRoadNetwork();
+    assert.equal(described.tiles, plan.tiles.length);
+    assert.equal(described.connected, true);
+    assert.equal(described.components, 1);
+    assert.ok(described.chunks >= 8);
+    assert.ok(described.crossChunkEdges >= 6, "road edges cross chunk borders");
+    assert.ok(described.farTiles > 0, "road tiles exist outside the original map rectangle");
+    assert.equal(described.structures["forest-path"] + described.structures["mountain-pass"] + described.structures.bridge + described.structures.road, described.tiles);
+    const saved = serializeRoads();
+    state.roads = null;
+    restoreRoads(saved);
+    const restored = restoreRoadRoutes();
+    assert.equal(restored.tiles, described.tiles, "routes are restored from the same road ledger");
+    assert.equal(restored.connected, true);
+    assert.equal(restored.crossChunkEdges, described.crossChunkEdges);
+    assert.equal(restored.revision, described.revision);
+});
+
+test("road builder raises real bridges over a frontier river and restores their structure", () => {
+    setupFrontier();
+    const west = { x: -509, y: -1181 }, east = { x: -484, y: -1181 };
+    const plan = planRoadNetwork(west.x + 0.5, west.y + 0.5, east.x + 0.5, east.y + 0.5, { type: "gravel" });
+    assert.equal(plan.ok, true, plan.reason);
+    assert.ok(plan.bridges >= 1, "the planned crossing includes river bridges");
+    for (const tile of plan.tiles) revealFrontierArea(tile.x, tile.y, 2);
+    const built = buildRoadNetwork(west.x + 0.5, west.y + 0.5, east.x + 0.5, east.y + 0.5, { type: "gravel" });
+    assert.equal(built.ok, true, built.reason);
+    assert.ok(built.bridges >= 1, "the built road records its bridges");
+    const bridgeTiles = plan.tiles.filter(tile => tile.structure === "bridge");
+    assert.ok(bridgeTiles.length >= 1);
+    for (const tile of bridgeTiles) {
+        assert.equal(roadStructureAt(tile.x, tile.y), "bridge");
+        assert.equal(isWalkable(tile.x + 0.5, tile.y + 0.5), true, "a built river bridge is walkable");
+    }
+    const described = describeRoadNetwork();
+    assert.equal(described.connected, true);
+    assert.equal(described.structures.bridge, bridgeTiles.length, "the bridge count matches the persisted tiles");
+    const saved = serializeRoads();
+    state.roads = null;
+    restoreRoads(saved);
+    assert.equal(describeRoadNetwork().structures.bridge, bridgeTiles.length, "bridges survive save and restore");
+    for (const tile of bridgeTiles) assert.equal(serializeRoads().tiles[tile.x + ":" + tile.y].structure, "bridge");
+});
+
+test("villagers path across chunk borders, respect far buildings and walk built bridges", () => {
+    setupFrontier();
+    const sx = SITES.start.x + 0.5, sy = SITES.start.y + 0.5, tx = SITES.far.x + 0.5, ty = SITES.far.y + 0.5;
+    const path = findPath(sx, sy, tx, ty, 1800);
+    assert.ok(Array.isArray(path) && path.length > 10, "a far frontier destination gets a global route");
+    const last = path[path.length - 1];
+    assert.ok(Math.abs(last.x - tx) < 1.5 && Math.abs(last.y - ty) < 1.5, "the route ends at the requested target");
+    assert.ok(path.some(point => Math.floor(point.x / 32) !== Math.floor(sx / 32)), "the path leaves the starting chunk");
+
+    const bx = SITES.mid.x, by = SITES.mid.y;
+    state.entities.push({ id: "far-keep", x: bx, y: by, type: TYPE.KEEP, dead: false, isBuilding: () => true });
+    state.buildingCollisionVersion += 1;
+    rebuildBlockedBuildingTiles();
+    assert.equal(isWalkable(bx + 0.5, by + 0.5), false, "a frontier building blocks its own far tile");
+    assert.equal(isWalkable(bx + 2.5, by + 0.5), true, "the tile next to it stays walkable");
+    state.entities = state.entities.filter(entity => entity.id !== "far-keep");
+    state.buildingCollisionVersion += 1;
+    rebuildBlockedBuildingTiles();
+    assert.equal(isWalkable(bx + 0.5, by + 0.5), true, "removing the far building clears its blocking tile");
+
+    exploreChunk(Math.floor(BRIDGE_TILE.x / 32), Math.floor(BRIDGE_TILE.y / 32));
+    assert.equal(isWalkable(BRIDGE_TILE.x + 0.5, BRIDGE_TILE.y + 0.5), false);
+    assert.equal(placeBridge(BRIDGE_TILE.x, BRIDGE_TILE.y, "dirt").ok, true);
+    assert.equal(isWalkable(BRIDGE_TILE.x + 0.5, BRIDGE_TILE.y + 0.5), true);
+    // A far road placed through the ordinary API uses the same persisted ledger.
+    exploreChunk(Math.floor(SITES.mid.x / 32), Math.floor(SITES.mid.y / 32));
+    assert.equal(placeRoad(SITES.mid.x + 1, SITES.mid.y, "dirt").ok, true);
+    assert.ok(state.roads.tiles[(SITES.mid.x + 1) + ":" + SITES.mid.y]);
+});
+
+test("buildings and settlement seats work in newly generated frontier regions", () => {
+    setupFrontier();
+    state.seasonIndex = 0;
+    state.isPaused = false;
+    state.resources = { wood: 9000, stone: 9000, gold: 9000, food: 9000 };
+    initializeCityForRealm({ seedWarehouse: true });
+    initializeSettlementOwners();
+    const site = SITES.start;
+    const beforeReveal = canPlaceBuilding(TYPE.WAREHOUSE, site.x, site.y);
+    assert.equal(beforeReveal.ok, false);
+    assert.equal(beforeReveal.reason, "UNEXPLORED FRONTIER", "unexplored frontier cannot be built on");
+    revealFrontierArea(site.x, site.y, 12);
+    assert.equal(canPlaceBuilding(TYPE.WAREHOUSE, site.x, site.y).ok, true, "explored dry frontier accepts a real building");
+    const first = placeDirectBuilding(TYPE.WAREHOUSE, site.x, site.y);
+    assert.equal(first.ok, true, first.reason);
+    assert.equal(first.entity.x, site.x);
+    assert.equal(first.entity.y, site.y);
+    assert.equal(first.entity.construction.stage, 0, "the site starts as a real construction project");
+    rebuildBlockedBuildingTiles();
+    assert.equal(isWalkable(site.x + 0.5, site.y + 0.5), false, "the frontier site blocks its footprint");
+    assert.equal(placeDirectBuilding(TYPE.WAREHOUSE, site.x, site.y).ok, false, "the same frontier tile is never double-built");
+    const second = placeDirectBuilding(TYPE.SAWMILL, site.x, site.y + 4);
+    assert.equal(second.ok, true, second.reason);
+    assert.notEqual(second.entity.id, first.entity.id);
+    assert.equal(cancelConstruction(second.entity).ok, true, "a frontier project can be cancelled before completion");
+    assert.equal(canPlaceBuilding(TYPE.SAWMILL, site.x, site.y + 4).ok, true, "a cancelled frontier site becomes buildable again");
+
+    const far = SITES.far;
+    exploreChunk(Math.floor(far.x / 32), Math.floor(far.y / 32));
+    const keep = spawnEntity(far.x, far.y, TYPE.KEEP);
+    assert.ok(keep, "a far keep can exist as a real entity");
+    assert.equal(keep.isBuilding(), true);
+    const seats = syncSettlementSeats({ grantNewSeats: true });
+    const seat = seats.find(row => row.buildingId === String(keep.id));
+    assert.ok(seat, "a completed seat building founds a settlement in the new region");
+    assert.equal(seat.x, far.x);
+    assert.equal(seat.y, far.y);
+    assert.equal(seat.foundedYear, state.year);
+    assert.ok(seat.treasury.gold > 0, "the new settlement receives the same founding grant");
+    const savedOwners = serializeSettlementOwners();
+    state.settlements = null;
+    restoreSettlementOwners(JSON.parse(JSON.stringify(savedOwners)));
+    const restoredSeat = syncSettlementSeats({ grantNewSeats: false }).find(row => row.buildingId === String(keep.id));
+    assert.ok(restoredSeat, "the far settlement seat survives save and restore");
+    assert.equal(restoredSeat.x, far.x);
+    assert.equal(restoredSeat.y, far.y);
+});
+
+test("frontier provinces join the existing world map and diplomacy ledger", () => {
+    setupFrontier();
+    for (const [cx, cy] of [[5, 0], [9, 0], [-1, 0], [0, 9], [13, 0], [-9, 0]]) exploreChunk(cx, cy);
+    const worldMap = ensureWorldMap();
+    const discovered = discoverFrontierPolities(worldMap, 2);
+    assert.ok(discovered >= 4, "each explored frontier region becomes a province");
+    assert.equal(worldMap.frontierProvinces.length, discovered);
+    assert.equal(validateFrontierProvincesSnapshot(worldMap.frontierProvinces), true);
+    const overlapping = worldMap.frontierProvinces.find(row => row.id === "fr:0:0");
+    assert.ok(overlapping);
+    assert.ok(overlapping.powerCenter.x >= 160 || overlapping.powerCenter.y >= 160, "an overlapping frontier province anchors its power centre outside the old map");
+    const independents = worldMap.frontierProvinces.filter(row => row.ownerId === "independent");
+    assert.ok(independents.length >= 1, "some frontier provinces are independent kingdoms");
+    for (const province of worldMap.frontierProvinces) {
+        assert.ok(province.ownerId === "crown" || province.ownerId === "independent" || state.diplomacy.realms.some(realm => realm.id === province.ownerId));
+        assert.ok(province.powerCenter.x !== null && province.powerCenter.y !== null);
+    }
+
+    const realm = state.diplomacy.realms[0];
+    realm.relation = 62;
+    realm.treaty = "none";
+    const target = independents[0];
+    target.ownerId = realm.id;
+    target.alignedRealmId = realm.id;
+    target.treaty = "none";
+    target.lastYear = 1;
+    target.control = 60;
+    target.loyalty = 55;
+    worldMap.routes = [{ realmId: realm.id, delivered: 12, lastSettledYear: 3 }];
+    state.diplomacy.missions = [{
+        id: "mission-frontier", realmId: realm.id, goalTreaty: "trade", stage: "sent",
+        sentYear: 1, negotiatedYear: 0, reportYear: 0, outcome: "pending",
+    }];
+    const result = updateFrontierPolities(worldMap, 3);
+    assert.ok(result.updated >= 4);
+    assert.ok(result.missionsHandled >= 1);
+    assert.equal(target.diplomaticMission.realmId, realm.id);
+    assert.equal(target.diplomaticMission.goal, "trade");
+    assert.ok(target.missions >= 1);
+    assert.ok(target.tradeVolume >= 12, "regional trade reads the existing world-map caravan ledger");
+    assert.ok(target.relation > 50);
+
+    const free = worldMap.frontierProvinces.find(row => row.ownerId === "independent");
+    assert.ok(free, "an independent province remains after the ledger update");
+    free.alignedRealmId = realm.id;
+    free.treaty = "none";
+    worldMap.routes = [];
+    state.diplomacy.missions = [{
+        id: "mission-alliance", realmId: realm.id, goalTreaty: "alliance", stage: "negotiated",
+        sentYear: 2, negotiatedYear: 3, reportYear: 0, outcome: "pending",
+    }];
+    updateFrontierPolities(worldMap, 4);
+    assert.equal(free.treaty, "alliance", "a negotiated diplomatic mission upgrades the frontier court");
+    assert.ok(free.loyalty <= 100 && free.control <= 100);
+
+    worldMap.frontierProvinces.forEach(row => { row.lastYear = 0; });
+    worldMap.routes = [];
+    state.diplomacy.missions = [];
+    realm.treaty = "war";
+    let sawConflict = false;
+    for (let year = 5; year <= 34 && !sawConflict; year++) {
+        const step = updateFrontierPolities(worldMap, year);
+        if (step.conflicts > 0) sawConflict = true;
+    }
+    assert.ok(sawConflict, "neighbouring frontier provinces can come into conflict");
+    assert.ok(worldMap.frontierProvinces.some(row => row.conflicts > 0));
+    assert.ok(worldMap.history.some(entry => entry.kind === "frontier-conflict"));
+
+    const snapshot = getWorldMapSnapshot();
+    assert.equal(snapshot.frontierProvinces.length, worldMap.frontierProvinces.length);
+    assert.ok(snapshot.frontierKingdoms.length >= 1);
+    assert.equal(snapshot.totals.frontierProvinces, worldMap.frontierProvinces.length);
+    const provinceRows = frontierProvincesSnapshot(worldMap);
+    assert.ok(provinceRows.every(row => row.ownerName && row.status && row.powerCenterLabel));
+    assert.ok(frontierKingdomsSnapshot(worldMap).every(row => row.isFrontier && row.regionCount >= 1));
+    const normalized = normalizeWorldMapSnapshot(snapshot);
+    assert.equal(normalized.frontierProvinces.length, worldMap.frontierProvinces.length);
+    assert.equal(validateWorldMapSnapshot(snapshot), true);
+    assert.throws(() => validateFrontierProvincesSnapshot([worldMap.frontierProvinces[0], worldMap.frontierProvinces[0]]), /duplicate/);
+    assert.throws(() => validateFrontierProvincesSnapshot([{ ...worldMap.frontierProvinces[0], ownerId: "unknown" }]), /owner/);
+
+    state.year = 6;
+    worldMap.lastFrontierPolityYear = 5;
+    const annual = updateWorldMap();
+    assert.equal(worldMap.lastFrontierPolityYear, 6, "the annual world-map tick advances frontier polities");
+    assert.ok(annual.totals.frontierProvinces >= snapshot.frontierProvinces.length);
+});

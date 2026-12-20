@@ -23,6 +23,8 @@ import { skillForJob } from '../systems/skills.js';
 import { getHazardMovementFactor } from '../systems/hazard-modifiers.js';
 import { isHazardTileBlocked } from '../systems/hazard-scars.js';
 import { waterTravelCostAt } from '../systems/water.js';
+import { tileId } from '../world/coordinates.js';
+import { findChunkRoute } from './chunk-navigation.js';
 
 const MOVING_TYPES = new Set([
     TYPE.VILLAGER, TYPE.GUARD, TYPE.ARCHER, TYPE.KNIGHT, TYPE.PRIEST,
@@ -30,6 +32,10 @@ const MOVING_TYPES = new Set([
 const LEISURE_TYPES = new Set([TYPE.TAVERN, TYPE.MARKET, TYPE.TEMPLE, TYPE.WELL, TYPE.SHRINE]);
 
 const blockedBuildingTiles=new Set();
+// Frontier buildings live outside the dense legacy grid. Keep their blocked
+// tiles in a sparse signed-coordinate set so a building on the far side of a
+// chunk border blocks walkers and routers without colliding with legacy keys.
+const frontierBlockedBuildingTiles=new Set();
 // Read once per simulation tick; extreme weather slows every journey by the
 // same bounded factor. Calm weather leaves it at exactly 1.
 let hazardTravelFactor=1;
@@ -41,6 +47,7 @@ export function rebuildBlockedBuildingTiles(){
     const version=state.buildingCollisionVersion||0;
     if(blockedEntityCount===state.entities.length&&blockedWorldSeed===state.worldSeed&&blockedWorldEpoch===state.worldEpoch&&blockedBuildingVersion===version)return;
     blockedBuildingTiles.clear();
+    frontierBlockedBuildingTiles.clear();
     const blockedW=worldWidth();
     blockedTileWorldWidth=blockedW;
     blockedTileWorldHeight=worldHeight();
@@ -52,9 +59,13 @@ export function rebuildBlockedBuildingTiles(){
         const right=entity.x+0.5+(base.w*scale)/2;
         const top=entity.y+0.5-(base.h*scale)/2;
         const bottom=entity.y+0.5+(base.h*scale)/2;
-        for(let x=Math.max(0,Math.floor(left));x<Math.min(blockedW,Math.ceil(right));x++){
-            for(let y=Math.max(0,Math.floor(top));y<Math.min(blockedTileWorldHeight,Math.ceil(bottom));y++){
-                blockedBuildingTiles.add(y*blockedW+x);
+        for(let x=Math.floor(left);x<Math.ceil(right);x++){
+            for(let y=Math.floor(top);y<Math.ceil(bottom);y++){
+                if(x>=0&&y>=0&&x<blockedW&&y<blockedTileWorldHeight){
+                    blockedBuildingTiles.add(y*blockedW+x);
+                }else if(frontierEnabled()){
+                    frontierBlockedBuildingTiles.add(x+","+y);
+                }
             }
         }
     }
@@ -655,9 +666,32 @@ export function isWalkable(x, y) {
     if (frontierEnabled()) {
         if (tx < -FRONTIER_LIMIT || ty < -FRONTIER_LIMIT || tx > FRONTIER_LIMIT || ty > FRONTIER_LIMIT) return false;
     } else if (tx < 0 || ty < 0 || tx >= worldWidth() || ty >= worldHeight()) return false;
-    if (isWaterAt(x, y)) return false;
+    if (isWaterAt(x, y)) {
+        // A built river or lake bridge is walkable even though the tile is
+        // under water; open water stays closed.
+        const bridge = state.roads?.tiles?.[tileId(tx, ty)];
+        if (!(bridge && bridge.structure === "bridge")) return false;
+    }
     if (isHazardTileBlocked(tx, ty)) return false;
-    return !blockedBuildingTiles.has(ty*blockedTileWorldWidth+tx);
+    if (frontierBlockedBuildingTiles.has(tx + "," + ty)) return false;
+    if (tx >= 0 && ty >= 0 && tx < blockedTileWorldWidth && ty < blockedTileWorldHeight) {
+        return !blockedBuildingTiles.has(ty * blockedTileWorldWidth + tx);
+    }
+    return true;
+}
+
+// Adapter for the global chunk router. Water tiles are only enterable when a
+// persisted bridge road exists there; the router itself still plans crossings
+// for the road builder through its terrain-only mode.
+function isChunkRouteWalkable(tx, ty, info = {}) {
+    if (info && info.water) {
+        if (!info.bridge) return false;
+        const bridge = state.roads?.tiles?.[tileId(tx, ty)];
+        if (!(bridge && bridge.structure === "bridge")) return false;
+        if (isHazardTileBlocked(tx, ty)) return false;
+        return !frontierBlockedBuildingTiles.has(tx + "," + ty);
+    }
+    return isWalkable(tx + 0.5, ty + 0.5);
 }
 
 // Direct A* used to allocate a Map/Set plus one object per visited node for
@@ -1154,6 +1188,24 @@ export function findPath(startX,startY,targetX,targetY,maxNodes=1800){
     if (!result && lastDirectPathResult === "cap"
         && Math.max(Math.abs(targetX - startX), Math.abs(targetY - startY)) >= HIERARCHICAL_TRIGGER_DISTANCE) {
         result = findHierarchicalPath(startX,startY,targetX,targetY);
+    }
+    // Global fallback: routes over signed world coordinates and unloaded
+    // chunks use the bounded coarse chunk router instead of the legacy dense
+    // grid or the capped local window. Existing buildings, hazards and bridge
+    // roads are honoured through isChunkRouteWalkable.
+    if (!result) {
+        const legacyOutside = (x, y) => x < 0 || y < 0 || x >= worldWidth() || y >= worldHeight();
+        const crossesChunk = Math.floor(startX / 32) !== Math.floor(targetX / 32) || Math.floor(startY / 32) !== Math.floor(targetY / 32);
+        if (legacyOutside(Math.floor(startX), Math.floor(startY)) || legacyOutside(Math.floor(targetX), Math.floor(targetY)) || (crossesChunk && lastDirectPathResult === "cap")) {
+            const chunkRoute = findChunkRoute(startX, startY, targetX, targetY, {
+                maxNodes: Math.max(1200, Math.min(12000, Math.floor(maxNodes) * 2)),
+                isWalkable: isChunkRouteWalkable,
+            });
+            if (chunkRoute.ok && chunkRoute.points.length) {
+                result = chunkRoute.points.map(point => ({ x: point.x, y: point.y }));
+                lastDirectPathResult = "found";
+            }
+        }
     }
     if (pathResultCache.size >= PATH_RESULT_CACHE_LIMIT) {
         pathResultCache.delete(pathResultCache.keys().next().value);

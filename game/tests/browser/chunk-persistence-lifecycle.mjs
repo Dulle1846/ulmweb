@@ -3449,7 +3449,7 @@ try {
         const other = (legacyLoaded.units || []).find(entry => entry.id === unit.id);
         if (other) maxUnitDrift = Math.max(maxUnitDrift, Math.hypot(other.x - unit.x, other.y - unit.y));
     }
-    check(legacyLoaded.savedSchema === 18, `flow (h): migrated save must be schema 18, got ${legacyLoaded.savedSchema}`);
+    check(legacyLoaded.savedSchema === 19, `flow (h): migrated save must be schema 19, got ${legacyLoaded.savedSchema}`);
     check(Boolean(legacyLoaded.world) && legacyLoaded.world.mode === "legacy" && legacyLoaded.world.generatorVersion === 1,
         `flow (h): finite save must migrate to a legacy envelope (gen 1): ${JSON.stringify(legacyLoaded.world)}`);
     check(sameJson(legacyLoaded.world?.legacyBounds, { w: 176, h: 176 }), `flow (h): legacy bounds must be the original 176x176 region: ${JSON.stringify(legacyLoaded.world?.legacyBounds)}`);
@@ -3550,7 +3550,7 @@ try {
     const legacyReloaded = await legacyStateSummary();
     const legacyReloadTerrain = await readTerrainFingerprint();
     const legacyAuditReload = await auditStore(legacyWorldId, "after-legacy-frontier-reload");
-    check(legacyReloaded.savedSchema === 18 && legacyReloaded.world?.mode === "legacy" && legacyReloaded.world?.generatorVersion === 1
+    check(legacyReloaded.savedSchema === 19 && legacyReloaded.world?.mode === "legacy" && legacyReloaded.world?.generatorVersion === 1
         && legacyReloaded.world?.worldId === legacyWorldId && sameJson(legacyReloaded.world?.legacyBounds, { w: 176, h: 176 }),
         `flow (h): legacy envelope must survive reload after new-land save: ${JSON.stringify(legacyReloaded.world)}`);
     const reloadedKeys = new Set(legacyReloaded.world?.chunkKeys || []);

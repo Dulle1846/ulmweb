@@ -79,6 +79,12 @@ export const SAVE_SCHEMA_MIGRATIONS = Object.freeze({
         // region (legacyBounds); new land opens outside it. No landscape, unit,
         // building, road or inventory is regenerated or rewritten here.
         snapshot.world=migrateWorldEnvelope(snapshot);
+    },
+    18:snapshot=>{
+        // Schema 19 adds the regional simulation ledger for unloaded chunks.
+        // Older realms start with an empty ledger and catch discovered chunks
+        // up deterministically on the next year boundary; nothing is rewritten.
+        if(snapshot.regional===undefined)snapshot.regional=null;
     }
 });
 

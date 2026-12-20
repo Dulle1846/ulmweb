@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-20T05:45:46.917Z",
   "measuredAppCommit": "638a407f57fcc4f292b86d9266fbe2e70cb1f890",
-  "evidenceCommit": "35a7b960603ac3bbee9b6f61b62cf2604229500f",
+  "evidenceCommit": "f9369f003a500c89998c05ed3d41935d50badd24",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -281,19 +281,19 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "35a7b960603ac3bbee9b6f61b62cf2604229500f",
+  "auditRecordCommit": "f9369f003a500c89998c05ed3d41935d50badd24",
   "audit": {
-    "generatedAt": "2026-12-20T05:45:46.917Z",
+    "generatedAt": "2026-12-20T07:11:37.278Z",
     "spec": {
-      "total": 1896,
-      "implemented": 1896,
+      "total": 1903,
+      "implemented": 1903,
       "open": 0,
-      "sections": 55,
-      "sourceHash": "c308136b2bf8c4553aeaa136e9e93795cd8a79e9c93b7502feca47edf58c9c03",
-      "evidenceCommit": "35a7b960603ac3bbee9b6f61b62cf2604229500f",
-      "sourceState": "committed-tree",
+      "sections": 56,
+      "sourceHash": "90990d1446ad704b6b747ce29e2e6ff52e43cfd80a975bb8ac281489a497a294",
+      "evidenceCommit": "f9369f003a500c89998c05ed3d41935d50badd24",
+      "sourceState": "working-tree-on-base",
       "result": "pass",
-      "generatedAt": "2026-12-19T20:27:45.121Z"
+      "generatedAt": "2026-12-20T07:09:45.743Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -302,14 +302,14 @@
         "longTasks": 50
       },
       "result": "pass",
-      "measuredAt": "2026-12-20T05:45:46.917Z"
+      "measuredAt": "2026-12-20T07:11:37.278Z"
     },
     "suite": {
-      "tests": 2267,
-      "pass": 2267,
+      "tests": 2282,
+      "pass": 2282,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-20T05:45:46.917Z"
+      "generatedAt": "2026-12-20T07:11:37.278Z"
     }
   },
   "version": "3.129.0",
@@ -4062,5 +4062,10 @@
         "recordDigestFinal": "6635edd0202fce7a"
       }
     }
+  },
+  "liveCaptureStaging": {
+    "version": "3.130.0",
+    "tree": "living-frontier-3.130.0",
+    "note": "Temporary staging marker: reusable until the 3.130.0 live host captures replace the 3.129.0 live proof blocks."
   }
 }

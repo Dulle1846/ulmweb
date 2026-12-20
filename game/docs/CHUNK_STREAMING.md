@@ -639,6 +639,22 @@ black or white scan cells, and phone minimap controls of 82×44 / 44×44 /
 55 ms / 50 task budget (action p95 33.4 ms, 10–15 long tasks; explore p95 50–50.1
 ms, 1–7 long tasks; 0 idle long tasks; zero errors).
 
+## 3.130.0 living frontier simulation
+
+Generated land now runs the same core systems as the founding region. The
+`regional` ledger in save schema 19 keeps deterministic per-chunk resource and
+ecology profiles, advances at most 24 sparse chunks per year in round-robin
+order for forest, soil, water, deposits, wildlife, production, population, trade
+and hazards, and mirrors changed rows into the existing chunk envelope domains.
+Loaded chunks stay with live per-tile simulation and catch up deterministically.
+`js/simulation/chunk-navigation.js` routes villagers over signed global chunk
+coordinates with road discounts, bridges, passes and forest costs, while
+`js/systems/road-network.js` plans and builds connected cross-chunk roads and
+persisted bridges. Frontier provinces and independent kingdoms join the
+existing world map, diplomacy, trade and mission ledgers, and the World Map
+panel lists the frontier crowns and living-land summary. See
+[LIVING_FRONTIER.md](LIVING_FRONTIER.md).
+
 ## 3.122.0 open trade board quote refresh
 
 The open trade board now includes live quote terms in its refresh fingerprint

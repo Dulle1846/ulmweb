@@ -40,6 +40,7 @@ import { validateAiChronicleState } from "./ai-chronicle-state.js";
 import { validateEventTimelineState } from "./event-timeline.js";
 import { validateScenarioState } from "../systems/scenario.js";
 import { validateWorldMapSnapshot } from "../systems/world-map.js";
+import { validateRegionalSnapshot } from "../systems/regional-simulation.js";
 import { validateCraftedItems } from "../systems/item-lexicon.js";
 import { COUNCIL_DOCKET_LIMIT, COUNCIL_HISTORY_LIMIT } from "../systems/council-laws.js";
 import { DIPLOMATIC_REALMS } from "../systems/diplomacy-config.js";
@@ -54,7 +55,7 @@ import {
     isSupportedFrontierGeneratorVersion,
 } from "../world/frontier.js";
 
-export const SAVE_SCHEMA_VERSION = 18;
+export const SAVE_SCHEMA_VERSION = 19;
 
 const RESOURCE_KEYS = Object.freeze(["wood", "stone", "gold", "food"]);
 const RESOURCE_KEY_SET = new Set(RESOURCE_KEYS);
@@ -359,6 +360,9 @@ export function validateSaveSnapshot(snapshot) {
     }
     if (snapshot.worldMap !== undefined) {
         validateDomainSnapshot(snapshot.worldMap, "worldMap", validateWorldMapSnapshot);
+    }
+    if (snapshot.regional !== undefined && snapshot.regional !== null) {
+        validateDomainSnapshot(snapshot.regional, "regional", validateRegionalSnapshot);
     }
     if (snapshot.settlements !== undefined) validateDomainSnapshot(snapshot.settlements, "settlements", validateSettlementOwnersSnapshot);
     if (snapshot.diplomacy !== undefined) {

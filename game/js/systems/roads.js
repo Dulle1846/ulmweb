@@ -2,7 +2,7 @@
 import { state } from "../core/state.js";
 import { BUILDING_SIZE } from "../core/config.js";
 import { isWaterAt, worldWidth, worldHeight, isExploredAt } from "../world/world.js";
-import { frontierEnabled } from "../world/frontier.js";
+import { frontierEnabled, sampleFrontier } from "../world/frontier.js";
 import { isWorldTile, parseTileId, tileId } from "../world/coordinates.js";
 import { addResource } from "./resources.js";
 import { SETTLEMENT_TERRITORY_RADIUS, getSettlementSeats, setSettlementObligationSummary } from "./settlement-owners.js";
@@ -227,6 +227,38 @@ export function getRoadAt(x,y){
     const tile=ensureRoadState().tiles[keyFor(tx,ty)];
     return tile&&ROAD_TYPES[tile.type]?tile:null;
 }
+
+// Terrain-derived engineering class of a persisted road tile. Bridges are
+// stored explicitly when built; mountain passes and forest paths follow from
+// the same deterministic ground sample the frontier uses, so no extra tile
+// ledger is needed and the class survives reload unchanged.
+function roadSampleAt(tx,ty){
+    try{
+        return sampleFrontier(tx+0.5,ty+0.5,state.worldOptions,{ground:true});
+    }catch{
+        return null;
+    }
+}
+
+export function roadStructureAt(x,y){
+    const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
+    if(!isWorldTile(tx,ty))return null;
+    const tile=ensureRoadState().tiles[keyFor(tx,ty)];
+    if(!tile||!ROAD_TYPES[tile.type])return null;
+    if(tile.structure==="bridge")return "bridge";
+    const row=roadSampleAt(tx,ty);
+    if(!row)return "road";
+    const sea=Number(row.sea)||Number(state.seaLevel)||0.33;
+    if(row.h<sea||Number(row.river)>0.2||Number(row.lake)>0.3)return "bridge";
+    if(Number(row.relief)>0.66||Number(row.h)>0.78)return "mountain-pass";
+    const biome=String(row.biome||"");
+    if(biome==="forest"||biome==="dense-forest"||biome==="taiga"||biome==="swamp"||biome==="jungle")return "forest-path";
+    return "road";
+}
+
+// A bridge crosses a river, lake shore or narrow water tile. Open sea is still
+// refused. The tile keeps the normal road shape plus an explicit bridge tag so
+// reload restores the same crossing.
 
 function ensureRoadGrids(){
     // The settled fast path must not normalise state on every A* query. The
@@ -511,6 +543,35 @@ export function placeRoad(x,y,type="dirt"){
     return {ok:true,upgraded:Boolean(existing),x:tx,y:ty,type};
 }
 
+export function placeBridge(x,y,type="gravel"){
+    const tx=Math.floor(Number(x)),ty=Math.floor(Number(y)),target=ROAD_TYPES[type];
+    if(!target)return {ok:false,reason:"Unknown road type"};
+    if(!Number.isInteger(tx)||!Number.isInteger(ty))return {ok:false,reason:"Outside the realm"};
+    if(frontierEnabled()){
+        if(!isWorldTile(tx,ty))return {ok:false,reason:"Outside the realm"};
+    }else if(tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())return {ok:false,reason:"Outside the realm"};
+    if(!isExploredAt(tx,ty))return {ok:false,reason:"Explore this land first"};
+    if(isBuildingFootprint(tx,ty))return {ok:false,reason:"A building occupies this tile"};
+    const row=roadSampleAt(tx,ty);
+    const water=isWaterAt(tx+0.5,ty+0.5);
+    const river=Number(row?.river)||0,lake=Number(row?.lake)||0;
+    const sea=Number(row?.sea)||Number(state.seaLevel)||0.33;
+    const ford=water&&(river>0.08||lake>0.12);
+    if(!water&&river<=0.2&&lake<=0.3)return {ok:false,reason:"A bridge needs a river or lake crossing"};
+    if(water&&!ford&&Number(row?.h)<sea-0.06)return {ok:false,reason:"Open sea is too deep for a bridge"};
+    const roads=ensureRoadState(),key=keyFor(tx,ty),existing=roads.tiles[key];
+    if(existing?.type===type&&existing.structure==="bridge")return {ok:false,reason:"Bridge already exists here"};
+    const baseDelta=costDelta(target,existing?ROAD_TYPES[existing.type]:null);
+    const delta={};
+    for(const [resource,amount] of Object.entries(baseDelta))delta[resource]=Math.round(amount*(existing?1:1.9)*1000)/1000;
+    if(!canAfford(delta))return {ok:false,reason:"Not enough materials for this bridge"};
+    applyCost(delta);
+    roads.tiles[key]={type,builtAtTick:state.tick||0,condition:100,structure:"bridge"};
+    bumpRevision();
+    state.statistics.totalRoadTilesBuilt=(state.statistics.totalRoadTilesBuilt||0)+1;
+    return {ok:true,upgraded:Boolean(existing),x:tx,y:ty,type,structure:"bridge"};
+}
+
 export function removeRoad(x,y){
     const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
     if(!Number.isInteger(tx)||!Number.isInteger(ty)||(!isWorldTile(tx,ty))||(!frontierEnabled()&&(tx<0||ty<0||tx>=worldWidth()||ty>=worldHeight())))return {ok:false,reason:"Outside the realm"};
@@ -552,6 +613,7 @@ export function serializeRoads(){
     for(const [key,tile] of Object.entries(roads.tiles)){
         if(tileFromKey(key)&&ROAD_TYPES[tile.type]){
             tiles[key]={type:tile.type,builtAtTick:Math.max(0,Math.floor(Number(tile.builtAtTick)||0)),condition:conditionPercent(tile.condition)};
+            if(tile.structure==="bridge")tiles[key].structure="bridge";
         }
     }
     return {
@@ -571,6 +633,7 @@ export function restoreRoads(snapshot){
         for(const [key,tile] of Object.entries(snapshot.tiles).slice(0,5000)){
             if(!tileFromKey(key)||!tile||!ROAD_TYPES[tile.type])continue;
             next.tiles[key]={type:tile.type,builtAtTick:Math.max(0,Math.floor(Number(tile.builtAtTick)||0)),condition:conditionPercent(tile.condition)};
+            if(tile.structure==="bridge")next.tiles[key].structure="bridge";
         }
         next.revision=Math.max(0,Math.floor(Number(snapshot.revision)||0));
         next.lastWearYear=normalizeYear(snapshot.lastWearYear);

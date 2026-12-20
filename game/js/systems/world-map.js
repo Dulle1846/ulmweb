@@ -22,6 +22,10 @@ import { getDataPackRegionLabel } from "../core/data-packs.js";
 import {
     CROWN_OWNER_ID, WORLD_REGION_CATALOG, regionDefinitionFor, regionIsKnown
 } from "../world/world-regions.js";
+import {
+    FRONTIER_PROVINCE_LIMIT, frontierKingdomsSnapshot, frontierProvincesSnapshot,
+    normalizeFrontierProvinces, updateFrontierPolities, validateFrontierProvincesSnapshot
+} from "./frontier-polities.js";
 
 export const WORLD_MAP_VERSION = 2;
 export const REGION_CLAIM_COST = Object.freeze({ gold: 24, food: 8 });
@@ -145,6 +149,8 @@ export function createWorldMapState() {
         routes: [],
         frontiers: DIPLOMATIC_REALMS.map(realm => defaultFrontier(realm.id)),
         regions: WORLD_REGION_CATALOG.map(defaultRegion),
+        frontierProvinces: [],
+        lastFrontierPolityYear: 0,
         history: [],
         totals: {
             routesOpened: 0,
@@ -161,7 +167,13 @@ export function createWorldMapState() {
             chartersRevoked: 0,
             petitionsGranted: 0,
             petitionsRefused: 0,
-            petitionsIgnored: 0
+            petitionsIgnored: 0,
+            frontierProvinces: 0,
+            frontierIndependent: 0,
+            frontierCrown: 0,
+            frontierConflicts: 0,
+            frontierChanges: 0,
+            frontierMissions: 0
         }
     };
 }
@@ -290,6 +302,8 @@ export function normalizeWorldMapSnapshot(input) {
         routes,
         frontiers: DIPLOMATIC_REALMS.map(realm => normalizeFrontier(savedFrontiers.get(realm.id), realm.id)),
         regions: WORLD_REGION_CATALOG.map(definition => normalizeRegion(savedRegions.get(definition.id), definition, freshStart)),
+        frontierProvinces: normalizeFrontierProvinces(source.frontierProvinces, state.year),
+        lastFrontierPolityYear: yearOf(source.lastFrontierPolityYear),
         history: (Array.isArray(source.history) ? source.history : [])
             .map(normalizeHistoryEntry).filter(Boolean).slice(0, WORLD_ROUTE_HISTORY_LIMIT),
         totals: {
@@ -307,7 +321,13 @@ export function normalizeWorldMapSnapshot(input) {
             chartersRevoked: integer(source.totals?.chartersRevoked, 0, 9999),
             petitionsGranted: integer(source.totals?.petitionsGranted, 0, 9999),
             petitionsRefused: integer(source.totals?.petitionsRefused, 0, 9999),
-            petitionsIgnored: integer(source.totals?.petitionsIgnored, 0, 9999)
+            petitionsIgnored: integer(source.totals?.petitionsIgnored, 0, 9999),
+            frontierProvinces: integer(source.totals?.frontierProvinces, 0, 9999),
+            frontierIndependent: integer(source.totals?.frontierIndependent, 0, 9999),
+            frontierCrown: integer(source.totals?.frontierCrown, 0, 9999),
+            frontierConflicts: integer(source.totals?.frontierConflicts, 0, 9999),
+            frontierChanges: integer(source.totals?.frontierChanges, 0, 9999),
+            frontierMissions: integer(source.totals?.frontierMissions, 0, 9999)
         }
     };
 }
@@ -336,6 +356,7 @@ export function validateWorldMapSnapshot(snapshot) {
     if (snapshot.history !== undefined && (!Array.isArray(snapshot.history) || snapshot.history.length > WORLD_ROUTE_HISTORY_LIMIT)) {
         throw new Error("Save data contains an invalid world map history.");
     }
+    validateFrontierProvincesSnapshot(snapshot.frontierProvinces);
     if (snapshot.regions !== undefined) {
         if (!Array.isArray(snapshot.regions) || snapshot.regions.length > WORLD_REGION_CATALOG.length) {
             throw new Error("Save data contains an invalid province list.");
@@ -813,6 +834,8 @@ export function getWorldMapSnapshot() {
         };
     });
     const regions = map.regions.map(region => regionSnapshot(region, map));
+    const frontierProvinces = frontierProvincesSnapshot(map);
+    const frontierKingdoms = frontierKingdomsSnapshot(map);
     const kingdoms = [{
         id: CROWN_OWNER_ID,
         name: crownKingdomName(),
@@ -847,7 +870,13 @@ export function getWorldMapSnapshot() {
         charteredProvinces: regions.filter(region => region.ownerId === CROWN_OWNER_ID && region.autonomy > 0).length,
         openPetitions: regions.filter(region => region.petitionTier > 0).length,
         annualYield: regions.filter(region => region.ownerId === CROWN_OWNER_ID).reduce((sum, region) => sum + region.yield, 0),
-        annualLevy: regions.filter(region => region.ownerId === CROWN_OWNER_ID).reduce((sum, region) => sum + region.levy, 0)
+        annualLevy: regions.filter(region => region.ownerId === CROWN_OWNER_ID).reduce((sum, region) => sum + region.levy, 0),
+        frontierProvinces: frontierProvinces.length,
+        frontierIndependent: frontierProvinces.filter(region => region.ownerId === "independent").length,
+        frontierCrown: frontierProvinces.filter(region => region.ownerId === CROWN_OWNER_ID).length,
+        frontierContested: frontierProvinces.filter(region => region.contested).length,
+        frontierPowerCentres: frontierProvinces.length,
+        frontierKingdoms: frontierKingdoms.length
     };
     return {
         version: WORLD_MAP_VERSION,
@@ -859,11 +888,13 @@ export function getWorldMapSnapshot() {
         realms,
         regions,
         kingdoms,
+        frontierProvinces,
+        frontierKingdoms,
         routes,
         totals,
         history: map.history.slice(0, 12),
         costs: { route: TRADE_ROUTE_COST, watch: FRONTIER_WATCH_COST, lot: TRADE_ROUTE_LOT, claim: REGION_CLAIM_COST, charters: REGION_CHARTER_COSTS },
-        limits: { routes: TRADE_ROUTE_LIMIT, watch: FRONTIER_WATCH_LIMIT, provinces: WORLD_REGION_CATALOG.length, autonomy: REGION_AUTONOMY_MAX },
+        limits: { routes: TRADE_ROUTE_LIMIT, watch: FRONTIER_WATCH_LIMIT, provinces: WORLD_REGION_CATALOG.length, autonomy: REGION_AUTONOMY_MAX, frontierProvinces: FRONTIER_PROVINCE_LIMIT },
         regionAction: {
             lastClaimYear: map.lastRegionClaimYear,
             oneClaimPerYear: true,
@@ -1442,6 +1473,9 @@ export function updateWorldMap() {
         seat.buildingId === route.seatId || seat.id === route.seatId) || null;
     const levy = getFrontierPressure();
     updateRegions(map, year);
+    // Frontier provinces are discovered from real explored chunks and advance
+    // through this same world map, diplomacy and trade ledger once per year.
+    map.frontierPolityReport = updateFrontierPolities(map, year);
 
     for (const definition of DIPLOMATIC_REALMS) {
         const entry = frontierEntry(map, definition.id);

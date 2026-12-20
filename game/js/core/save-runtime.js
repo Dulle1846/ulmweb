@@ -18,6 +18,9 @@ import { normalizeLayout, serializeLayout } from "../presentation/building-layou
 import { restoreRoads, serializeRoads } from "../systems/roads.js";
 import { restoreSettlementOwners, serializeSettlementOwners } from "../systems/settlement-owners.js";
 import { restoreResourceGeography, serializeResourceGeography } from "../systems/resource-geography.js";
+import { restoreRegionalState, serializeRegionalState } from "../systems/regional-simulation.js";
+import { clearChunkRouteCache } from "../simulation/chunk-navigation.js";
+import { clearRoadNetworkCache } from "../systems/road-network.js";
 import { restoreForestFauna, serializeForestFauna } from "../systems/forest-fauna.js";
 import { restoreGoblinTide, serializeGoblinTide } from "../systems/goblin-tide.js";
 import { restoreForestGathering, serializeForestGathering } from "../systems/forest-gathering.js";
@@ -299,6 +302,7 @@ function createSaveSnapshotBody() {
         endless: JSON.parse(JSON.stringify(state.endless || {})),
         scenario: normalizeScenarioState(state.scenario),
         worldMap: normalizeWorldMapSnapshot(state.worldMap),
+        regional: serializeRegionalState(),
         specialBiomes: serializeSpecialBiomeState(),
         environmentalHazards: serializeEnvironmentalHazardState(),
         biomeAtlas: serializeBiomeAtlasState(),
@@ -354,6 +358,9 @@ export function restoreSaveSnapshot(snapshot) {
     state.terrainVersion = resolveSavedTerrainVersion(snapshot.terrainVersion);
     if (snapshot.forestSuccession !== undefined && snapshot.forestSuccession !== null) skipNextForestSuccessionForRestore();
     initWorld(state.worldSeed, state.worldOptions, state.terrainVersion);
+    clearChunkRouteCache();
+    clearRoadNetworkCache();
+    restoreRegionalState(snapshot.regional);
     restoreRoads(snapshot.roads);
     restoreResourceGeography(snapshot.resourceGeography);
     restoreForestFauna(snapshot.forestFauna);

@@ -87,13 +87,13 @@ function jsonClone(value) {
 
 test("schema 18: the save carries the world envelope and an immediate load round-trips exactly", async () => {
     await withRealm(1, async () => {
-        assert.equal(SAVE_SCHEMA_VERSION, 18);
+        assert.equal(SAVE_SCHEMA_VERSION, 19);
         state.camera = { x: -123456.5, y: 98765.25 };
         state.zoom = 0.62;
         state.zoomTarget = 0.62;
         state.timeOfDay = 19.25;
         const saved = jsonClone(createSaveSnapshot());
-        assert.equal(saved.saveSchemaVersion, 18);
+        assert.equal(saved.saveSchemaVersion, 19);
         assert.equal(saved.world.version, WORLD_ENVELOPE_VERSION);
         assert.equal(saved.world.worldId, deriveWorldIdentity(saved).worldId);
         assert.deepEqual(saved.world.legacyBounds, { w: 176, h: 176 });
@@ -105,7 +105,7 @@ test("schema 18: the save carries the world envelope and an immediate load round
         validateWorldEnvelopeSnapshot(saved.world);
 
         const prepared = prepareSaveSnapshot(jsonClone(saved));
-        assert.equal(prepared.saveSchemaVersion, 18);
+        assert.equal(prepared.saveSchemaVersion, 19);
         assert.deepEqual(prepared.world, saved.world, "migration and normalization must not drift the index");
 
         loadPrepared(prepared, saved);
@@ -266,7 +266,7 @@ test("schema 17 migration keeps every world field and the exact landscape", asyn
         const legacy = withoutWorld(original, 17);
         assert.equal(legacy.world, undefined);
         const prepared = prepareSaveSnapshot(legacy);
-        assert.equal(prepared.saveSchemaVersion, 18);
+        assert.equal(prepared.saveSchemaVersion, 19);
         assert.equal(prepared.world.worldId, original.world.worldId);
         assert.equal(prepared.world.indexHash, original.world.indexHash);
         assert.deepEqual(prepared.world.legacyBounds, { w: 176, h: 176 });
@@ -304,7 +304,7 @@ test("a legacy finite saving becomes the original world region with new land out
         assert.ok(exploredTiles > 100, "the fixture has legacy explored tiles");
 
         const prepared = prepareSaveSnapshot(legacy);
-        assert.equal(prepared.saveSchemaVersion, 18);
+        assert.equal(prepared.saveSchemaVersion, 19);
         assert.equal(prepared.terrainVersion, 2, "the old terrain version is kept");
         const world = prepared.world;
         assert.equal(world.mode, "legacy");

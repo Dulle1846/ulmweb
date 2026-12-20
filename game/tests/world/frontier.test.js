@@ -288,8 +288,8 @@ test("schema 16 frontier rows migrate to schema 17 chunks and reject broken data
             explored: [[176, 90], [5000, 5000], [-4500, 4500]],
         },
     });
-    assert.equal(SAVE_SCHEMA_VERSION, 18);
-    assert.equal(legacy.saveSchemaVersion, 18);
+    assert.equal(SAVE_SCHEMA_VERSION, 19);
+    assert.equal(legacy.saveSchemaVersion, 19);
     assert.equal(legacy.frontier.version, 2);
     assert.equal(legacy.frontier.explored, undefined);
     assert.equal(legacy.frontier.exploredChunks.length, 3);

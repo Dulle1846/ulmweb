@@ -26,6 +26,7 @@ import {
     decodeFrontierChunkBits, isSupportedFrontierGeneratorVersion,
 } from "./frontier.js";
 import { resolveSavedTerrainVersion, resolveWorldDimensions } from "./terrain-model.js";
+import { regionalChunkDeltaRows } from "../systems/regional-simulation.js";
 
 export const WORLD_ENVELOPE_VERSION = 1;
 export const CHUNK_RECORD_VERSION = 1;
@@ -248,10 +249,13 @@ export function collectChunkDeltas(snapshot) {
         if (type === 50) add("places", tileX, tileY, ["ruin", tileX, tileY]);
     }
 
-    // Roads and trade posts stay coordinate ledgers ("x:y").
-    addTileKeyed("roads", source.roads?.tiles, (tile, point) => [
-        point.x, point.y, String(tile?.type || ""),
-    ]);
+    // Roads and trade posts stay coordinate ledgers ("x:y"). Bridges keep
+    // their explicit structure tag so a reloaded crossing is still a bridge.
+    addTileKeyed("roads", source.roads?.tiles, (tile, point) => {
+        const row = [point.x, point.y, String(tile?.type || "")];
+        if (tile?.structure === "bridge") row.push("bridge");
+        return row;
+    });
 
     // Vegetation changes: felled / planted trees and succession breaks.
     addTileKeyed("vegetation", source.treeVegetation?.tiles, (record, point) => [
@@ -295,6 +299,12 @@ export function collectChunkDeltas(snapshot) {
         return null;
     });
     // Land reshaping: terraces, drainage and the biome works ledgers.
+    // Regional simulation: per-chunk stocks, wildlife and recent events are
+    // indexed into the existing resources, animals and events delta buckets.
+    const regionalRows = regionalChunkDeltaRows();
+    for (const row of regionalRows.resources) add("resources", row[1] * CHUNK_SIZE, row[2] * CHUNK_SIZE, row);
+    for (const row of regionalRows.animals) add("animals", row[1] * CHUNK_SIZE, row[2] * CHUNK_SIZE, row);
+    for (const row of regionalRows.events) add("events", row[1], row[2], row);
     addTileKeyed("land", source.geology?.tiles, (record, point) => {
         const works = record?.works && typeof record.works === "object" ? record.works : null;
         if (works && (works.kind === "mine" || works.kind === "quarry")) return null;

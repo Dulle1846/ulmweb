@@ -1972,3 +1972,36 @@ run the same proofs after every slice, not only at the end of the plan.
 
 Each slice ends with its own acceptance row, a browser proof and a commit that
 `/version.json` can identify.
+
+## 14. Living Frontier (3.130.0)
+
+Prompt 6 turns generated land into playable territory without adding a second
+engine or a parallel political state. The shipped integration is documented in
+[LIVING_FRONTIER.md](LIVING_FRONTIER.md) and audited as section `P6` in
+[SPEC_COVERAGE_AUDIT.md](SPEC_COVERAGE_AUDIT.md):
+
+- **Global movement and transport**: `js/simulation/chunk-navigation.js` runs a
+  signed-coordinate coarse A* over loaded and unloaded chunks (road discount,
+  bridge crossings, mountain pass and forest costs). `js/systems/road-network.js`
+  plans and builds connected multi-chunk road networks, raises persisted
+  bridges through `js/systems/roads.js`, and restores routes after load.
+  Villager pathfinding keeps the legacy dense grid for the heartland and falls
+  back to the global router for frontier buildings and far destinations.
+- **Deterministic regional resources and ecology**: `js/systems/regional-simulation.js`
+  derives each chunk profile from five ground samples and world coordinates,
+  advances at most 24 sparse chunks per year in round-robin order, and stores
+  only changed chunks. Loaded chunks stay with live per-tile simulation and
+  catch up deterministically; unloaded chunks advance forest, soil, water,
+  deposits, wildlife, simplified production, population, trade and regional
+  hazards. The ledger is part of save schema 19 and mirrors delta rows into the
+  existing `resources`, `animals`, `events` and `roads` envelope domains.
+- **Politics on the same world map**: `js/systems/frontier-polities.js`
+  discovers provinces from explored 8 × 8 chunk regions, assigns them to the
+  crown, one of the four diplomatic realms or an independent frontier kingdom,
+  and reads and writes the existing diplomacy, trade, missions and world-map
+  history ledgers. `js/presentation/world-map-panel.js` renders frontier crowns,
+  provinces and power centres.
+- **Persistence**: save schema 19 (`regional`) migrates schema 18 realms with an
+  empty ledger, validates and bounds every stored field, and restores
+  deterministically. The old finite world remains generator version 1 with
+  unchanged terrain; new regions use the open-field generator.

@@ -2,15 +2,15 @@
 export const SPEC_COVERAGE = Object.freeze({
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "evidenceCommit": "35a7b960603ac3bbee9b6f61b62cf2604229500f",
-  "sourceState": "committed-tree",
-  "sourceHash": "c308136b2bf8c4553aeaa136e9e93795cd8a79e9c93b7502feca47edf58c9c03",
-  "generatedAt": "2026-12-19T20:27:45.121Z",
+  "evidenceCommit": "f9369f003a500c89998c05ed3d41935d50badd24",
+  "sourceState": "working-tree-on-base",
+  "sourceHash": "90990d1446ad704b6b747ce29e2e6ff52e43cfd80a975bb8ac281489a497a294",
+  "generatedAt": "2026-12-20T07:09:45.743Z",
   "totals": {
-    "total": 1896,
-    "implemented": 1896,
+    "total": 1903,
+    "implemented": 1903,
     "open": 0,
-    "sections": 55
+    "sections": 56
   },
   "nextSection": null,
   "collisions": [
@@ -791,6 +791,14 @@ export const SPEC_COVERAGE = Object.freeze({
       "implemented": 6,
       "open": 0,
       "source": "docs/CHUNK_PERSISTENCE.md"
+    },
+    {
+      "id": "P6",
+      "title": "Living Frontier — game systems across chunk borders",
+      "total": 7,
+      "implemented": 7,
+      "open": 0,
+      "source": "docs/LIVING_FRONTIER.md"
     }
   ],
   "openPoints": []

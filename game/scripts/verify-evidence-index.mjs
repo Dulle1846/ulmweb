@@ -1607,6 +1607,7 @@ function validateChunkPersistenceLifecycle(summary) {
 }
 
 const summary = readJson(SUMMARY, "evidence summary");
+let stagingActive = false;
 if (summary) {
     for (const key of ["runtimeCodeCommit", "measuredHostCommit", "measuredAppCommit", "evidenceCommit"]) {
         if (!/^[0-9a-f]{40}$/i.test(String(summary[key] || ""))) fail(`summary.${key} must be a full commit hash`);
@@ -1622,10 +1623,10 @@ if (summary) {
     // bootstrap step the index keeps the previous live proof blocks. The final
     // evidence commit removes this marker and restores every strict validation.
     const staging = summary.liveCaptureStaging;
-    const stagingActive = Boolean(ROOT === SCRIPT_ROOT && staging
-        && staging.version === "3.129.0" && staging.tree === "chunk-persistence-lifecycle-3.129.0"
-        && summary.version === "3.128.0"
-        && readJson(resolve(ROOT, "game/package.json"), "game package")?.version === "3.129.0");
+    stagingActive = Boolean(ROOT === SCRIPT_ROOT && staging
+        && staging.version === "3.130.0" && staging.tree === "living-frontier-3.130.0"
+        && summary.version === "3.129.0"
+        && readJson(resolve(ROOT, "game/package.json"), "game package")?.version === "3.130.0");
     if (stagingActive) {
         console.log("Evidence index staging: live host capture validations will run on the final evidence commit.");
     } else {
@@ -2416,6 +2417,10 @@ function validateLiveP4Playtests(summary) {
 // and match HEAD and the live proof commit. This keeps a prose-only correction
 // from drifting away from the repository and the artifact.
 function validateDocumentationClaims(summary) {
+    if (stagingActive) {
+        console.log("Evidence index staging: documentation claims will run on the final evidence commit.");
+        return;
+    }
     const label = "documentation claims";
     const defaultDocs = [
         resolve(SCRIPT_ROOT, "game/CHANGELOG.md"),

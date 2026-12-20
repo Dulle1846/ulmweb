@@ -1,7 +1,7 @@
 # Kings & Cards — Version and Development History
 
-**Release line:** `3.129.0` (the live `/version.json` is authoritative for the deployed commit)
-**Next development line:** `3.130.0-dev`
+**Release line:** `3.130.0` (the live `/version.json` is authoritative for the deployed commit)
+**Next development line:** `3.131.0-dev`
 **Production branch:** `ulmweb-branch`  
 **Game root:** `game/`  
 **Production URL:** https://kings-and-cards.pages.dev/  
@@ -12,6 +12,52 @@ This is the canonical release and change record for the game. It is intentionall
 <!-- release-facts:start -->
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
+
+## 3.130.0 — Living Frontier
+
+Make the infinite chunk world a real playable world: every core system works
+outside the founding rectangle, and unloaded chunks keep living in bounded,
+deterministic yearly steps.
+
+- **Buildings and settlements** (`js/simulation/villagers.js`,
+  `js/systems/construction.js`, `js/systems/settlement-owners.js`): far
+  buildings join a sparse signed-coordinate collision set instead of the dense
+  legacy grid. Construction sites persist across unload, keep their normal
+  delivery pipeline, and completed keeps or town halls in generated regions
+  register real settlement seats with the usual founding grant.
+- **Global roads and transport** (`js/systems/road-network.js`,
+  `js/systems/roads.js`, `js/simulation/chunk-navigation.js`): plan and build
+  connected road networks over loaded and unloaded chunks, with persisted
+  bridges across rivers and lake shores, mountain passes, forest paths, global
+  connectivity reporting and route restoration after reload. Open sea and
+  unexplored land are refused.
+- **Chunk resources** (`js/systems/regional-simulation.js`): each chunk owns a
+  deterministic profile of timber, stone, ore, coal, precious metal, rare
+  minerals, fish, game, agriculture, water, soil, fertility and one regional
+  specialty derived from five ground samples and never rerolled on reload.
+- **Ecology and abstract unloaded simulation** (`js/systems/regional-simulation.js`,
+  `js/simulation/simulation.js`): a bounded annual round-robin pass of at most
+  24 sparse chunks grows or thins forest, regenerates deposits and soil, moves
+  wildlife between chunks, advances simplified production, population,
+  prosperity and trade, and rolls deterministic drought, flood, fire and
+  disease hazards. Loaded chunks stay with live ecology and catch up on return.
+- **Inhabitants and animals over borders** (`js/simulation/villagers.js`,
+  `js/simulation/chunk-navigation.js`): signed-coordinate coarse A* routes
+  villagers across unloaded chunks, honours roads, bridges, passes and forest,
+  and falls back to the global route when the local window cannot serve a far
+  destination; units remain ordinary persisted entities.
+- **Frontier kingdoms and provinces** (`js/systems/frontier-polities.js`,
+  `js/systems/world-map.js`, `js/presentation/world-map-panel.js`): discovered
+  frontier regions become provinces of the existing world map and diplomacy
+  ledger, owned by the crown, the four diplomatic realms or independent
+  kingdoms, with cultures, rulers, power centres, expansion, conflicts, trade,
+  treaties, diplomatic missions and border regions. The World Map panel shows
+  frontier crowns, provinces and the current living-land summary.
+- **Save schema 19** (`js/core/save-migrations.js`, `js/core/save-runtime.js`,
+  `js/world/world-envelope.js`): adds the bounded `regional` ledger and mirrors
+  frontier resource, wildlife and event rows into the existing chunk-store
+  domains; migration 18 starts older realms with an empty ledger caught up on
+  the next year boundary. Details: `docs/LIVING_FRONTIER.md`.
 
 ## 3.129.0 — Chunk Persistence Proof for Every Change
 

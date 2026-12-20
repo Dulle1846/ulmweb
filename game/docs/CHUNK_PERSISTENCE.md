@@ -154,6 +154,16 @@ reintroduction, field growth, deposit exhaustion, water works, roads, buildings,
 settlements and tree changes therefore survive reload, restart, crash recovery
 and legacy migration without regenerating base terrain.
 
+**Living frontier ledger (3.130.0):** save schema 19 adds the bounded `regional`
+ledger for explored and unloaded chunks. It stores only sparse chunks changed by
+the annual abstract pass (at most 4096 rows), never base terrain, and mirrors
+regional resource, wildlife and event deltas into the existing chunk envelope
+`resources`, `animals` and `events` domains while road bridges are stored as
+`structure: "bridge"` entries. Migration 18 starts older saves with `regional:
+null`; the next year boundary catches discovered chunks up deterministically.
+`validateRegionalSnapshot` clamps, deduplicates and bounds the restored ledger.
+See [LIVING_FRONTIER.md](LIVING_FRONTIER.md).
+
 **Lifecycle proof expansion (3.129.0):** the real-browser proof now also builds
 and completes a farm (field delta), harvests and sells seasonal goods through
 visible commands to fund two far tents that reveal a biome region, discovers a

@@ -3,6 +3,7 @@
 // world-map system; every button calls the same bounded annual state machine.
 import { getWorldMapSnapshot } from "../systems/world-map.js";
 import { getCampaignSnapshot } from "../systems/feudal-campaigns.js";
+import { getRegionalSnapshot } from "../systems/regional-simulation.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -86,6 +87,32 @@ function kingdomCard(kingdom, snapshot) {
             ? 'Your charters, fields and border marches. Crown provinces pay their annual yield directly into the royal stores.'
             : 'A foreign crown with its own provinces, garrisons and border interests. Its regions can change hands when war or weak control opens a claim.') + '</small>' +
     '</article>';
+}
+
+function frontierKingdomCard(kingdom) {
+    return '<article class="world-kingdom" data-frontier-kingdom="' + esc(kingdom.id) + '">' +
+        '<header><span>FRONTIER KINGDOM · ' + esc(String(kingdom.culture || "Frontier").toUpperCase()) + '</span><h4>' + esc(kingdom.name) + '</h4><p>' + esc(kingdom.ruler) + '</p></header>' +
+        '<div><span>PROVINCES<b>' + kingdom.regionCount + '</b></span><span>CONTROL<b>' + kingdom.control + '</b></span><span>POWER<b>' + kingdom.power + '</b></span></div>' +
+        '<small>' + esc(kingdom.specialty) + ' · power centre ' + esc(kingdom.powerCenter?.name || "Frontier Court") + ' (' + integer(kingdom.powerCenter?.x) + ',' + integer(kingdom.powerCenter?.y) + ') · ' + esc(String(kingdom.treaty || "none").toUpperCase()) + ' · relation ' + integer(kingdom.relation) + '</small>' +
+    '</article>';
+}
+
+function frontierProvinceCard(province) {
+    return '<article class="world-frontier world-frontier--' + (province.contested ? "contested" : "calm") + '" data-frontier-province="' + esc(province.id) + '">' +
+        '<header class="world-frontier__head"><div><span class="world-frontier__region">' + esc(province.kingdomName) + ' · ' + esc(String(province.specialty).toUpperCase()) + '</span><h4>' + esc(province.name) + '</h4><p>' + esc(province.ruler) + ' · ' + esc(province.culture) + '</p></div>' +
+            '<span class="world-frontier__band">' + esc(province.status) + ' · ' + province.control + '</span></header>' +
+        '<div class="world-frontier__stats">' +
+            '<span>OWNER<b>' + esc(province.ownerName) + '</b></span>' +
+            '<span>CONTROL<b>' + province.control + '</b></span>' +
+            '<span>LOYALTY<b>' + province.loyalty + '</b></span>' +
+            '<span>TREATY<b>' + esc(String(province.treaty).toUpperCase()) + '</b></span>' +
+            '<span>RELATION<b>' + province.relation + '</b></span>' +
+            '<span>POWER CENTRE<b>' + esc(province.powerCenter?.name || "Court") + '</b></span>' +
+        '</div>' +
+        '<p class="world-frontier__note">Chunk region ' + esc(province.id) + ' at (' + integer(province.powerCenter?.x) + ',' + integer(province.powerCenter?.y) + ') · ' +
+            'timber ' + province.resources.timber + ' · stone ' + province.resources.stone + ' · ore ' + province.resources.ore + ' · fish ' + province.resources.fish + ' · trade ' + integer(province.tradeVolume) + ' · conflicts ' + province.conflicts +
+            (province.diplomaticMission ? ' · envoy mission ' + esc(province.diplomaticMission.stage) + ' (' + esc(province.diplomaticMission.goal) + ')' : '') +
+        '</p></article>';
 }
 
 function charterSection(region) {
@@ -443,6 +470,30 @@ export function renderWorldMapPanelParts() {
                         into: ".world-map__record",
                         html: () => '<p class="command-note">The first annual world survey will write its record here.</p>'
                     }]
+            };
+        },
+        () => {
+            const snapshot = readyWorld();
+            const regional = getRegionalSnapshot();
+            const provinces = snapshot.frontierProvinces || [];
+            const kingdoms = snapshot.frontierKingdoms || [];
+            const regionRows = regional.regions.slice(0, 4).map(region =>
+                esc(region.id) + ': ' + region.chunks + ' chunks · forest ' + integer(region.forest) + ' · wildlife ' + integer(region.wildlife) + ' · people ' + integer(region.population)
+            ).join(' | ');
+            const note = provinces.length
+                ? '<p class="command-note">Discovered from explored chunks and settlement seats. Frontier provinces advance once a year through the same world map, trade routes, treaties and envoy missions as the heartland. ' +
+                    'Living frontier: ' + regional.trackedChunks + ' chunks simulated (' + regional.loadedChunks + ' loaded) · forest ' + integer(regional.totals.forestAverage) + ' · wildlife ' + integer(regional.totals.wildlife) + ' · people ' + integer(regional.totals.population) +
+                    (regionRows ? ' · ' + regionRows : '') + '</p>'
+                : '<p class="command-note">Explore beyond the old border or complete a settlement seat outside it to discover frontier kingdoms, provinces and regional power centres. Region: ' + regional.trackedChunks + ' chunks tracked · wildlife ' + integer(regional.totals.wildlife) + '.</p>';
+            const items = [...kingdoms, ...provinces];
+            return {
+                html: '</div>' +
+                    '<div class="command-section-title">FRONTIER CROWNS &amp; PROVINCES · ' + provinces.length + ' / ' + snapshot.limits.frontierProvinces + ' DISCOVERED · ' + kingdoms.length + ' KINGDOMS</div>' + note +
+                    '<div class="world-kingdom-grid" data-frontier-polities>',
+                more: chunkRows(items, 2).map(batch => ({
+                    into: "[data-frontier-polities]",
+                    html: () => batch.map(entry => String(entry.id).startsWith("frontier:") ? frontierKingdomCard(entry) : frontierProvinceCard(entry)).join("")
+                }))
             };
         },
         () => '</div><p class="command-note">Timber and stone unload into the settlement depot and are spent by that settlement\'s own road repairs. Food moves through the royal granary. Exports draw from the named depot and pay the crown; the settlement keeps up to 2 gold as a handling fee. War closes the route without moving goods. Province control, ownership, yields and the annual claim lock are saved with the realm; the whole layer settles once per year.</p></div>'
