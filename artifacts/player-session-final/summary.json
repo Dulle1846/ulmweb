@@ -1,13 +1,8 @@
 {
   "schemaVersion": 1,
-  "liveCaptureStaging": {
-    "version": "3.131.0",
-    "tree": "frontier-playable-3.131.0",
-    "note": "Temporary bootstrap marker for the re-anchored runtime commit; removed by the evidence commit build."
-  },
-  "generatedAt": "2026-12-21T00:42:32.521Z",
-  "measuredAppCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
-  "evidenceCommit": "73124c77a974762fd1e1263b4c6dde360eebf547",
+  "generatedAt": "2026-12-21T05:08:12.171Z",
+  "measuredAppCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
+  "evidenceCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -24,10 +19,54 @@
     {
       "run": "final-p4-low-1",
       "detailProfile": "low",
-      "p95Ms": 33.4,
-      "longTasks": 14,
-      "maxMs": 366.6999999999971,
-      "generatedAt": "2026-12-21T00:22:56.756Z",
+      "p95Ms": 50,
+      "longTasks": 24,
+      "maxMs": 499.8999999999942,
+      "generatedAt": "2026-12-21T04:44:25.571Z",
+      "phaseOrder": [
+        "window-start",
+        "build-complete",
+        "trade-clicked",
+        "trade-partner-mounted",
+        "buy-clicked",
+        "trade-audited",
+        "diplomacy-open",
+        "war-clicked",
+        "military-open",
+        "battle-open",
+        "battle-ready",
+        "battle-clicked"
+      ],
+      "purchase": {
+        "label": "BUY 5 · 19G",
+        "beforeGold": 4514.834535843192,
+        "storedBefore": 57,
+        "storedAfter": 62,
+        "unitsMoved": 5,
+        "goldDelta": -19,
+        "ledgerGold": 19
+      },
+      "explore": {
+        "p95Ms": 50,
+        "longTasks": 2,
+        "maxMs": 133.3000000000029,
+        "idle": {
+          "p95Ms": 33.30000000000291,
+          "maxMs": 50,
+          "longTasks": 0
+        },
+        "pageErrors": []
+      },
+      "pageErrors": [],
+      "consoleErrors": []
+    },
+    {
+      "run": "final-p4-low-2",
+      "detailProfile": "low",
+      "p95Ms": 50,
+      "longTasks": 29,
+      "maxMs": 316.70000000001164,
+      "generatedAt": "2026-12-21T04:50:39.007Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -52,56 +91,12 @@
         "ledgerGold": 19
       },
       "explore": {
-        "p95Ms": 50.1,
-        "longTasks": 5,
-        "maxMs": 150.09999999999854,
-        "idle": {
-          "p95Ms": 50,
-          "maxMs": 83.39999999999418,
-          "longTasks": 0
-        },
-        "pageErrors": []
-      },
-      "pageErrors": [],
-      "consoleErrors": []
-    },
-    {
-      "run": "final-p4-low-2",
-      "detailProfile": "low",
-      "p95Ms": 33.4,
-      "longTasks": 12,
-      "maxMs": 433.3000000000029,
-      "generatedAt": "2026-12-21T00:25:52.734Z",
-      "phaseOrder": [
-        "window-start",
-        "build-complete",
-        "trade-clicked",
-        "trade-partner-mounted",
-        "buy-clicked",
-        "trade-audited",
-        "diplomacy-open",
-        "war-clicked",
-        "military-open",
-        "battle-open",
-        "battle-ready",
-        "battle-clicked"
-      ],
-      "purchase": {
-        "label": "BUY 5 · 19G",
-        "beforeGold": 4521.834763441364,
-        "storedBefore": 54,
-        "storedAfter": 59,
-        "unitsMoved": 5,
-        "goldDelta": -19,
-        "ledgerGold": 19
-      },
-      "explore": {
         "p95Ms": 50,
         "longTasks": 1,
-        "maxMs": 100,
+        "maxMs": 133.40000000000146,
         "idle": {
-          "p95Ms": 16.700000000004366,
-          "maxMs": 16.80000000000291,
+          "p95Ms": 16.80000000000291,
+          "maxMs": 33.400000000001455,
           "longTasks": 0
         },
         "pageErrors": []
@@ -112,10 +107,10 @@
     {
       "run": "final-p4-low-3",
       "detailProfile": "low",
-      "p95Ms": 50,
-      "longTasks": 17,
-      "maxMs": 366.6999999999971,
-      "generatedAt": "2026-12-21T00:29:03.751Z",
+      "p95Ms": 49.9,
+      "longTasks": 24,
+      "maxMs": 383.3000000000029,
+      "generatedAt": "2026-12-21T04:54:09.231Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -132,7 +127,7 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4514.849296219289,
+        "beforeGold": 4517.834763441364,
         "storedBefore": 57,
         "storedAfter": 62,
         "unitsMoved": 5,
@@ -141,11 +136,11 @@
       },
       "explore": {
         "p95Ms": 50.1,
-        "longTasks": 2,
+        "longTasks": 4,
         "maxMs": 166.6999999999971,
         "idle": {
-          "p95Ms": 50,
-          "maxMs": 66.59999999999854,
+          "p95Ms": 33.400000000001455,
+          "maxMs": 66.69999999999709,
           "longTasks": 0
         },
         "pageErrors": []
@@ -156,10 +151,10 @@
     {
       "run": "final-p4-low-4",
       "detailProfile": "low",
-      "p95Ms": 33.4,
+      "p95Ms": 49.9,
       "longTasks": 18,
-      "maxMs": 400,
-      "generatedAt": "2026-12-21T00:32:09.349Z",
+      "maxMs": 350,
+      "generatedAt": "2026-12-21T04:57:25.327Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -176,7 +171,7 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4517.847223667598,
+        "beforeGold": 4517.834535843192,
         "storedBefore": 57,
         "storedAfter": 62,
         "unitsMoved": 5,
@@ -185,11 +180,11 @@
       },
       "explore": {
         "p95Ms": 50,
-        "longTasks": 2,
-        "maxMs": 116.60000000000218,
+        "longTasks": 4,
+        "maxMs": 149.90000000000146,
         "idle": {
-          "p95Ms": 16.700000000004366,
-          "maxMs": 16.80000000000291,
+          "p95Ms": 33.39999999999418,
+          "maxMs": 50,
           "longTasks": 0
         },
         "pageErrors": []
@@ -201,9 +196,9 @@
       "run": "final-p4-low-5",
       "detailProfile": "low",
       "p95Ms": 33.4,
-      "longTasks": 17,
-      "maxMs": 400,
-      "generatedAt": "2026-12-21T00:35:29.170Z",
+      "longTasks": 15,
+      "maxMs": 300,
+      "generatedAt": "2026-12-21T05:02:08.031Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -220,7 +215,7 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4514.849068621117,
+        "beforeGold": 4517.834763441364,
         "storedBefore": 57,
         "storedAfter": 62,
         "unitsMoved": 5,
@@ -228,12 +223,12 @@
         "ledgerGold": 19
       },
       "explore": {
-        "p95Ms": 50.1,
-        "longTasks": 4,
-        "maxMs": 116.60000000000582,
+        "p95Ms": 50,
+        "longTasks": 2,
+        "maxMs": 133.40000000000146,
         "idle": {
-          "p95Ms": 33.400000000001455,
-          "maxMs": 100,
+          "p95Ms": 16.700000000004366,
+          "maxMs": 33.400000000001455,
           "longTasks": 0
         },
         "pageErrors": []
@@ -245,9 +240,9 @@
       "run": "final-p4-low-6",
       "detailProfile": "low",
       "p95Ms": 33.4,
-      "longTasks": 10,
-      "maxMs": 316.59999999999854,
-      "generatedAt": "2026-12-21T00:38:30.203Z",
+      "longTasks": 17,
+      "maxMs": 433.40000000000146,
+      "generatedAt": "2026-12-21T05:05:20.165Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -264,7 +259,7 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4521.834483972625,
+        "beforeGold": 4514.848961341966,
         "storedBefore": 57,
         "storedAfter": 62,
         "unitsMoved": 5,
@@ -272,11 +267,11 @@
         "ledgerGold": 19
       },
       "explore": {
-        "p95Ms": 33.5,
-        "longTasks": 2,
-        "maxMs": 133.29999999999927,
+        "p95Ms": 50,
+        "longTasks": 4,
+        "maxMs": 116.70000000000437,
         "idle": {
-          "p95Ms": 16.700000000004366,
+          "p95Ms": 33.30000000000291,
           "maxMs": 33.400000000001455,
           "longTasks": 0
         },
@@ -286,19 +281,19 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "73124c77a974762fd1e1263b4c6dde360eebf547",
+  "auditRecordCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
   "audit": {
-    "generatedAt": "2026-12-21T00:42:32.521Z",
+    "generatedAt": "2026-12-21T05:08:12.171Z",
     "spec": {
       "total": 1907,
       "implemented": 1907,
       "open": 0,
       "sections": 57,
-      "sourceHash": "022712aa9f90c23112e68ff15ef913ecec1d166b21901d916a393b6da4ed7827",
-      "evidenceCommit": "73124c77a974762fd1e1263b4c6dde360eebf547",
+      "sourceHash": "fa1e2c2970899d2e6407d7af23e267deee744cc30bdcd4c4f65e3c19efb301a8",
+      "evidenceCommit": "d9145c4ae1200dae44ea8969839e21fa78b7562b",
       "sourceState": "committed-tree",
       "result": "pass",
-      "generatedAt": "2026-12-20T21:08:31.492Z"
+      "generatedAt": "2026-12-21T03:00:41.489Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -307,14 +302,14 @@
         "longTasks": 50
       },
       "result": "pass",
-      "measuredAt": "2026-12-21T00:42:32.521Z"
+      "measuredAt": "2026-12-21T05:08:12.171Z"
     },
     "suite": {
-      "tests": 2299,
-      "pass": 2299,
+      "tests": 2302,
+      "pass": 2302,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-21T00:42:32.521Z"
+      "generatedAt": "2026-12-21T05:08:12.171Z"
     }
   },
   "version": "3.131.0",
@@ -2268,8 +2263,8 @@
       "capturedCommit": "805a8440381e8e7c05e7ff7a0869bc410d9e2372"
     }
   },
-  "runtimeCodeCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
-  "measuredHostCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+  "runtimeCodeCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
+  "measuredHostCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
   "p3Geography": {
     "measuredHostCommit": "805a8440381e8e7c05e7ff7a0869bc410d9e2372",
     "servedVersion": "3.120.0",
@@ -2443,37 +2438,37 @@
     }
   },
   "runtimeEquivalence": {
-    "captureCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
-    "runtimeCodeCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
-    "liveCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+    "captureCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
+    "runtimeCodeCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
+    "liveCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
     "version": "3.131.0",
-    "runtimeHash": "aaf2711983d6a8140b691ccb61924b9520bcda4183a34964e0cee52aba0c93b3",
+    "runtimeHash": "575d5f3df5b2649a7940e2ba00850bdae8397c455790fcd85e590e312df56afd",
     "runtimeHashAlgorithm": "sha256-file-manifest",
     "runtimeFileCount": 594,
     "servedPackageFileCount": 595,
-    "proof": "artifacts/player-session-final/runtime-equivalence-e26c89ee.json",
-    "note": "Both live hosts serve all runtime files byte-identical to the source runtime tree; runtime files are identical across every shared commit recorded in the runtime-equivalence artifact."
+    "proof": "artifacts/player-session-final/runtime-equivalence-c0038f33.json",
+    "note": "Both live hosts serve all runtime files byte-identical to the source runtime tree; volatile audit metadata in js/generated/spec-coverage.js is normalized out. Runtime files are identical across every shared commit recorded in the runtime-equivalence artifact."
   },
   "p4ChunkStreaming": {
-    "measuredHostCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+    "measuredHostCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
     "servedVersion": "3.131.0",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "captures": "artifacts/p4-chunk-streaming/live-canonical-e26c89ee/",
-      "proof": "artifacts/p4-chunk-streaming/live-canonical-e26c89ee/proof.json",
+      "captures": "artifacts/p4-chunk-streaming/live-canonical-c0038f33/",
+      "proof": "artifacts/p4-chunk-streaming/live-canonical-c0038f33/proof.json",
       "ok": true,
-      "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+      "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
       "version": "3.131.0",
-      "generatedAt": "2026-12-20T23:38:51.290Z",
+      "generatedAt": "2026-12-21T03:39:48.709Z",
       "p95Ms": 50,
-      "longTasks": 12,
+      "longTasks": 26,
       "legs": [
         {
           "name": "east",
           "movedTiles": 295,
           "center": {
             "x": 382.7845804988663,
-            "y": 88.00778155706729
+            "y": 88.0077815570673
           }
         },
         {
@@ -2481,7 +2476,7 @@
           "movedTiles": 227,
           "center": {
             "x": 382.7845804988663,
-            "y": -138.74958805744524
+            "y": -138.7495880574452
           }
         },
         {
@@ -2489,7 +2484,7 @@
           "movedTiles": 522,
           "center": {
             "x": -138.75736961451247,
-            "y": -138.74958805744524
+            "y": -138.7495880574452
           }
         },
         {
@@ -2497,12 +2492,12 @@
           "movedTiles": 454,
           "center": {
             "x": -138.75736961451247,
-            "y": 314.76515117157976
+            "y": 314.7651511715798
           }
         }
       ],
       "workerChecksumMatch": true,
-      "workerJobs": 230,
+      "workerJobs": 231,
       "minimap": {
         "controls": {
           "visible": true,
@@ -2545,11 +2540,11 @@
           ],
           "camera": {
             "left": -173.47959183673473,
-            "top": 282.4640362811792,
+            "top": 282.46403628117923,
             "right": -104.03514739229026,
-            "bottom": 347.0662660619804,
+            "bottom": 347.06626606198046,
             "tileX": -138.75736961451247,
-            "tileY": 314.76515117157976
+            "tileY": 314.7651511715798
           },
           "keepMarker": {
             "id": "place:keep:e5o-1",
@@ -2624,21 +2619,21 @@
     },
     "mirror": {
       "host": "https://dulle1846.github.io/ulmweb",
-      "captures": "artifacts/p4-chunk-streaming/live-mirror-e26c89ee/",
-      "proof": "artifacts/p4-chunk-streaming/live-mirror-e26c89ee/proof.json",
+      "captures": "artifacts/p4-chunk-streaming/live-mirror-c0038f33/",
+      "proof": "artifacts/p4-chunk-streaming/live-mirror-c0038f33/proof.json",
       "ok": true,
-      "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+      "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
       "version": "3.131.0",
-      "generatedAt": "2026-12-20T23:38:51.255Z",
-      "p95Ms": 50,
-      "longTasks": 15,
+      "generatedAt": "2026-12-21T04:12:23.637Z",
+      "p95Ms": 33.40000000000873,
+      "longTasks": 8,
       "legs": [
         {
           "name": "east",
           "movedTiles": 295,
           "center": {
             "x": 382.7845804988663,
-            "y": 88.00778155706729
+            "y": 88.0077815570673
           }
         },
         {
@@ -2646,7 +2641,7 @@
           "movedTiles": 227,
           "center": {
             "x": 382.7845804988663,
-            "y": -138.74958805744524
+            "y": -138.7495880574452
           }
         },
         {
@@ -2654,7 +2649,7 @@
           "movedTiles": 522,
           "center": {
             "x": -138.75736961451247,
-            "y": -138.74958805744524
+            "y": -138.7495880574452
           }
         },
         {
@@ -2662,7 +2657,7 @@
           "movedTiles": 454,
           "center": {
             "x": -138.75736961451247,
-            "y": 314.76515117157976
+            "y": 314.7651511715798
           }
         }
       ],
@@ -2710,11 +2705,11 @@
           ],
           "camera": {
             "left": -173.47959183673473,
-            "top": 282.4640362811792,
+            "top": 282.46403628117923,
             "right": -104.03514739229026,
-            "bottom": 347.0662660619804,
+            "bottom": 347.06626606198046,
             "tileX": -138.75736961451247,
-            "tileY": 314.76515117157976
+            "tileY": 314.7651511715798
           },
           "keepMarker": {
             "id": "place:keep:e5o-1",
@@ -2789,23 +2784,23 @@
     }
   },
   "p4PlayerPlaytest": {
-    "measuredHostCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+    "measuredHostCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
     "servedVersion": "3.131.0",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "captures": "artifacts/p4-playtest/live-canonical-e26c89ee/",
+      "captures": "artifacts/p4-playtest/live-canonical-c0038f33/",
       "scenarios": {
         "desktop": {
-          "proof": "artifacts/p4-playtest/live-canonical-e26c89ee/desktop.json",
+          "proof": "artifacts/p4-playtest/live-canonical-c0038f33/desktop.json",
           "ok": true,
-          "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+          "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
           "version": "3.131.0",
-          "generatedAt": "2026-12-20T23:41:12.415Z",
-          "frames": 3936,
+          "generatedAt": "2026-12-21T03:42:17.192Z",
+          "frames": 4019,
           "p95Ms": 50,
-          "longTasks": 17,
+          "longTasks": 10,
           "screenshots": 7,
-          "workerJobs": 281,
+          "workerJobs": 285,
           "workerChecksumMatch": true,
           "legs": [
             {
@@ -2813,7 +2808,7 @@
               "movedTiles": 289,
               "center": {
                 "x": 376.88888888888886,
-                "y": 87.99999999999997
+                "y": 88.00000000000003
               }
             },
             {
@@ -2821,7 +2816,7 @@
               "movedTiles": 222,
               "center": {
                 "x": 376.88888888888886,
-                "y": -134.22222222222226
+                "y": -134.2222222222222
               }
             },
             {
@@ -2829,7 +2824,7 @@
               "movedTiles": 511,
               "center": {
                 "x": -134.22222222222226,
-                "y": -134.22222222222226
+                "y": -134.2222222222222
               }
             },
             {
@@ -2837,7 +2832,7 @@
               "movedTiles": 444,
               "center": {
                 "x": -134.22222222222226,
-                "y": 310.2222222222222
+                "y": 310.22222222222223
               }
             }
           ],
@@ -2845,31 +2840,31 @@
           "failureSettled": null
         },
         "mobile-low": {
-          "proof": "artifacts/p4-playtest/live-canonical-e26c89ee/mobile-low.json",
+          "proof": "artifacts/p4-playtest/live-canonical-c0038f33/mobile-low.json",
           "ok": true,
-          "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+          "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
           "version": "3.131.0",
-          "generatedAt": "2026-12-20T23:43:23.043Z",
-          "frames": 3641,
+          "generatedAt": "2026-12-21T03:44:20.099Z",
+          "frames": 4437,
           "p95Ms": 50,
-          "longTasks": 20,
+          "longTasks": 30,
           "screenshots": 9,
-          "workerJobs": 225,
+          "workerJobs": 226,
           "workerChecksumMatch": true,
           "legs": [
             {
               "name": "east",
               "movedTiles": 295,
               "center": {
-                "x": 379.7633829486763,
-                "y": 88.0342574790885
+                "x": 379.76338294867634,
+                "y": 88.03425747908848
               }
             },
             {
               "name": "north",
               "movedTiles": 227,
               "center": {
-                "x": 379.7633829486763,
+                "x": 379.76338294867634,
                 "y": -138.72311213542403
               }
             },
@@ -2877,7 +2872,7 @@
               "name": "west",
               "movedTiles": 522,
               "center": {
-                "x": -141.77856716470254,
+                "x": -141.77856716470248,
                 "y": -138.72311213542403
               }
             },
@@ -2885,7 +2880,7 @@
               "name": "south",
               "movedTiles": 454,
               "center": {
-                "x": -141.77856716470254,
+                "x": -141.77856716470248,
                 "y": 314.791627093601
               }
             }
@@ -2894,14 +2889,14 @@
           "failureSettled": null
         },
         "fail-crash": {
-          "proof": "artifacts/p4-playtest/live-canonical-e26c89ee/fail-crash.json",
+          "proof": "artifacts/p4-playtest/live-canonical-c0038f33/fail-crash.json",
           "ok": true,
-          "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+          "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
           "version": "3.131.0",
-          "generatedAt": "2026-12-20T23:45:30.645Z",
-          "frames": 2161,
+          "generatedAt": "2026-12-21T03:46:59.575Z",
+          "frames": 2427,
           "p95Ms": 50,
-          "longTasks": 15,
+          "longTasks": 13,
           "screenshots": 3,
           "workerJobs": 1,
           "workerChecksumMatch": true,
@@ -2910,14 +2905,14 @@
           "failureSettled": true
         },
         "fail-error": {
-          "proof": "artifacts/p4-playtest/live-canonical-e26c89ee/fail-error.json",
+          "proof": "artifacts/p4-playtest/live-canonical-c0038f33/fail-error.json",
           "ok": true,
-          "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+          "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
           "version": "3.131.0",
-          "generatedAt": "2026-12-20T23:47:01.404Z",
-          "frames": 2019,
+          "generatedAt": "2026-12-21T03:48:44.108Z",
+          "frames": 2390,
           "p95Ms": 50,
-          "longTasks": 13,
+          "longTasks": 10,
           "screenshots": 3,
           "workerJobs": 1,
           "workerChecksumMatch": true,
@@ -2926,14 +2921,14 @@
           "failureSettled": true
         },
         "fail-block": {
-          "proof": "artifacts/p4-playtest/live-canonical-e26c89ee/fail-block.json",
+          "proof": "artifacts/p4-playtest/live-canonical-c0038f33/fail-block.json",
           "ok": true,
-          "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+          "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
           "version": "3.131.0",
-          "generatedAt": "2026-12-20T23:48:33.346Z",
-          "frames": 1409,
-          "p95Ms": 33.4,
-          "longTasks": 1,
+          "generatedAt": "2026-12-21T03:50:27.065Z",
+          "frames": 1473,
+          "p95Ms": 49.9,
+          "longTasks": 2,
           "screenshots": 3,
           "workerJobs": 0,
           "workerChecksumMatch": true,
@@ -2945,19 +2940,19 @@
     },
     "mirror": {
       "host": "https://dulle1846.github.io/ulmweb",
-      "captures": "artifacts/p4-playtest/live-mirror-e26c89ee/",
+      "captures": "artifacts/p4-playtest/live-mirror-c0038f33/",
       "scenarios": {
         "desktop": {
-          "proof": "artifacts/p4-playtest/live-mirror-e26c89ee/desktop.json",
+          "proof": "artifacts/p4-playtest/live-mirror-c0038f33/desktop.json",
           "ok": true,
-          "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+          "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
           "version": "3.131.0",
-          "generatedAt": "2026-12-20T23:40:56.991Z",
-          "frames": 3850,
+          "generatedAt": "2026-12-21T04:14:37.811Z",
+          "frames": 3771,
           "p95Ms": 50,
-          "longTasks": 37,
+          "longTasks": 13,
           "screenshots": 7,
-          "workerJobs": 281,
+          "workerJobs": 285,
           "workerChecksumMatch": true,
           "legs": [
             {
@@ -2997,14 +2992,14 @@
           "failureSettled": null
         },
         "mobile-low": {
-          "proof": "artifacts/p4-playtest/live-mirror-e26c89ee/mobile-low.json",
+          "proof": "artifacts/p4-playtest/live-mirror-c0038f33/mobile-low.json",
           "ok": true,
-          "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+          "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
           "version": "3.131.0",
-          "generatedAt": "2026-12-20T23:43:08.768Z",
-          "frames": 4015,
-          "p95Ms": 50,
-          "longTasks": 13,
+          "generatedAt": "2026-12-21T04:16:40.758Z",
+          "frames": 4436,
+          "p95Ms": 49.9,
+          "longTasks": 16,
           "screenshots": 9,
           "workerJobs": 226,
           "workerChecksumMatch": true,
@@ -3046,14 +3041,14 @@
           "failureSettled": null
         },
         "fail-crash": {
-          "proof": "artifacts/p4-playtest/live-mirror-e26c89ee/fail-crash.json",
+          "proof": "artifacts/p4-playtest/live-mirror-c0038f33/fail-crash.json",
           "ok": true,
-          "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+          "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
           "version": "3.131.0",
-          "generatedAt": "2026-12-20T23:45:19.958Z",
-          "frames": 2026,
-          "p95Ms": 50,
-          "longTasks": 9,
+          "generatedAt": "2026-12-21T04:19:06.062Z",
+          "frames": 2457,
+          "p95Ms": 33.4,
+          "longTasks": 3,
           "screenshots": 3,
           "workerJobs": 1,
           "workerChecksumMatch": true,
@@ -3062,14 +3057,14 @@
           "failureSettled": true
         },
         "fail-error": {
-          "proof": "artifacts/p4-playtest/live-mirror-e26c89ee/fail-error.json",
+          "proof": "artifacts/p4-playtest/live-mirror-c0038f33/fail-error.json",
           "ok": true,
-          "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+          "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
           "version": "3.131.0",
-          "generatedAt": "2026-12-20T23:46:48.338Z",
-          "frames": 2127,
-          "p95Ms": 50,
-          "longTasks": 10,
+          "generatedAt": "2026-12-21T04:20:40.358Z",
+          "frames": 2529,
+          "p95Ms": 33.4,
+          "longTasks": 3,
           "screenshots": 3,
           "workerJobs": 1,
           "workerChecksumMatch": true,
@@ -3078,13 +3073,13 @@
           "failureSettled": true
         },
         "fail-block": {
-          "proof": "artifacts/p4-playtest/live-mirror-e26c89ee/fail-block.json",
+          "proof": "artifacts/p4-playtest/live-mirror-c0038f33/fail-block.json",
           "ok": true,
-          "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+          "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
           "version": "3.131.0",
-          "generatedAt": "2026-12-20T23:48:22.951Z",
-          "frames": 1378,
-          "p95Ms": 49.9,
+          "generatedAt": "2026-12-21T04:22:17.645Z",
+          "frames": 1513,
+          "p95Ms": 33.4,
           "longTasks": 1,
           "screenshots": 3,
           "workerJobs": 0,
@@ -3097,23 +3092,23 @@
     }
   },
   "chunkPersistenceLifecycle": {
-    "measuredHostCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+    "measuredHostCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
     "servedVersion": "3.131.0",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "captures": "artifacts/chunk-persistence-lifecycle/live-canonical-e26c89ee/",
-      "proof": "artifacts/chunk-persistence-lifecycle/live-canonical-e26c89ee/proof.json",
+      "captures": "artifacts/chunk-persistence-lifecycle/live-canonical-c0038f33/",
+      "proof": "artifacts/chunk-persistence-lifecycle/live-canonical-c0038f33/proof.json",
       "ok": true,
-      "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+      "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
       "version": "3.131.0",
-      "generatedAt": "2026-12-21T00:04:04.506Z",
+      "generatedAt": "2026-12-21T04:05:27.857Z",
       "seed": 204,
       "persistentContext": true,
       "live": true,
       "commitSource": "/version.json",
-      "servedCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+      "servedCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
       "servedVersion": "3.131.0",
-      "servedAfterCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+      "servedAfterCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
       "worldId": "w1-204-t4-g2-176x176-4947d01a",
       "initialChunks": 36,
       "screenshots": 6,
@@ -3157,7 +3152,7 @@
         "pagehide": {
           "landed": true,
           "localSaveLanded": true,
-          "reconciledMs": 12
+          "reconciledMs": 9
         }
       },
       "flows": {
@@ -3183,8 +3178,8 @@
             "comparison": "literal persisted delta rows (rawRow/deltaRow), no rounding or normalization",
             "fieldChunkCount": 2,
             "fieldCount": 4,
-            "savedTick": 440,
-            "reloadedTick": 440,
+            "savedTick": 435,
+            "reloadedTick": 435,
             "tickDelta": 0,
             "checks": {
               "tickUnchanged": true,
@@ -3200,8 +3195,8 @@
                 "chunkKey": "2,2",
                 "cx": 2,
                 "cy": 2,
-                "checksum": "7fe53fbb81c659ff",
-                "deltaHash": "85a3230a060f4b26",
+                "checksum": "b2f687e535fee881",
+                "deltaHash": "6d7ff2d4d3562460",
                 "fields": [
                   {
                     "id": "e5o-1n",
@@ -3210,8 +3205,8 @@
                     "tileKey": "89:85",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 18.3,
-                    "fertility": 27.1,
+                    "growth": 15.6,
+                    "fertility": 24.6,
                     "harvests": 0,
                     "deltaRow": [
                       "e5o-1n",
@@ -3219,8 +3214,8 @@
                       85,
                       "",
                       "sown",
-                      18.3,
-                      27.1,
+                      15.6,
+                      24.6,
                       0
                     ],
                     "rawRow": [
@@ -3229,8 +3224,8 @@
                       85,
                       "",
                       "sown",
-                      18.3,
-                      27.1,
+                      15.6,
+                      24.6,
                       0
                     ]
                   }
@@ -3240,8 +3235,8 @@
                 "chunkKey": "3,2",
                 "cx": 3,
                 "cy": 2,
-                "checksum": "8c0e4e0cdab738a0",
-                "deltaHash": "33d95ae412051160",
+                "checksum": "05a1190b3767fac7",
+                "deltaHash": "0f09af40ade3bd5c",
                 "fields": [
                   {
                     "id": "e5o-5",
@@ -3250,7 +3245,7 @@
                     "tileKey": "96:92",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 21.1,
+                    "growth": 18.4,
                     "fertility": 35.4,
                     "harvests": 1,
                     "deltaRow": [
@@ -3259,7 +3254,7 @@
                       92,
                       "",
                       "sown",
-                      21.1,
+                      18.4,
                       35.4,
                       1
                     ],
@@ -3269,7 +3264,7 @@
                       92,
                       "",
                       "sown",
-                      21.1,
+                      18.4,
                       35.4,
                       1
                     ]
@@ -3281,7 +3276,7 @@
                     "tileKey": "98:92",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 23.2,
+                    "growth": 20.3,
                     "fertility": 43.8,
                     "harvests": 1,
                     "deltaRow": [
@@ -3290,7 +3285,7 @@
                       92,
                       "",
                       "sown",
-                      23.2,
+                      20.3,
                       43.8,
                       1
                     ],
@@ -3300,7 +3295,7 @@
                       92,
                       "",
                       "sown",
-                      23.2,
+                      20.3,
                       43.8,
                       1
                     ]
@@ -3312,7 +3307,7 @@
                     "tileKey": "97:90",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 22,
+                    "growth": 19.3,
                     "fertility": 39.1,
                     "harvests": 1,
                     "deltaRow": [
@@ -3321,7 +3316,7 @@
                       90,
                       "",
                       "sown",
-                      22,
+                      19.3,
                       39.1,
                       1
                     ],
@@ -3331,491 +3326,7 @@
                       90,
                       "",
                       "sown",
-                      22,
-                      39.1,
-                      1
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        "evictedReload": {
-          "roadKey": "377:88",
-          "roadChunkKey": "11,2",
-          "outsideView": true,
-          "restore": {
-            "restored": 58,
-            "chunks": 58,
-            "matchedCommit": true,
-            "missing": 0,
-            "corrupt": 0,
-            "stale": 0,
-            "duplicates": 0,
-            "ok": true
-          },
-          "storeClean": true,
-          "count": 58
-        },
-        "browserRestart": {
-          "roadKey": "87:86",
-          "restored": 58,
-          "matchedCommit": true,
-          "reopenedStoreClean": true,
-          "storeAfterLoadClean": true,
-          "count": 58
-        },
-        "multiChunk": {
-          "chunks": 4,
-          "chunkKeys": [
-            "11,2",
-            "12,2",
-            "11,3",
-            "12,3"
-          ],
-          "roads": 4,
-          "roadRows": 4,
-          "restore": {
-            "restored": 58,
-            "chunks": 58,
-            "matchedCommit": true,
-            "missing": 0,
-            "corrupt": 0,
-            "stale": 0,
-            "duplicates": 0,
-            "ok": true
-          },
-          "storeClean": true,
-          "recordDigestSame": true
-        },
-        "massChunks": {
-          "indexChunks": 198,
-          "target": 160,
-          "worldChunks": 198,
-          "legs": 5,
-          "restore": {
-            "restored": 198,
-            "chunks": 198,
-            "matchedCommit": true,
-            "missing": 0,
-            "corrupt": 0,
-            "stale": 0,
-            "duplicates": 0,
-            "ok": true
-          },
-          "storeAfterSaveClean": true,
-          "storeAfterReloadClean": true,
-          "count": 198,
-          "recordDigestSame": true,
-          "resaveSkipped": true,
-          "metaRevisionUnchanged": true,
-          "countUnchanged": true,
-          "evictionsDelta": 151,
-          "evictedRoadChunks": 6,
-          "terrainCommonCount": 1,
-          "terrainAllMatch": true,
-          "snapshotDuplicates": null,
-          "snapshotOrphans": null
-        },
-        "crashMidSave": {
-          "ok": true,
-          "injectionKeys": 4,
-          "baselineRevision": 1396,
-          "beforeCrashJournal": 1,
-          "afterReopenJournal": 1,
-          "recoveredRevision": 1396,
-          "sameAsBaseline": true,
-          "newerMatchedCommit": false,
-          "missingBaselineKeys": [],
-          "restore": {
-            "restored": 198,
-            "chunks": 198,
-            "matchedCommit": true,
-            "missing": 0,
-            "corrupt": 0,
-            "stale": 0,
-            "duplicates": 0,
-            "ok": true
-          },
-          "storeAfterLoadClean": true,
-          "journalAfterLoad": 0,
-          "stagingAfterLoad": 0,
-          "repairClean": true,
-          "finalReloadClean": true,
-          "finalRestore": {
-            "restored": 198,
-            "chunks": 198,
-            "matchedCommit": true,
-            "missing": 0,
-            "corrupt": 0,
-            "stale": 0,
-            "duplicates": 0,
-            "ok": true
-          }
-        },
-        "legacyMigration": {
-          "ok": true,
-          "sourceSchemaVersion": 16,
-          "removedFields": [
-            "world",
-            "frontier"
-          ],
-          "savedSchema": 19,
-          "worldMode": "legacy",
-          "generatorVersion": 1,
-          "preserved": {
-            "worldSeed": true,
-            "worldOptions": true,
-            "cameraZoom": true,
-            "explored": true,
-            "buildings": true,
-            "units": true,
-            "resources": true,
-            "inventory": true,
-            "roads": true,
-            "tradeRoutes": true,
-            "terrain": true
-          },
-          "terrainBeforeHash": "5e290124",
-          "terrainAfterLoadHash": "5e290124",
-          "migrationSaveClean": true,
-          "deltaDomainTotals": {
-            "buildings": 268,
-            "roads": 391,
-            "fields": 8,
-            "vegetation": 4097,
-            "resources": 498,
-            "water": 1,
-            "land": 6,
-            "settlements": 2,
-            "animals": 1020,
-            "places": 19,
-            "events": 42,
-            "expeditions": 8
-          },
-          "outerChunkKeys": [
-            "6,-3",
-            "7,-3",
-            "8,-3",
-            "9,-3",
-            "10,-3",
-            "11,-3",
-            "12,-3",
-            "6,-2",
-            "7,-2",
-            "8,-2",
-            "9,-2",
-            "10,-2",
-            "11,-2",
-            "12,-2",
-            "6,1",
-            "7,1"
-          ],
-          "frontierTerrainUnchanged": true,
-          "frontierWorldMode": "legacy",
-          "reloadTerrainUnchanged": true,
-          "reloadTerrainHash": "5e290124",
-          "reloadStoreClean": true,
-          "reloadRecordDigestSame": true,
-          "reloadLostChunkKeys": [],
-          "reloadRestore": {
-            "restored": 216,
-            "chunks": 216,
-            "matchedCommit": true,
-            "missing": 0,
-            "corrupt": 0,
-            "stale": 0,
-            "duplicates": 0,
-            "ok": true
-          }
-        }
-      },
-      "faultRecovery": {
-        "corruptKey": "-1,-2",
-        "legacyKey": "-1,-3",
-        "missingKeys": [
-          "-2,-2",
-          "0,-2"
-        ],
-        "legacyRecordVersionAfterInjection": null,
-        "restoreAfterFault": {
-          "restored": 195,
-          "chunks": 198,
-          "matchedCommit": true,
-          "missing": 2,
-          "corrupt": 1,
-          "stale": 0,
-          "duplicates": 0,
-          "ok": true
-        },
-        "orphanRemainsUntilSave": true,
-        "corruptQuarantined": true,
-        "journalEmptyAfterLoad": true,
-        "storeAfterFaultLoadKeys": 198,
-        "repairStoreClean": true,
-        "repairStoreCount": 198,
-        "repairQuarantined": true,
-        "repairHydrate": {
-          "restored": 198,
-          "chunks": 198,
-          "matchedCommit": true,
-          "missing": 0,
-          "corrupt": 0,
-          "stale": 0,
-          "duplicates": 0,
-          "ok": true
-        },
-        "finalRestore": {
-          "restored": 198,
-          "chunks": 198,
-          "matchedCommit": true,
-          "missing": 0,
-          "corrupt": 0,
-          "stale": 0,
-          "duplicates": 0,
-          "ok": true
-        },
-        "finalStoreClean": true,
-        "finalStoreCount": 198,
-        "finalOrphans": 0,
-        "recordDigestAfterRepair": "964dd4bf0c9e8633",
-        "recordDigestFinal": "964dd4bf0c9e8633"
-      }
-    },
-    "mirror": {
-      "host": "https://dulle1846.github.io/ulmweb",
-      "captures": "artifacts/chunk-persistence-lifecycle/live-mirror-e26c89ee/",
-      "proof": "artifacts/chunk-persistence-lifecycle/live-mirror-e26c89ee/proof.json",
-      "ok": true,
-      "commit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
-      "version": "3.131.0",
-      "generatedAt": "2026-12-21T00:03:57.169Z",
-      "seed": 204,
-      "persistentContext": true,
-      "live": true,
-      "commitSource": "/version.json",
-      "servedCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
-      "servedVersion": "3.131.0",
-      "servedAfterCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
-      "worldId": "w1-204-t4-g2-176x176-4947d01a",
-      "initialChunks": 36,
-      "screenshots": 6,
-      "screenshotNames": [
-        "04-settlement.png",
-        "05-frontier-road.png",
-        "06-before-reload.png",
-        "07-multi-chunk-edits.png",
-        "08-mass-chunks.png",
-        "09-fault-recovered.png"
-      ],
-      "playthrough": {
-        "treeTile": "100:52",
-        "treeFellClicks": 2,
-        "treePlanted": true,
-        "geologyTile": "20:20",
-        "mineClicks": 11,
-        "depositExhausted": true,
-        "waterTile": "116:24",
-        "waterMode": "full",
-        "tentId": "e5o-1l",
-        "tentAliveAfterDemolish": false,
-        "townHallId": "e5o-1m",
-        "foundedSeat": "Northgate",
-        "farmId": "e5o-1n",
-        "farmFieldKey": "89:85",
-        "biomeRegion": "biome-10",
-        "biomeSpecial": "special-biome-6",
-        "biomeSurveyLevel": 2,
-        "biomeHunts": 15,
-        "elkPopulationAfter": 3,
-        "frontierRoad": "426:42",
-        "frontierChunks": 9,
-        "frontierExplored": 5351
-      },
-      "autosave": {
-        "unloadAfterPlaythrough": {
-          "landed": true,
-          "indexHashMatched": true
-        },
-        "pagehide": {
-          "landed": true,
-          "localSaveLanded": true,
-          "reconciledMs": 12
-        }
-      },
-      "flows": {
-        "saveReload": {
-          "ok": true,
-          "chunks": 44,
-          "restore": {
-            "restored": 44,
-            "chunks": 44,
-            "matchedCommit": true,
-            "missing": 0,
-            "corrupt": 0,
-            "stale": 0,
-            "duplicates": 0,
-            "ok": true
-          },
-          "storeAfterSaveClean": true,
-          "storeAfterReloadClean": true,
-          "recordDigestSame": true,
-          "fieldPersistence": {
-            "ok": true,
-            "rawStoreRows": true,
-            "comparison": "literal persisted delta rows (rawRow/deltaRow), no rounding or normalization",
-            "fieldChunkCount": 2,
-            "fieldCount": 4,
-            "savedTick": 437,
-            "reloadedTick": 437,
-            "tickDelta": 0,
-            "checks": {
-              "tickUnchanged": true,
-              "rawRowsLiteral": true,
-              "storeRowsExact": true,
-              "savedMatchesLive": true,
-              "fieldIdsPreserved": true,
-              "liveFieldsExact": true,
-              "liveRawFieldsExact": true
-            },
-            "saved": [
-              {
-                "chunkKey": "2,2",
-                "cx": 2,
-                "cy": 2,
-                "checksum": "a7408b0b2bd0e49f",
-                "deltaHash": "9d6b44eaca17fbae",
-                "fields": [
-                  {
-                    "id": "e5o-1n",
-                    "tileX": 89,
-                    "tileY": 85,
-                    "tileKey": "89:85",
-                    "crop": "",
-                    "stage": "sown",
-                    "growth": 16.7,
-                    "fertility": 26,
-                    "harvests": 0,
-                    "deltaRow": [
-                      "e5o-1n",
-                      89,
-                      85,
-                      "",
-                      "sown",
-                      16.7,
-                      26,
-                      0
-                    ],
-                    "rawRow": [
-                      "e5o-1n",
-                      89,
-                      85,
-                      "",
-                      "sown",
-                      16.7,
-                      26,
-                      0
-                    ]
-                  }
-                ]
-              },
-              {
-                "chunkKey": "3,2",
-                "cx": 3,
-                "cy": 2,
-                "checksum": "416a9052e4d8cbde",
-                "deltaHash": "9de124b0cb90c1bc",
-                "fields": [
-                  {
-                    "id": "e5o-5",
-                    "tileX": 96,
-                    "tileY": 92,
-                    "tileKey": "96:92",
-                    "crop": "",
-                    "stage": "sown",
-                    "growth": 19.5,
-                    "fertility": 35.4,
-                    "harvests": 1,
-                    "deltaRow": [
-                      "e5o-5",
-                      96,
-                      92,
-                      "",
-                      "sown",
-                      19.5,
-                      35.4,
-                      1
-                    ],
-                    "rawRow": [
-                      "e5o-5",
-                      96,
-                      92,
-                      "",
-                      "sown",
-                      19.5,
-                      35.4,
-                      1
-                    ]
-                  },
-                  {
-                    "id": "e5o-6",
-                    "tileX": 98,
-                    "tileY": 92,
-                    "tileKey": "98:92",
-                    "crop": "",
-                    "stage": "sown",
-                    "growth": 21.5,
-                    "fertility": 43.8,
-                    "harvests": 1,
-                    "deltaRow": [
-                      "e5o-6",
-                      98,
-                      92,
-                      "",
-                      "sown",
-                      21.5,
-                      43.8,
-                      1
-                    ],
-                    "rawRow": [
-                      "e5o-6",
-                      98,
-                      92,
-                      "",
-                      "sown",
-                      21.5,
-                      43.8,
-                      1
-                    ]
-                  },
-                  {
-                    "id": "e5o-e",
-                    "tileX": 97,
-                    "tileY": 90,
-                    "tileKey": "97:90",
-                    "crop": "",
-                    "stage": "sown",
-                    "growth": 20.4,
-                    "fertility": 39.1,
-                    "harvests": 1,
-                    "deltaRow": [
-                      "e5o-e",
-                      97,
-                      90,
-                      "",
-                      "sown",
-                      20.4,
-                      39.1,
-                      1
-                    ],
-                    "rawRow": [
-                      "e5o-e",
-                      97,
-                      90,
-                      "",
-                      "sown",
-                      20.4,
+                      19.3,
                       39.1,
                       1
                     ]
@@ -3905,10 +3416,10 @@
         "crashMidSave": {
           "ok": true,
           "injectionKeys": 4,
-          "baselineRevision": 1392,
+          "baselineRevision": 1390,
           "beforeCrashJournal": 1,
           "afterReopenJournal": 1,
-          "recoveredRevision": 1392,
+          "recoveredRevision": 1390,
           "sameAsBaseline": true,
           "newerMatchedCommit": false,
           "missingBaselineKeys": [],
@@ -3968,8 +3479,8 @@
             "buildings": 268,
             "roads": 391,
             "fields": 8,
-            "vegetation": 4097,
-            "resources": 498,
+            "vegetation": 4096,
+            "resources": 497,
             "water": 1,
             "land": 6,
             "settlements": 2,
@@ -4063,21 +3574,505 @@
         "finalStoreClean": true,
         "finalStoreCount": 198,
         "finalOrphans": 0,
-        "recordDigestAfterRepair": "34d2114e40e2c5e5",
-        "recordDigestFinal": "34d2114e40e2c5e5"
+        "recordDigestAfterRepair": "950529c3ed6cb833",
+        "recordDigestFinal": "950529c3ed6cb833"
+      }
+    },
+    "mirror": {
+      "host": "https://dulle1846.github.io/ulmweb",
+      "captures": "artifacts/chunk-persistence-lifecycle/live-mirror-c0038f33/",
+      "proof": "artifacts/chunk-persistence-lifecycle/live-mirror-c0038f33/proof.json",
+      "ok": true,
+      "commit": "c0038f33c9ab405ed2214916f511a30c194285b8",
+      "version": "3.131.0",
+      "generatedAt": "2026-12-21T04:34:16.507Z",
+      "seed": 204,
+      "persistentContext": true,
+      "live": true,
+      "commitSource": "/version.json",
+      "servedCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
+      "servedVersion": "3.131.0",
+      "servedAfterCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
+      "worldId": "w1-204-t4-g2-176x176-4947d01a",
+      "initialChunks": 36,
+      "screenshots": 6,
+      "screenshotNames": [
+        "04-settlement.png",
+        "05-frontier-road.png",
+        "06-before-reload.png",
+        "07-multi-chunk-edits.png",
+        "08-mass-chunks.png",
+        "09-fault-recovered.png"
+      ],
+      "playthrough": {
+        "treeTile": "100:52",
+        "treeFellClicks": 2,
+        "treePlanted": true,
+        "geologyTile": "20:20",
+        "mineClicks": 11,
+        "depositExhausted": true,
+        "waterTile": "116:24",
+        "waterMode": "full",
+        "tentId": "e5o-1l",
+        "tentAliveAfterDemolish": false,
+        "townHallId": "e5o-1m",
+        "foundedSeat": "Northgate",
+        "farmId": "e5o-1n",
+        "farmFieldKey": "89:85",
+        "biomeRegion": "biome-10",
+        "biomeSpecial": "special-biome-6",
+        "biomeSurveyLevel": 2,
+        "biomeHunts": 15,
+        "elkPopulationAfter": 3,
+        "frontierRoad": "426:42",
+        "frontierChunks": 9,
+        "frontierExplored": 5351
+      },
+      "autosave": {
+        "unloadAfterPlaythrough": {
+          "landed": true,
+          "indexHashMatched": true
+        },
+        "pagehide": {
+          "landed": true,
+          "localSaveLanded": true,
+          "reconciledMs": 13
+        }
+      },
+      "flows": {
+        "saveReload": {
+          "ok": true,
+          "chunks": 44,
+          "restore": {
+            "restored": 44,
+            "chunks": 44,
+            "matchedCommit": true,
+            "missing": 0,
+            "corrupt": 0,
+            "stale": 0,
+            "duplicates": 0,
+            "ok": true
+          },
+          "storeAfterSaveClean": true,
+          "storeAfterReloadClean": true,
+          "recordDigestSame": true,
+          "fieldPersistence": {
+            "ok": true,
+            "rawStoreRows": true,
+            "comparison": "literal persisted delta rows (rawRow/deltaRow), no rounding or normalization",
+            "fieldChunkCount": 2,
+            "fieldCount": 4,
+            "savedTick": 436,
+            "reloadedTick": 436,
+            "tickDelta": 0,
+            "checks": {
+              "tickUnchanged": true,
+              "rawRowsLiteral": true,
+              "storeRowsExact": true,
+              "savedMatchesLive": true,
+              "fieldIdsPreserved": true,
+              "liveFieldsExact": true,
+              "liveRawFieldsExact": true
+            },
+            "saved": [
+              {
+                "chunkKey": "2,2",
+                "cx": 2,
+                "cy": 2,
+                "checksum": "d6e1cc8d6358b731",
+                "deltaHash": "7a525cf3af6f4c0f",
+                "fields": [
+                  {
+                    "id": "e5o-1n",
+                    "tileX": 89,
+                    "tileY": 85,
+                    "tileKey": "89:85",
+                    "crop": "",
+                    "stage": "sown",
+                    "growth": 16,
+                    "fertility": 27.3,
+                    "harvests": 0,
+                    "deltaRow": [
+                      "e5o-1n",
+                      89,
+                      85,
+                      "",
+                      "sown",
+                      16,
+                      27.3,
+                      0
+                    ],
+                    "rawRow": [
+                      "e5o-1n",
+                      89,
+                      85,
+                      "",
+                      "sown",
+                      16,
+                      27.3,
+                      0
+                    ]
+                  }
+                ]
+              },
+              {
+                "chunkKey": "3,2",
+                "cx": 3,
+                "cy": 2,
+                "checksum": "05a1190b3767fac7",
+                "deltaHash": "0f09af40ade3bd5c",
+                "fields": [
+                  {
+                    "id": "e5o-5",
+                    "tileX": 96,
+                    "tileY": 92,
+                    "tileKey": "96:92",
+                    "crop": "",
+                    "stage": "sown",
+                    "growth": 18.4,
+                    "fertility": 35.4,
+                    "harvests": 1,
+                    "deltaRow": [
+                      "e5o-5",
+                      96,
+                      92,
+                      "",
+                      "sown",
+                      18.4,
+                      35.4,
+                      1
+                    ],
+                    "rawRow": [
+                      "e5o-5",
+                      96,
+                      92,
+                      "",
+                      "sown",
+                      18.4,
+                      35.4,
+                      1
+                    ]
+                  },
+                  {
+                    "id": "e5o-6",
+                    "tileX": 98,
+                    "tileY": 92,
+                    "tileKey": "98:92",
+                    "crop": "",
+                    "stage": "sown",
+                    "growth": 20.3,
+                    "fertility": 43.8,
+                    "harvests": 1,
+                    "deltaRow": [
+                      "e5o-6",
+                      98,
+                      92,
+                      "",
+                      "sown",
+                      20.3,
+                      43.8,
+                      1
+                    ],
+                    "rawRow": [
+                      "e5o-6",
+                      98,
+                      92,
+                      "",
+                      "sown",
+                      20.3,
+                      43.8,
+                      1
+                    ]
+                  },
+                  {
+                    "id": "e5o-e",
+                    "tileX": 97,
+                    "tileY": 90,
+                    "tileKey": "97:90",
+                    "crop": "",
+                    "stage": "sown",
+                    "growth": 19.3,
+                    "fertility": 39.1,
+                    "harvests": 1,
+                    "deltaRow": [
+                      "e5o-e",
+                      97,
+                      90,
+                      "",
+                      "sown",
+                      19.3,
+                      39.1,
+                      1
+                    ],
+                    "rawRow": [
+                      "e5o-e",
+                      97,
+                      90,
+                      "",
+                      "sown",
+                      19.3,
+                      39.1,
+                      1
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "evictedReload": {
+          "roadKey": "377:88",
+          "roadChunkKey": "11,2",
+          "outsideView": true,
+          "restore": {
+            "restored": 58,
+            "chunks": 58,
+            "matchedCommit": true,
+            "missing": 0,
+            "corrupt": 0,
+            "stale": 0,
+            "duplicates": 0,
+            "ok": true
+          },
+          "storeClean": true,
+          "count": 58
+        },
+        "browserRestart": {
+          "roadKey": "87:86",
+          "restored": 58,
+          "matchedCommit": true,
+          "reopenedStoreClean": true,
+          "storeAfterLoadClean": true,
+          "count": 58
+        },
+        "multiChunk": {
+          "chunks": 4,
+          "chunkKeys": [
+            "11,2",
+            "12,2",
+            "11,3",
+            "12,3"
+          ],
+          "roads": 4,
+          "roadRows": 4,
+          "restore": {
+            "restored": 58,
+            "chunks": 58,
+            "matchedCommit": true,
+            "missing": 0,
+            "corrupt": 0,
+            "stale": 0,
+            "duplicates": 0,
+            "ok": true
+          },
+          "storeClean": true,
+          "recordDigestSame": true
+        },
+        "massChunks": {
+          "indexChunks": 198,
+          "target": 160,
+          "worldChunks": 198,
+          "legs": 5,
+          "restore": {
+            "restored": 198,
+            "chunks": 198,
+            "matchedCommit": true,
+            "missing": 0,
+            "corrupt": 0,
+            "stale": 0,
+            "duplicates": 0,
+            "ok": true
+          },
+          "storeAfterSaveClean": true,
+          "storeAfterReloadClean": true,
+          "count": 198,
+          "recordDigestSame": true,
+          "resaveSkipped": true,
+          "metaRevisionUnchanged": true,
+          "countUnchanged": true,
+          "evictionsDelta": 152,
+          "evictedRoadChunks": 6,
+          "terrainCommonCount": 1,
+          "terrainAllMatch": true,
+          "snapshotDuplicates": null,
+          "snapshotOrphans": null
+        },
+        "crashMidSave": {
+          "ok": true,
+          "injectionKeys": 4,
+          "baselineRevision": 1553,
+          "beforeCrashJournal": 1,
+          "afterReopenJournal": 1,
+          "recoveredRevision": 1553,
+          "sameAsBaseline": true,
+          "newerMatchedCommit": false,
+          "missingBaselineKeys": [],
+          "restore": {
+            "restored": 198,
+            "chunks": 198,
+            "matchedCommit": true,
+            "missing": 0,
+            "corrupt": 0,
+            "stale": 0,
+            "duplicates": 0,
+            "ok": true
+          },
+          "storeAfterLoadClean": true,
+          "journalAfterLoad": 0,
+          "stagingAfterLoad": 0,
+          "repairClean": true,
+          "finalReloadClean": true,
+          "finalRestore": {
+            "restored": 198,
+            "chunks": 198,
+            "matchedCommit": true,
+            "missing": 0,
+            "corrupt": 0,
+            "stale": 0,
+            "duplicates": 0,
+            "ok": true
+          }
+        },
+        "legacyMigration": {
+          "ok": true,
+          "sourceSchemaVersion": 16,
+          "removedFields": [
+            "world",
+            "frontier"
+          ],
+          "savedSchema": 19,
+          "worldMode": "legacy",
+          "generatorVersion": 1,
+          "preserved": {
+            "worldSeed": true,
+            "worldOptions": true,
+            "cameraZoom": true,
+            "explored": true,
+            "buildings": true,
+            "units": true,
+            "resources": true,
+            "inventory": true,
+            "roads": true,
+            "tradeRoutes": true,
+            "terrain": true
+          },
+          "terrainBeforeHash": "5e290124",
+          "terrainAfterLoadHash": "5e290124",
+          "migrationSaveClean": true,
+          "deltaDomainTotals": {
+            "buildings": 268,
+            "roads": 391,
+            "fields": 8,
+            "vegetation": 4097,
+            "resources": 493,
+            "water": 1,
+            "land": 6,
+            "settlements": 2,
+            "animals": 1020,
+            "places": 19,
+            "events": 42,
+            "expeditions": 8
+          },
+          "outerChunkKeys": [
+            "6,-3",
+            "7,-3",
+            "8,-3",
+            "9,-3",
+            "10,-3",
+            "11,-3",
+            "12,-3",
+            "6,-2",
+            "7,-2",
+            "8,-2",
+            "9,-2",
+            "10,-2",
+            "11,-2",
+            "12,-2",
+            "6,1",
+            "7,1"
+          ],
+          "frontierTerrainUnchanged": true,
+          "frontierWorldMode": "legacy",
+          "reloadTerrainUnchanged": true,
+          "reloadTerrainHash": "5e290124",
+          "reloadStoreClean": true,
+          "reloadRecordDigestSame": true,
+          "reloadLostChunkKeys": [],
+          "reloadRestore": {
+            "restored": 216,
+            "chunks": 216,
+            "matchedCommit": true,
+            "missing": 0,
+            "corrupt": 0,
+            "stale": 0,
+            "duplicates": 0,
+            "ok": true
+          }
+        }
+      },
+      "faultRecovery": {
+        "corruptKey": "-1,-2",
+        "legacyKey": "-1,-3",
+        "missingKeys": [
+          "-2,-2",
+          "0,-2"
+        ],
+        "legacyRecordVersionAfterInjection": null,
+        "restoreAfterFault": {
+          "restored": 195,
+          "chunks": 198,
+          "matchedCommit": true,
+          "missing": 2,
+          "corrupt": 1,
+          "stale": 0,
+          "duplicates": 0,
+          "ok": true
+        },
+        "orphanRemainsUntilSave": true,
+        "corruptQuarantined": true,
+        "journalEmptyAfterLoad": true,
+        "storeAfterFaultLoadKeys": 198,
+        "repairStoreClean": true,
+        "repairStoreCount": 198,
+        "repairQuarantined": true,
+        "repairHydrate": {
+          "restored": 198,
+          "chunks": 198,
+          "matchedCommit": true,
+          "missing": 0,
+          "corrupt": 0,
+          "stale": 0,
+          "duplicates": 0,
+          "ok": true
+        },
+        "finalRestore": {
+          "restored": 198,
+          "chunks": 198,
+          "matchedCommit": true,
+          "missing": 0,
+          "corrupt": 0,
+          "stale": 0,
+          "duplicates": 0,
+          "ok": true
+        },
+        "finalStoreClean": true,
+        "finalStoreCount": 198,
+        "finalOrphans": 0,
+        "recordDigestAfterRepair": "311a9e512ecf25cd",
+        "recordDigestFinal": "311a9e512ecf25cd"
       }
     }
   },
   "frontierPlayerProof": {
     "version": "3.131.0",
-    "measuredHostCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+    "measuredHostCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
     "canonical": {
       "baseUrl": "https://kings-and-cards.pages.dev",
-      "capture": "artifacts/frontier-player-proof/live-canonical-e26c89ee/frontier-player-proof.json"
+      "capture": "artifacts/frontier-player-proof/live-canonical-c0038f33/frontier-player-proof.json"
     },
     "mirror": {
       "baseUrl": "https://dulle1846.github.io",
-      "capture": "artifacts/frontier-player-proof/live-mirror-e26c89ee/frontier-player-proof.json"
+      "capture": "artifacts/frontier-player-proof/live-mirror-c0038f33/frontier-player-proof.json"
     }
   }
 }
