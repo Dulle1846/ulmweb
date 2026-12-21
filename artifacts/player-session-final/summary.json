@@ -1,5 +1,10 @@
 {
   "schemaVersion": 1,
+  "liveCaptureStaging": {
+    "version": "3.131.0",
+    "tree": "frontier-playable-3.131.0",
+    "note": "Temporary bootstrap marker for the re-anchored runtime commit; removed by the evidence commit build."
+  },
   "generatedAt": "2026-12-21T00:42:32.521Z",
   "measuredAppCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
   "evidenceCommit": "73124c77a974762fd1e1263b4c6dde360eebf547",

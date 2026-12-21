@@ -111,6 +111,40 @@ function editJson(path, mutate) {
     writeFileSync(path, JSON.stringify(data, null, 2));
 }
 
+// Replaces the shared game symlink with a real directory whose spec-audit
+// outputs are private copies, so a fixture can break one metadata field
+// without touching the committed repository.
+function copyGameForSpec(root) {
+    const gameDir = resolve(root, "game");
+    unlinkSync(gameDir);
+    mkdirSync(gameDir, { recursive: true });
+    for (const entry of readdirSync(resolve(REPO, "game"), { withFileTypes: true })) {
+        if (entry.name === "docs" || entry.name === "js") continue;
+        symlinkSync(resolve(REPO, "game", entry.name), resolve(gameDir, entry.name), entry.isDirectory() ? "dir" : "file");
+    }
+    for (const [dirName, copied] of [["docs", new Set(["spec-coverage.json", "SPEC_COVERAGE_AUDIT.md"])], ["js", new Set()]]) {
+        const sourceDir = resolve(REPO, "game", dirName);
+        const targetDir = resolve(gameDir, dirName);
+        mkdirSync(targetDir, { recursive: true });
+        for (const entry of readdirSync(sourceDir, { withFileTypes: true })) {
+            if (entry.name === "generated") continue;
+            const source = resolve(sourceDir, entry.name);
+            const target = resolve(targetDir, entry.name);
+            if (copied.has(entry.name)) copyFileSync(source, target);
+            else symlinkSync(source, target, entry.isDirectory() ? "dir" : "file");
+        }
+    }
+    const sourceGenerated = resolve(REPO, "game/js/generated");
+    const targetGenerated = resolve(gameDir, "js/generated");
+    mkdirSync(targetGenerated, { recursive: true });
+    for (const entry of readdirSync(sourceGenerated, { withFileTypes: true })) {
+        const source = resolve(sourceGenerated, entry.name);
+        const target = resolve(targetGenerated, entry.name);
+        if (entry.name === "spec-coverage.js") copyFileSync(source, target);
+        else symlinkSync(source, target, entry.isDirectory() ? "dir" : "file");
+    }
+}
+
 function check(mutate, pattern) {
     const root = makeRoot();
     try {
@@ -140,7 +174,48 @@ test("a summary evidence commit that differs from the audit fails", () => {
     check(root => {
         const file = resolve(root, "artifacts/player-session-final/summary.json");
         editJson(file, data => { data.evidenceCommit = "0".repeat(40); });
-    }, /summary.evidenceCommit does not match spec coverage evidenceCommit/);
+    }, /summary\.auditRecordCommit does not match summary\.evidenceCommit|summary\.evidenceCommit 0+ is not the commit that added/);
+});
+
+test("stale spec metadata evidenceCommit fails", () => {
+    const root = makeRoot();
+    try {
+        copyGameForSpec(root);
+        const specPath = resolve(root, "game/docs/spec-coverage.json");
+        editJson(specPath, data => { data.evidenceCommit = "13d0b67cbc1fc17fdf27ddbe939afed34cbf4561"; });
+        const result = run(root);
+        assert.notEqual(result.status, 0, "stale spec evidenceCommit must fail");
+        assert.match(result.stderr, /spec coverage evidenceCommit [0-9a-f]{40} is stale: expected final evidence commit/);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test("stale spec metadata generatedAt fails", () => {
+    const root = makeRoot();
+    try {
+        copyGameForSpec(root);
+        const specPath = resolve(root, "game/docs/spec-coverage.json");
+        editJson(specPath, data => { data.generatedAt = "2020-01-01T00:00:00.000Z"; });
+        const result = run(root);
+        assert.notEqual(result.status, 0, "stale spec generatedAt must fail");
+        assert.match(result.stderr, /spec coverage generatedAt \S+ is stale: older than base commit date/);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test("a documentation evidenceCommit that differs from the summary fails", () => {
+    const root = makeRoot();
+    try {
+        const dir = copyClaimDocs(root);
+        const claims = editClaimBlocks(dir, block => { block.evidenceCommit = block.runtimeCommit; });
+        const result = run(root, DOCS, { EVIDENCE_CLAIM_DOCS: claims });
+        assert.notEqual(result.status, 0, "a docs/summary evidence-commit divergence must fail");
+        assert.match(result.stderr, /documentation claims evidenceCommit [0-9a-f]{40} does not match summary\.evidenceCommit/);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
 });
 
 test("an audit record whose totals disagree with the spec audit fails", () => {

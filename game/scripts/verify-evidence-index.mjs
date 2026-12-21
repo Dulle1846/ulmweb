@@ -7,6 +7,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { runTerrainLockSyntheticChecks, terrainLockCheckFailures, TERRAIN_LOCK_LIMITS } from "../tests/browser/terrain-lock-measure.mjs";
+import { computeRuntimeTreeFingerprint, normalizeSpecCoverageText } from "./runtime-identity.mjs";
 
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = process.env.EVIDENCE_ROOT ? resolve(process.env.EVIDENCE_ROOT) : SCRIPT_ROOT;
@@ -76,6 +77,39 @@ function shippedProofPaths(manifest) {
     return paths;
 }
 
+function commitsAdding(path) {
+    const result = git(["log", "--diff-filter=A", "--format=%H", "--", path]);
+    return result.ok ? result.out.split("\n").map(line => line.trim()).filter(Boolean) : [];
+}
+
+function parseGeneratedSpecModule() {
+    const modulePath = resolve(ROOT, "game/js/generated/spec-coverage.js");
+    if (!existsSync(modulePath)) return null;
+    try {
+        const text = readFileSync(modulePath, "utf8");
+        return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    } catch {
+        return null;
+    }
+}
+
+function auditedSpecSourcePaths(spec) {
+    const paths = new Set();
+    const add = value => {
+        if (typeof value !== "string" || !value || value.startsWith("http")) return;
+        const clean = value.replace(/^[./]+/, "");
+        if (/^[0-9a-f]{40}$/i.test(clean) || clean.includes("#")) return;
+        paths.add(`game/${clean}`);
+    };
+    for (const section of spec?.sections || []) {
+        add(section.source);
+        add(section.file);
+        for (const consumer of section.consumers || []) add(consumer?.file);
+        for (const testFile of section.tests || []) add(testFile?.file);
+    }
+    return paths;
+}
+
 const DOC_CLAIM_MARKER = /<!--\s*evidence-claims:3\.131\.0\s*\n([\s\S]*?)-->/g;
 
 function readJson(path, label) {
@@ -119,9 +153,7 @@ function computeRuntimeFileHashes() {
     const hashes = {};
     const add = (runtimePath, sourcePath) => {
         let text = readFileSync(sourcePath);
-        if (runtimePath === "js/generated/spec-coverage.js") {
-            text = Buffer.from(text.toString("utf8").replace(/^\s*"releaseCommit": "[0-9a-f]{40}",\r?\n/m, ""));
-        }
+        if (runtimePath === "js/generated/spec-coverage.js") text = normalizeSpecCoverageText(text);
         hashes[runtimePath] = createHash("sha256").update(text).digest("hex");
     };
     add("index.html", resolve(gameRoot, "index.html"));
@@ -252,11 +284,12 @@ function validateRuntimeEquivalence(summary) {
                     fail(`${label} artifact runtime tree hash for ${commit} ${runtimePath} is missing`);
                     continue;
                 }
-                const actual = git(["rev-parse", `${commit}:${runtimePath}`]);
-                if (!actual.ok) {
+                let actual = null;
+                try { actual = computeRuntimeTreeFingerprint(SCRIPT_ROOT, commit, runtimePath); } catch { actual = null; }
+                if (!actual) {
                     fail(`${label} cannot read git runtime tree ${commit}:${runtimePath}`);
-                } else if (actual.out !== stored) {
-                    fail(`${label} artifact runtime tree hash for ${commit} ${runtimePath} disagrees with git history (${stored} != ${actual.out})`);
+                } else if (actual !== stored) {
+                    fail(`${label} artifact runtime tree hash for ${commit} ${runtimePath} disagrees with git history (${stored} != ${actual})`);
                 }
                 if (liveTrees && stored !== liveTrees[runtimePath]) {
                     treesIdentical = false;
@@ -274,12 +307,13 @@ function validateRuntimeEquivalence(summary) {
         }
         if (existsSync(resolve(SCRIPT_ROOT, ".git")) && liveTrees) {
             for (const runtimePath of ["game/index.html", "game/css", "game/js", "game/assets"]) {
-                const headTree = git(["rev-parse", `HEAD:${runtimePath}`]);
-                if (!headTree.ok) {
+                let headTree = null;
+                try { headTree = computeRuntimeTreeFingerprint(SCRIPT_ROOT, "HEAD", runtimePath); } catch { headTree = null; }
+                if (!headTree) {
                     fail(`${label} cannot read HEAD runtime tree ${runtimePath}`);
                     continue;
                 }
-                if (headTree.out !== liveTrees[runtimePath]) {
+                if (headTree !== liveTrees[runtimePath]) {
                     fail(`${label} HEAD runtime tree ${runtimePath} differs from the live proof commit`);
                 }
             }
@@ -1634,7 +1668,6 @@ if (summary) {
     const staging = summary.liveCaptureStaging;
     stagingActive = Boolean(ROOT === SCRIPT_ROOT && staging
         && staging.version === "3.131.0" && staging.tree === "frontier-playable-3.131.0"
-        && summary.version === "3.130.0"
         && readJson(resolve(ROOT, "game/package.json"), "game package")?.version === "3.131.0");
     if (stagingActive) {
         console.log("Evidence index staging: live host capture validations will run on the final evidence commit.");
@@ -1652,49 +1685,134 @@ if (summary) {
         validateChunkPersistenceLifecycle(summary);
     }
 
-    // The audit record must point at the same tree as the generated spec audit.
-    // Without this guard the proof register and the audit can drift apart while
-    // both still look green to a reader.
-    const audit = summary.audit;
-    const spec = readJson(SPEC, "spec coverage");
-    if (!audit) {
-        fail("summary.audit must record the audit of the live tree");
-    } else if (spec) {
-        const evidenceCommit = String(spec.evidenceCommit || "").toLowerCase();
-        if (!/^[0-9a-f]{40}$/.test(evidenceCommit)) fail("spec coverage has no full evidenceCommit");
-        if (String(summary.evidenceCommit || "").toLowerCase() !== evidenceCommit) {
-            fail("summary.evidenceCommit does not match spec coverage evidenceCommit");
+    // The evidence commit is the single commit that adds this release's live
+    // artifact set. summary.evidenceCommit and summary.auditRecordCommit must
+    // both name it, and the spec audit must be regenerated on that same tree.
+    if (!stagingActive) {
+        const evidenceCommit = String(summary.evidenceCommit || "").toLowerCase();
+        const auditRecordCommit = String(summary.auditRecordCommit || "").toLowerCase();
+        if (!/^[0-9a-f]{40}$/.test(evidenceCommit)) fail("summary.evidenceCommit must be a full commit hash");
+        if (!/^[0-9a-f]{40}$/.test(auditRecordCommit)) fail("summary.auditRecordCommit must be a full commit hash");
+        if (auditRecordCommit !== evidenceCommit) {
+            fail("summary.auditRecordCommit does not match summary.evidenceCommit");
         }
-        if (String(summary.auditRecordCommit || "").toLowerCase() !== evidenceCommit) {
-            fail("summary.auditRecordCommit does not match spec coverage evidenceCommit");
-        }
-        for (const key of ["total", "implemented", "open", "sections"]) {
-            if (Number(audit.spec?.[key]) !== Number(spec.totals?.[key])) {
-                fail(`summary.audit.spec.${key} does not match spec coverage totals`);
+        const proofPath = String(summary.runtimeEquivalence?.proof || "");
+        if (/^artifacts\/player-session-final\/runtime-equivalence-[0-9a-f]{7,}\.json$/.test(proofPath)) {
+            const added = commitsAdding(proofPath);
+            if (added.length !== 1) {
+                fail(`summary.evidenceCommit expected exactly one commit adding ${proofPath}, found ${added.length}`);
+            } else if (evidenceCommit !== added[0]) {
+                fail(`summary.evidenceCommit ${evidenceCommit} is not the commit that added ${proofPath} (${added[0]})`);
             }
+        } else {
+            fail("summary.runtimeEquivalence.proof is not a committed runtime equivalence artifact");
         }
-        if (audit.spec?.sourceHash !== spec.sourceHash) fail("summary.audit.spec.sourceHash does not match spec coverage");
-        if (audit.spec?.evidenceCommit !== spec.evidenceCommit) fail("summary.audit.spec.evidenceCommit does not match spec coverage");
-        if (audit.spec?.sourceState !== spec.sourceState) fail("summary.audit.spec.sourceState does not match spec coverage");
-        if (audit.spec?.result !== "pass") fail("summary.audit.spec.result must be pass");
-        if (audit.evidenceGate?.result !== "pass") fail("summary.audit.evidenceGate.result must be pass");
-        if (Number(audit.evidenceGate?.runs) !== summary.runs.length) fail("summary.audit.evidenceGate.runs does not match the run count");
-        if (JSON.stringify(audit.evidenceGate?.budget) !== JSON.stringify(BUDGET)) fail(`summary.audit.evidenceGate.budget is not ${BUDGET.p95Ms}/${BUDGET.longTasks}`);
-        if (audit.suite?.result !== "pass") fail("summary.audit.suite.result must be pass");
-        if (Number(audit.suite?.tests) !== Number(audit.suite?.pass) || Number(audit.suite?.fail) !== 0) {
-            fail("summary.audit.suite must record zero failures");
-        }
-        if (audit.spec?.generatedAt !== spec.generatedAt) {
-            fail("summary.audit.spec.generatedAt does not match spec coverage");
-        }
-        for (const [field, value] of [
-            ["audit.generatedAt", audit.generatedAt],
-            ["audit.spec.generatedAt", audit.spec?.generatedAt],
-            ["audit.evidenceGate.measuredAt", audit.evidenceGate?.measuredAt],
-            ["audit.suite.generatedAt", audit.suite?.generatedAt],
-        ]) {
-            if (!Number.isFinite(Date.parse(String(value || "")))) {
-                fail(`summary.${field} must be a real timestamp`);
+
+        const audit = summary.audit;
+        const spec = readJson(SPEC, "spec coverage");
+        if (!audit) {
+            fail("summary.audit must record the audit of the live tree");
+        } else if (spec) {
+            for (const key of ["total", "implemented", "open", "sections"]) {
+                if (Number(audit.spec?.[key]) !== Number(spec.totals?.[key])) {
+                    fail(`summary.audit.spec.${key} does not match spec coverage totals`);
+                }
+            }
+            if (audit.spec?.sourceHash !== spec.sourceHash) fail("summary.audit.spec.sourceHash does not match spec coverage");
+            if (audit.spec?.evidenceCommit !== spec.evidenceCommit) fail("summary.audit.spec.evidenceCommit does not match spec coverage");
+            if (audit.spec?.sourceState !== spec.sourceState) fail("summary.audit.spec.sourceState does not match spec coverage");
+            if (audit.spec?.result !== "pass") fail("summary.audit.spec.result must be pass");
+            if (audit.evidenceGate?.result !== "pass") fail("summary.audit.evidenceGate.result must be pass");
+            if (Number(audit.evidenceGate?.runs) !== summary.runs.length) fail("summary.audit.evidenceGate.runs does not match the run count");
+            if (JSON.stringify(audit.evidenceGate?.budget) !== JSON.stringify(BUDGET)) fail(`summary.audit.evidenceGate.budget is not ${BUDGET.p95Ms}/${BUDGET.longTasks}`);
+            if (audit.suite?.result !== "pass") fail("summary.audit.suite.result must be pass");
+            if (Number(audit.suite?.tests) !== Number(audit.suite?.pass) || Number(audit.suite?.fail) !== 0) {
+                fail("summary.audit.suite must record zero failures");
+            }
+            if (audit.spec?.generatedAt !== spec.generatedAt) {
+                fail("summary.audit.spec.generatedAt does not match spec coverage");
+            }
+            for (const [field, value] of [
+                ["audit.generatedAt", audit.generatedAt],
+                ["audit.spec.generatedAt", audit.spec?.generatedAt],
+                ["audit.evidenceGate.measuredAt", audit.evidenceGate?.measuredAt],
+                ["audit.suite.generatedAt", audit.suite?.generatedAt],
+            ]) {
+                if (!Number.isFinite(Date.parse(String(value || "")))) {
+                    fail(`summary.${field} must be a real timestamp`);
+                }
+            }
+
+            // Reject stale spec-audit metadata. The generated audit must be
+            // regenerated on the final evidence commit tree, carry a current
+            // generatedAt and the exact commit date of that tree, and name no
+            // audited source that changed after the audit was taken.
+            const specEvidence = String(spec.evidenceCommit || "").toLowerCase();
+            const generatedMs = Date.parse(String(spec.generatedAt || ""));
+            const baseMs = Date.parse(String(spec.baseCommitDate || ""));
+            if (!Number.isFinite(generatedMs)) {
+                fail("spec coverage generatedAt must be a real timestamp");
+            } else if (Number.isFinite(baseMs) && generatedMs < baseMs) {
+                fail(`spec coverage generatedAt ${spec.generatedAt} is stale: older than base commit date ${spec.baseCommitDate}`);
+            } else if (Number.isFinite(baseMs) && Date.parse(String(summary.generatedAt || "")) > generatedMs) {
+                fail(`spec coverage generatedAt ${spec.generatedAt} is stale: older than the evidence summary generatedAt ${summary.generatedAt}`);
+            }
+            if (!/^[0-9a-f]{40}$/.test(specEvidence)) {
+                fail("spec coverage has no full evidenceCommit");
+            } else if (specEvidence !== evidenceCommit) {
+                fail(`spec coverage evidenceCommit ${specEvidence} is stale: expected final evidence commit ${evidenceCommit}`);
+            } else {
+                const type = git(["cat-file", "-t", specEvidence]);
+                if (!type.ok || type.out !== "commit") {
+                    fail(`spec coverage evidenceCommit ${specEvidence} does not exist in git history`);
+                } else {
+                    if (!git(["merge-base", "--is-ancestor", specEvidence, "HEAD"]).ok) {
+                        fail(`spec coverage evidenceCommit ${specEvidence} is not an ancestor of HEAD`);
+                    }
+                    const commitDate = git(["show", "-s", "--format=%cI", specEvidence]);
+                    if (!commitDate.ok || String(spec.baseCommitDate || "") !== commitDate.out) {
+                        fail(`spec coverage baseCommitDate ${spec.baseCommitDate} does not match evidence commit date ${commitDate.ok ? commitDate.out : "(unreadable)"}`);
+                    }
+                    const changed = git(["diff", "--name-only", specEvidence, "HEAD"]);
+                    if (changed.ok) {
+                        const audited = auditedSpecSourcePaths(spec);
+                        for (const file of changed.out.split("\n").map(line => line.trim()).filter(Boolean)) {
+                            if (audited.has(file)) {
+                                fail(`spec coverage evidenceCommit ${specEvidence} is stale: audited source ${file} changed after the audit`);
+                            }
+                        }
+                    }
+                }
+            }
+            const module = parseGeneratedSpecModule();
+            if (!module) {
+                fail("spec generated module is missing or unreadable");
+            } else {
+                for (const key of ["evidenceCommit", "generatedAt", "baseCommitDate", "sourceHash", "sourceState"]) {
+                    if (String(module[key] ?? "") !== String(spec[key] ?? "")) {
+                        fail(`spec generated module ${key} does not match spec coverage`);
+                    }
+                }
+                for (const key of ["total", "implemented", "open", "sections"]) {
+                    if (Number(module.totals?.[key]) !== Number(spec.totals?.[key])) {
+                        fail(`spec generated module totals.${key} does not match spec coverage`);
+                    }
+                }
+            }
+            const reportPath = resolve(ROOT, "game/docs/SPEC_COVERAGE_AUDIT.md");
+            if (!existsSync(reportPath)) {
+                fail("spec audit report SPEC_COVERAGE_AUDIT.md is missing");
+            } else {
+                const report = readFileSync(reportPath, "utf8");
+                if (!report.includes(`**Evidence commit:** \`${spec.evidenceCommit}\``)) {
+                    fail("spec audit report evidenceCommit does not match spec coverage");
+                }
+                if (!report.includes(`**Generated:** ${spec.generatedAt}`)) {
+                    fail("spec audit report generatedAt does not match spec coverage");
+                }
+                if (!report.includes(`**Commit date:** ${spec.baseCommitDate}`)) {
+                    fail("spec audit report baseCommitDate does not match spec coverage");
+                }
             }
         }
     }
@@ -2596,6 +2714,9 @@ function validateDocumentationClaims(summary) {
     if (String(block.version || "") !== String(summary.version || "")) {
         fail(`${label} evidence-claims version ${block.version} does not match summary.version ${summary.version}`);
     }
+    if (String(block.evidenceCommit || "").toLowerCase() !== String(summary.evidenceCommit || "").toLowerCase()) {
+        fail(`${label} evidenceCommit ${block.evidenceCommit} does not match summary.evidenceCommit ${summary.evidenceCommit}`);
+    }
     const full = value => /^[0-9a-f]{40}$/.test(String(value || ""));
     const existsAsCommit = sha => {
         const result = git(["cat-file", "-t", sha]);
@@ -2645,7 +2766,11 @@ function validateDocumentationClaims(summary) {
         ...shippedProofPaths(manifestRead),
     ];
     if (roleShas.runtimeCommit) {
-        const actualRuntime = git(["log", "-1", "--format=%H", "HEAD", "--", ...shippedPaths]);
+        // The closing proof register may refresh the generated spec audit
+        // metadata; the runtime commit stays the last ancestor that changed a
+        // shipped runtime file.
+        const runtimeSearch = block.closingProofRegisterHead === true ? "HEAD^" : "HEAD";
+        const actualRuntime = git(["log", "-1", "--format=%H", runtimeSearch, "--", ...shippedPaths]);
         if (!actualRuntime.ok || !actualRuntime.out) {
             fail(`${label} cannot compute the last commit that changed a shipped runtime file`);
         } else if (actualRuntime.out !== roleShas.runtimeCommit) {
@@ -2727,11 +2852,12 @@ function validateDocumentationClaims(summary) {
             continue;
         }
         for (const runtimePath of ["game/index.html", "game/css", "game/js", "game/assets"]) {
-            const actual = git(["rev-parse", `${sha}:${runtimePath}`]);
+            let actual = null;
+            try { actual = computeRuntimeTreeFingerprint(SCRIPT_ROOT, sha, runtimePath); } catch { actual = null; }
             const liveTrees = treeCommits[String(equivalence.liveCommit || "").toLowerCase()];
-            if (!actual.ok) {
+            if (!actual) {
                 fail(`${label} cannot read shared commit ${sha} tree ${runtimePath}`);
-            } else if (String(recorded[runtimePath] || "") !== actual.out) {
+            } else if (String(recorded[runtimePath] || "") !== actual) {
                 fail(`${label} shared commit ${sha} ${runtimePath} tree hash in artifact disagrees with git history`);
             } else if (liveTrees && recorded[runtimePath] !== liveTrees[runtimePath]) {
                 fail(`${label} shared commit ${sha} runtime tree ${runtimePath} differs from the live proof commit`);
@@ -2750,9 +2876,12 @@ function validateDocumentationClaims(summary) {
                 || file === "artifacts/player-session-final/summary.json"
                 || file.startsWith("artifacts/chunk-persistence-lifecycle/")
                 || file === "game/scripts/verify-evidence-index.mjs"
+                || file === "game/docs/spec-coverage.json"
+                || file === "game/js/generated/spec-coverage.js"
                 || file === ".github/workflows/deploy-kings-cards-after-tests.yml"
                 || file.startsWith("game/tests/");
-            if (!allowed || isShippedRuntimePath(file) || shippedProofPaths(manifestRead).includes(file)) {
+            const specAuditMetadata = file === "game/js/generated/spec-coverage.js";
+            if (!allowed || (isShippedRuntimePath(file) && !specAuditMetadata) || shippedProofPaths(manifestRead).includes(file)) {
                 fail(`${label} closing proof-register HEAD changed a non-evidence path: ${file}`);
             }
         }

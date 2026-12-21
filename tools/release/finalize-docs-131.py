@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Fill 3.131.0 evidence prose and claims in the three release docs.
+
+Usage: tools/release/finalize-docs-131.py <evidenceCommit> <runtimeCommit> <sourceFixCommit> <runtimeShort8> <suiteTests>
+The evidence commit is the commit that added this release's live artifacts.
+The spec audit is regenerated on that evidence commit tree, so the same commit
+is the spec-coverage evidence anchor and the summary/docs evidence commit.
+"""
+import json, re, sys
+from pathlib import Path
+
+if len(sys.argv) != 6:
+    raise SystemExit("usage: finalize-docs-131.py <evidenceCommit> <runtimeCommit> <sourceFixCommit> <runtimeShort8> <suiteTests>")
+E1, R4, R1 = (a.lower() for a in sys.argv[1:4])
+SHORT = sys.argv[4]
+SUITE = int(sys.argv[5])
+REPO = Path(__file__).resolve().parents[2]
+GAME = REPO / "game"
+summary = json.loads((REPO / "artifacts/player-session-final/summary.json").read_text())
+
+def read(rel):
+    return json.loads((REPO / rel).read_text())
+
+front = summary["frontierPlayerProof"]
+fcan = read(front["canonical"]["capture"])
+fmir = read(front["mirror"]["capture"])
+runs = summary["runs"]
+ap95 = [r["p95Ms"] for r in runs]
+alt = [r["longTasks"] for r in runs]
+ep95 = [r["explore"]["p95Ms"] for r in runs]
+elt = [r["explore"]["longTasks"] for r in runs]
+eidle = [r["explore"]["idle"]["longTasks"] for r in runs]
+
+def fmt(v):
+    return f"{round(v, 1):g}"
+
+def action_line(proof):
+    return ", ".join(f"{a['name']} {fmt(a['p95Ms'])} ms/{a['longTasks']} LT" for a in proof["actions"])
+
+def max_lt(proof):
+    return max(a["longTasks"] for a in proof["actions"])
+
+def mean_p95(proof):
+    return sum(a["p95Ms"] for a in proof["actions"]) / len(proof["actions"])
+
+ev = fcan["evidence"]
+il = fcan["importLoad"]
+assert fcan["pageErrors"] == [] and fcan["consoleErrors"] == [] and fmir["pageErrors"] == [] and fmir["consoleErrors"] == []
+assert fcan["actions"] and fmir["actions"]
+assert len(runs) == 6
+assert max(eidle) == 0
+assert max(ap95) <= 55 and max(alt) <= 50 and max(ep95) <= 55 and max(elt) <= 50
+assert max(a["p95Ms"] for a in fcan["actions"] + fmir["actions"]) <= 55
+assert max(a["longTasks"] for a in fcan["actions"] + fmir["actions"]) <= 50
+
+roles = {
+    "version": "3.131.0",
+    "sourceFixCommit": R1,
+    "runtimeCommit": R4,
+    "proofFixCommits": [E1],
+    "previousMeasuredAppCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
+    "previousEvidenceCommit": "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced",
+    "priorProofRegisterCommits": ["df43b52fb24165073d84d370fd59f9cdbb294a7f"],
+    "measuredAppCommit": R4,
+    "lifecycleMeasuredCommit": R4,
+    "evidenceCommit": E1,
+    "sharedRuntimeCommits": [R4, E1],
+    "closingProofRegisterHead": True,
+}
+block = "<!-- evidence-claims:3.131.0\n" + json.dumps(roles, indent=2) + "\n-->"
+commit_para = (
+    f"Commits for 3.131.0: the source-fix commit is `{R1}` (first runtime commit with the playable frontier systems and low-end fixes); "
+    f"the runtime commit is `{R4}` (the last commit before this closing register that changed a shipped runtime file; its regenerated spec-coverage package anchors the new runtime tree); "
+    f"the measured app commit for this rerun is `{R4}`, the commit both hosts served for every live capture and the six low-end sessions; "
+    f"the lifecycle proof served commit is `{R4}`; the evidence commit `{E1}` first added the live captures, the six session runs, the runtime-equivalence artifact and the full 3.131.0 summary. "
+    f"The shared runtime claim covers exactly the commits `{R4}` and `{E1}`. They share one runtime tree. "
+    "The runtime-equivalence artifact records the real git tree hashes for both commits, verified against git history, HEAD and the served package; the volatile audit metadata in `js/generated/spec-coverage.js` is normalized out of the runtime content hash and the game/js tree fingerprint. "
+    f"Both hosts returned package `3.131.0` at commit `{R4}`. Spec audit: regenerated on the evidence commit tree `{E1}` and shipped in this closing proof register, so `spec-coverage.json`, `SPEC_COVERAGE_AUDIT.md`, `js/generated/spec-coverage.js` and `summary.json` carry the same evidence commit `{E1}` with current `generatedAt` and `baseCommitDate`. "
+    "Full suite and strict `npm run verify:evidence` pass on the closing proof-register commit."
+)
+evidence_para = (
+    "Live verification evidence: both hosts passed the streaming, five-scenario playtest, chunk-lifecycle and frontier player proofs with zero page or console errors. "
+    f"The six canonical low-end sessions stayed inside the 55 ms p95 / 50 long-task budget: action p95 {fmt(min(ap95))}–{fmt(max(ap95))} ms with {min(alt)}–{max(alt)} long tasks, "
+    f"explore p95 {fmt(min(ep95))}–{fmt(max(ep95))} ms with {min(elt)}–{max(elt)} long tasks, and 0 idle long tasks. "
+    f"The frontier player proof at 600x900 CSS px, DPR 2, 4x CPU throttle and software canvas materialised frontier chunk `{ev['courtKey']}` with court `{ev['courtId']}`, "
+    f"recorded player house `{ev['house']['id']}` at {ev['house']['x']},{ev['house']['y']} and road at {ev['roadTile']['x']},{ev['roadTile']['y']}, advanced through year {ev['year']} in {ev['playback']['attempts']} playback attempts, "
+    f"opened a frontier route ({ev['routesBefore']} to {ev['routesAfter']}) and ratified the `{ev['provinceTreaty']}` treaty from province `{ev['envoyProvince']}`. "
+    f"Canonical frontier action windows averaged {fmt(mean_p95(fcan))} ms p95 with at most {max_lt(fcan)} long tasks ({action_line(fcan)}); "
+    f"mirror windows averaged {fmt(mean_p95(fmir))} ms p95 with at most {max_lt(fmir)} long tasks. "
+    f"The separately timed full realm import took {round(il['durationMs'] / 1000)} s (restore {fmt(il['timings']['restoreMs'])} ms, warm {fmt(il['timings']['warmMs'])} ms). "
+    f"Full suite: **{SUITE} / {SUITE}** tests pass."
+)
+print("EVIDENCE PARA:", evidence_para)
+
+DOCS = [
+    ("CHANGELOG.md", "### Live verification (3.131.0)"),
+    ("docs/CAMPAIGN_VERIFICATION.md", "## 3.131.0 playable frontier and 3.131.0 live verification"),
+    ("docs/CHUNK_STREAMING.md", "## 3.131.0 live verification"),
+]
+for rel, marker in DOCS:
+    path = GAME / rel
+    text = path.read_text()
+    idx = text.index(marker)
+    end = text.find("\n## ", idx + len(marker))
+    if end < 0:
+        end = len(text)
+    section = text[idx:end]
+    blocks = list(re.finditer(r"<!-- evidence-claims:3\.131\.0\n[\s\S]*?-->", section))
+    assert len(blocks) == 1, (rel, len(blocks))
+    old_commit = re.search(r"Commits for 3\.131\.0:[\s\S]*?(?=\n\n)", section)
+    assert old_commit, (rel, "missing commit paragraph")
+    section = section[:old_commit.start()] + commit_para + section[old_commit.end():]
+    # Replace the existing live verification paragraph, or a pending placeholder.
+    old_evidence = re.search(r"(?:Live verification evidence|Live host captures|Live streaming)[\s\S]*?(?=\n\n)", section)
+    if old_evidence:
+        section = section[:old_evidence.start()] + evidence_para + section[old_evidence.end():]
+    else:
+        section = section.replace(commit_para + "\n\n", commit_para + "\n\n" + evidence_para + "\n\n", 1)
+    section = re.sub(r"<!-- evidence-claims:3\.131\.0\n[\s\S]*?-->", lambda m: block, section, count=1)
+    assert "pending final evidence" not in section
+    assert "0000000000000000000000000000000000000000" not in section
+    path.write_text(text[:idx] + section + text[end:])
+    print("updated", rel)

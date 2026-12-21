@@ -40,6 +40,8 @@ test("the generated audit and in-game coverage module match the live repository 
     assert.equal(module.evidenceCommit, generated.evidenceCommit);
     assert.equal(module.sourceHash, generated.sourceHash);
     assert.equal(module.sourceState, generated.sourceState);
+    assert.equal(module.generatedAt, generated.generatedAt);
+    assert.equal(module.baseCommitDate, generated.baseCommitDate);
 });
 
 test("the biome manifest and the newly closed roadmap points are visible in the report", () => {

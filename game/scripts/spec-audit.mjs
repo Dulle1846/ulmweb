@@ -2048,6 +2048,7 @@ function renderGeneratedModule(result) {
         sourceState: result.sourceState,
         sourceHash: result.sourceHash,
         generatedAt: result.generatedAt,
+        baseCommitDate: result.baseCommitDate,
         totals: result.totals,
         nextSection: result.nextSection,
         collisions: result.collisions,
