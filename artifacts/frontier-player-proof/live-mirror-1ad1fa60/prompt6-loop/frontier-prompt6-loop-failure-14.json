@@ -1,0 +1,169 @@
+{
+  "host": "https://dulle1846.github.io",
+  "commit": "1ad1fa60984a33febeede896a2b0768c26b5c1c6",
+  "error": "AssertionError [ERR_ASSERTION]: build-long-road window p95 66.59999999999127ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:222:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:729:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 40644.69999998808,
+      "durationMs": 6710,
+      "frames": 212,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 50,
+      "maxMs": 83.29999999999563,
+      "longTasks": 1,
+      "longTaskMaxMs": 72,
+      "longTaskEntries": [
+        {
+          "start": 2369,
+          "duration": 72
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:24",
+          "at": 2147
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 47693.60000002384,
+      "durationMs": 9895,
+      "frames": 411,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50,
+      "maxMs": 166.70000000000437,
+      "longTasks": 7,
+      "longTaskMaxMs": 120,
+      "longTaskEntries": [
+        {
+          "start": 510,
+          "duration": 57
+        },
+        {
+          "start": 634,
+          "duration": 107
+        },
+        {
+          "start": 766,
+          "duration": 56
+        },
+        {
+          "start": 3006,
+          "duration": 66
+        },
+        {
+          "start": 3073,
+          "duration": 120
+        },
+        {
+          "start": 4025,
+          "duration": 51
+        },
+        {
+          "start": 8652,
+          "duration": 59
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2821
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3454
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 58783.39999997616,
+      "durationMs": 2855,
+      "frames": 101,
+      "p50Ms": 33.200000000004366,
+      "p95Ms": 50,
+      "maxMs": 150,
+      "longTasks": 1,
+      "longTaskMaxMs": 123,
+      "longTaskEntries": [
+        {
+          "start": 333,
+          "duration": 123
+        }
+      ],
+      "marks": [
+        {
+          "name": "open-build-clicked",
+          "at": 628
+        },
+        {
+          "name": "housing-category-clicked",
+          "at": 882
+        },
+        {
+          "name": "tent-option-clicked",
+          "at": 1298
+        },
+        {
+          "name": "house-clicked",
+          "at": 2367
+        }
+      ]
+    },
+    {
+      "name": "build-long-road",
+      "startedAt": 66016,
+      "durationMs": 9572,
+      "frames": 293,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 66.59999999999127,
+      "maxMs": 183.40000000000873,
+      "longTasks": 4,
+      "longTaskMaxMs": 147,
+      "longTaskEntries": [
+        {
+          "start": 47,
+          "duration": 147
+        },
+        {
+          "start": 1272,
+          "duration": 62
+        },
+        {
+          "start": 2684,
+          "duration": 56
+        },
+        {
+          "start": 7473,
+          "duration": 140
+        }
+      ],
+      "marks": [
+        {
+          "name": "long-road-build-open",
+          "at": 780
+        },
+        {
+          "name": "long-road-roads-category",
+          "at": 1065
+        },
+        {
+          "name": "route-mode",
+          "at": 1530
+        },
+        {
+          "name": "route-start-clicked",
+          "at": 2091
+        },
+        {
+          "name": "route-destination-clicked",
+          "at": 8428
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

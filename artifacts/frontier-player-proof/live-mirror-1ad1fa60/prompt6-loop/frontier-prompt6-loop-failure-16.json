@@ -1,0 +1,130 @@
+{
+  "host": "https://dulle1846.github.io",
+  "commit": "1ad1fa60984a33febeede896a2b0768c26b5c1c6",
+  "error": "AssertionError [ERR_ASSERTION]: build-house window p95 66.69999999999709ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:222:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:638:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 42344.19999998808,
+      "durationMs": 6700,
+      "frames": 239,
+      "p50Ms": 33.299999999995634,
+      "p95Ms": 50,
+      "maxMs": 100,
+      "longTasks": 1,
+      "longTaskMaxMs": 87,
+      "longTaskEntries": [
+        {
+          "start": 2428,
+          "duration": 87
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:24",
+          "at": 2177
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 49271.89999997616,
+      "durationMs": 9577,
+      "frames": 399,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50.099999999998545,
+      "maxMs": 150,
+      "longTasks": 8,
+      "longTaskMaxMs": 105,
+      "longTaskEntries": [
+        {
+          "start": 518,
+          "duration": 60
+        },
+        {
+          "start": 628,
+          "duration": 56
+        },
+        {
+          "start": 2606,
+          "duration": 60
+        },
+        {
+          "start": 2707,
+          "duration": 59
+        },
+        {
+          "start": 2768,
+          "duration": 100
+        },
+        {
+          "start": 4550,
+          "duration": 57
+        },
+        {
+          "start": 5091,
+          "duration": 63
+        },
+        {
+          "start": 8314,
+          "duration": 105
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2454
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3158
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 60030.5,
+      "durationMs": 3684,
+      "frames": 95,
+      "p50Ms": 16.799999999995634,
+      "p95Ms": 66.69999999999709,
+      "maxMs": 1066.5999999999985,
+      "longTasks": 3,
+      "longTaskMaxMs": 1040,
+      "longTaskEntries": [
+        {
+          "start": 349,
+          "duration": 76
+        },
+        {
+          "start": 2061,
+          "duration": 1040
+        },
+        {
+          "start": 3120,
+          "duration": 59
+        }
+      ],
+      "marks": [
+        {
+          "name": "open-build-clicked",
+          "at": 599
+        },
+        {
+          "name": "housing-category-clicked",
+          "at": 829
+        },
+        {
+          "name": "tent-option-clicked",
+          "at": 1257
+        },
+        {
+          "name": "house-clicked",
+          "at": 3120
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

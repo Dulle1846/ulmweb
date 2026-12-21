@@ -1,0 +1,37 @@
+[17:36:28] SKIP stream-mirror (../artifacts/p4-chunk-streaming/live-mirror-1ad1fa60/proof.json exists)
+[17:36:28] SKIP play-mirror-desktop (../artifacts/p4-playtest/live-mirror-1ad1fa60/desktop.json exists)
+[17:36:28] SKIP play-mirror-mobile-low (../artifacts/p4-playtest/live-mirror-1ad1fa60/mobile-low.json exists)
+[17:36:28] SKIP play-mirror-fail-crash (../artifacts/p4-playtest/live-mirror-1ad1fa60/fail-crash.json exists)
+[17:36:28] SKIP play-mirror-fail-error (../artifacts/p4-playtest/live-mirror-1ad1fa60/fail-error.json exists)
+[17:36:28] SKIP play-mirror-fail-block (../artifacts/p4-playtest/live-mirror-1ad1fa60/fail-block.json exists)
+[17:36:28] SKIP lifecycle-mirror (../artifacts/chunk-persistence-lifecycle/live-mirror-1ad1fa60/proof.json exists)
+[17:36:28] SKIP frontier-mirror (../artifacts/frontier-player-proof/live-mirror-1ad1fa60/frontier-player-proof.json exists)
+[17:36:28] START prompt6-loop-mirror
+clicked start new game
+startup {"started":true,"ms":10977}
+detailSettledMs 230
+borderApproach {"rightTile":158.125,"materialised":0}
+action {"name":"border-walk-materialise","durationMs":6535,"frames":236,"p50Ms":33.299999999995634,"p95Ms":50,"maxMs":66.79999999999563,"longTasks":0,"longTaskMaxMs":0}
+step1-border {"camera":{"x":9306,"y":3950.5},"frontierChunks":4,"materialized":3,"matSnap":{"version":1,"materializedChunks":3,"buildings":2,"roads":3,"seats":0,"population":44,"queued":0,"lastKey":"6,3","materializedThisSession":3,"processedThisSession":4,"errors":[],"trackedChunks":3},"frontierEntities":2}
+firstMat {"key":"5,2","population":16,"forest":77.0170381,"fertility":41.48,"resources":{"timber":71.05884537676,"stone":63.019999999999996,"ore":29.97,"coal":40.85,"precious":6.19,"rare":5.09,"fish":14.571540138596,"game":52.37868,"agriculture":50.9,"water":14.0023108},"wildlife":{"red-deer":8,"wild-boar":5,"hare":7,"beaver":15},"buildings":2,"roads":3,"biome":"forest","specialty":"Hardwood"}
+clicked open management
+clicked world tab (mobile select)
+clicked travel to frontier court
+step2-travel {"camera":{"x":576.2399999999999,"y":9299.139999999998},"seat":{"buildingId":"fr-0-6-seat","x":18,"y":203,"name":"Northgate"},"courtId":"fr-0-6-seat","courtKey":"0,6","matSnap":{"version":1,"materializedChunks":4,"buildings":7,"roads":10,"seats":1,"population":69,"queued":0,"lastKey":"0,6","materializedThisSession":4,"processedThisSession":5,"errors":[],"trackedChunks":4},"roads":10}
+clicked open management
+clicked world tab (mobile select)
+clicked send frontier envoy
+step2-envoy {"province":{"id":"fr:0:0","name":"Fenwold","relation":52,"mission":{"realmId":"northmere","stage":"sent","goal":"trade","sentYear":1,"negotiatedYear":0,"score":0,"difficulty":0,"outcome":"pending"},"owner":"northmere"},"goldBefore":89.23735001263728,"goldAfter":84.89882859715591}
+clicked close panel
+action {"name":"world-panel-travel-envoy","durationMs":9719,"frames":414,"p50Ms":16.69999999999709,"p95Ms":50,"maxMs":200,"longTasks":5,"longTaskMaxMs":133}
+houseTile {"x":14,"y":199,"sx":105.84000000000003,"sy":448.34000000000015}
+clicked open build
+clicked housing category
+clicked housing option Tent 2 residents · comfort 35% · warmth 
+step3-house {"status":"SITE PREPARATION · SITE AT 14, 199 · CLICK ANOTHER DRY SITE","directType":60,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null},"count":64}
+action {"name":"build-house","durationMs":3804,"frames":99,"p50Ms":16.80000000000291,"p95Ms":66.60000000000582,"maxMs":916.6999999999971,"longTasks":4,"longTaskMaxMs":902}
+FAIL AssertionError [ERR_ASSERTION]: build-house window p95 66.60000000000582ms exceeds 55ms
+    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:222:16)
+    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:638:5 errors {"errors":[],"consoleErrors":[]}
+[17:37:28] FAIL prompt6-loop-mirror exit=1
+[17:37:28] STATUS FAIL prompt6-loop-mirror exit=1

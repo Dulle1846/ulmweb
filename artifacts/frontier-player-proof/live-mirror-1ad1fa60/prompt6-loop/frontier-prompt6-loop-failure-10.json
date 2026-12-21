@@ -1,0 +1,181 @@
+{
+  "host": "https://dulle1846.github.io",
+  "commit": "1ad1fa60984a33febeede896a2b0768c26b5c1c6",
+  "error": "AssertionError [ERR_ASSERTION]: build-long-road window p95 66.69999999999709ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:222:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:729:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 45371.69999998808,
+      "durationMs": 6343,
+      "frames": 192,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 50,
+      "maxMs": 100,
+      "longTasks": 1,
+      "longTaskMaxMs": 81,
+      "longTaskEntries": [
+        {
+          "start": 1969,
+          "duration": 81
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:20",
+          "at": 1807
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 52110.299999952316,
+      "durationMs": 10058,
+      "frames": 409,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50,
+      "maxMs": 183.40000000000146,
+      "longTasks": 8,
+      "longTaskMaxMs": 115,
+      "longTaskEntries": [
+        {
+          "start": 611,
+          "duration": 72
+        },
+        {
+          "start": 798,
+          "duration": 60
+        },
+        {
+          "start": 3122,
+          "duration": 63
+        },
+        {
+          "start": 3243,
+          "duration": 79
+        },
+        {
+          "start": 3323,
+          "duration": 115
+        },
+        {
+          "start": 6680,
+          "duration": 62
+        },
+        {
+          "start": 8816,
+          "duration": 68
+        },
+        {
+          "start": 9753,
+          "duration": 61
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2987
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3715
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 63414.799999952316,
+      "durationMs": 3617,
+      "frames": 99,
+      "p50Ms": 33.19999999999709,
+      "p95Ms": 50,
+      "maxMs": 883.1999999999971,
+      "longTasks": 3,
+      "longTaskMaxMs": 846,
+      "longTaskEntries": [
+        {
+          "start": 314,
+          "duration": 81
+        },
+        {
+          "start": 1498,
+          "duration": 72
+        },
+        {
+          "start": 2620,
+          "duration": 846
+        }
+      ],
+      "marks": [
+        {
+          "name": "open-build-clicked",
+          "at": 578
+        },
+        {
+          "name": "housing-category-clicked",
+          "at": 827
+        },
+        {
+          "name": "tent-option-clicked",
+          "at": 1235
+        },
+        {
+          "name": "house-clicked",
+          "at": 2302
+        }
+      ]
+    },
+    {
+      "name": "build-long-road",
+      "startedAt": 70382.19999998808,
+      "durationMs": 9805,
+      "frames": 281,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 66.69999999999709,
+      "maxMs": 183.3000000000029,
+      "longTasks": 4,
+      "longTaskMaxMs": 153,
+      "longTaskEntries": [
+        {
+          "start": 0,
+          "duration": 153
+        },
+        {
+          "start": 3519,
+          "duration": 70
+        },
+        {
+          "start": 4762,
+          "duration": 54
+        },
+        {
+          "start": 7428,
+          "duration": 123
+        }
+      ],
+      "marks": [
+        {
+          "name": "long-road-build-open",
+          "at": 727
+        },
+        {
+          "name": "long-road-roads-category",
+          "at": 962
+        },
+        {
+          "name": "route-mode",
+          "at": 1357
+        },
+        {
+          "name": "route-start-clicked",
+          "at": 1956
+        },
+        {
+          "name": "route-destination-clicked",
+          "at": 8345
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

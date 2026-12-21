@@ -1,0 +1,8 @@
+{
+  "host": "https://dulle1846.github.io",
+  "commit": "1ad1fa60984a33febeede896a2b0768c26b5c1c6",
+  "error": "page.waitForTimeout: Target page, context or browser has been closed\n    at wait (/workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:147:25)\n    at /workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:453:15",
+  "actions": [],
+  "errors": [],
+  "consoleErrors": []
+}

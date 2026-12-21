@@ -1,0 +1,193 @@
+{
+  "host": "https://dulle1846.github.io",
+  "commit": "1ad1fa60984a33febeede896a2b0768c26b5c1c6",
+  "error": "AssertionError [ERR_ASSERTION]: build-long-road window p95 66.60000000000582ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:222:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:729:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 44222.89999997616,
+      "durationMs": 6917,
+      "frames": 226,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 50,
+      "maxMs": 83.40000000000146,
+      "longTasks": 3,
+      "longTaskMaxMs": 59,
+      "longTaskEntries": [
+        {
+          "start": 1397,
+          "duration": 58
+        },
+        {
+          "start": 2602,
+          "duration": 59
+        },
+        {
+          "start": 2679,
+          "duration": 55
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:24",
+          "at": 2372
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 51431.69999998808,
+      "durationMs": 10168,
+      "frames": 415,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50,
+      "maxMs": 166.6999999999971,
+      "longTasks": 12,
+      "longTaskMaxMs": 126,
+      "longTaskEntries": [
+        {
+          "start": 487,
+          "duration": 59
+        },
+        {
+          "start": 852,
+          "duration": 64
+        },
+        {
+          "start": 2933,
+          "duration": 75
+        },
+        {
+          "start": 3009,
+          "duration": 96
+        },
+        {
+          "start": 3167,
+          "duration": 114
+        },
+        {
+          "start": 6250,
+          "duration": 52
+        },
+        {
+          "start": 7436,
+          "duration": 53
+        },
+        {
+          "start": 7513,
+          "duration": 59
+        },
+        {
+          "start": 8568,
+          "duration": 72
+        },
+        {
+          "start": 8718,
+          "duration": 126
+        },
+        {
+          "start": 9790,
+          "duration": 55
+        },
+        {
+          "start": 9846,
+          "duration": 56
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2697
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3362
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 62974.5,
+      "durationMs": 3050,
+      "frames": 82,
+      "p50Ms": 16.700000000004366,
+      "p95Ms": 50,
+      "maxMs": 883.3000000000029,
+      "longTasks": 2,
+      "longTaskMaxMs": 810,
+      "longTaskEntries": [
+        {
+          "start": 378,
+          "duration": 100
+        },
+        {
+          "start": 1696,
+          "duration": 810
+        }
+      ],
+      "marks": [
+        {
+          "name": "open-build-clicked",
+          "at": 669
+        },
+        {
+          "name": "housing-category-clicked",
+          "at": 954
+        },
+        {
+          "name": "tent-option-clicked",
+          "at": 1368
+        },
+        {
+          "name": "house-clicked",
+          "at": 2529
+        }
+      ]
+    },
+    {
+      "name": "build-long-road",
+      "startedAt": 69795.39999997616,
+      "durationMs": 10026,
+      "frames": 294,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 66.60000000000582,
+      "maxMs": 150.10000000000582,
+      "longTasks": 2,
+      "longTaskMaxMs": 119,
+      "longTaskEntries": [
+        {
+          "start": 291,
+          "duration": 54
+        },
+        {
+          "start": 7696,
+          "duration": 119
+        }
+      ],
+      "marks": [
+        {
+          "name": "long-road-build-open",
+          "at": 728
+        },
+        {
+          "name": "long-road-roads-category",
+          "at": 1008
+        },
+        {
+          "name": "route-mode",
+          "at": 1406
+        },
+        {
+          "name": "route-start-clicked",
+          "at": 1988
+        },
+        {
+          "name": "route-destination-clicked",
+          "at": 8695
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

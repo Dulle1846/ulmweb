@@ -370,7 +370,9 @@ async function exitBuildMode(label = "exit build mode") {
     if (await cancel.isVisible().catch(() => false)) await click(cancel, label);
 }
 async function closePanel() {
+    await dismissModals(2);
     if (!(await page.locator("#command-modal").evaluate(element => element.classList.contains("hidden")).catch(() => true))) {
+        await dismissModals(1);
         await click(page.locator("#command-close"), "close panel");
     }
 }

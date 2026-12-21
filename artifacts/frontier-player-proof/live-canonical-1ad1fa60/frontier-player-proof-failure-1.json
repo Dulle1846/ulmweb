@@ -1,0 +1,118 @@
+{
+  "host": "https://kings-and-cards.pages.dev",
+  "commit": "1ad1fa60984a33febeede896a2b0768c26b5c1c6",
+  "error": "AssertionError [ERR_ASSERTION]: build-house window p95 66.5ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-player-proof.mjs:218:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-player-proof.mjs:570:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 39496.80000001192,
+      "durationMs": 6799,
+      "frames": 248,
+      "p50Ms": 33.299999999995634,
+      "p95Ms": 50,
+      "maxMs": 216.6999999999971,
+      "longTasks": 2,
+      "longTaskMaxMs": 172,
+      "longTaskEntries": [
+        {
+          "start": 324,
+          "duration": 172
+        },
+        {
+          "start": 2501,
+          "duration": 61
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:24",
+          "at": 2251
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 46629,
+      "durationMs": 9449,
+      "frames": 404,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50,
+      "maxMs": 150,
+      "longTasks": 6,
+      "longTaskMaxMs": 110,
+      "longTaskEntries": [
+        {
+          "start": 427,
+          "duration": 63
+        },
+        {
+          "start": 2803,
+          "duration": 58
+        },
+        {
+          "start": 2887,
+          "duration": 62
+        },
+        {
+          "start": 2949,
+          "duration": 110
+        },
+        {
+          "start": 6285,
+          "duration": 56
+        },
+        {
+          "start": 8299,
+          "duration": 50
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2680
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3347
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 57292.30000001192,
+      "durationMs": 3468,
+      "frames": 91,
+      "p50Ms": 33.299999999995634,
+      "p95Ms": 66.5,
+      "maxMs": 766.6999999999971,
+      "longTasks": 4,
+      "longTaskMaxMs": 757,
+      "longTaskEntries": [
+        {
+          "start": 350,
+          "duration": 89
+        },
+        {
+          "start": 1547,
+          "duration": 52
+        },
+        {
+          "start": 2036,
+          "duration": 757
+        },
+        {
+          "start": 2815,
+          "duration": 54
+        }
+      ],
+      "marks": [
+        {
+          "name": "house-clicked",
+          "at": 2814
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

@@ -1,0 +1,616 @@
+[16:47:08] START stream-mirror
+[37.7s] realm started {"center":{"x":88,"y":88.00778155706729},"zoom":0.17639999999999997,"renderScale":0.9799999999999999,"keep":{"x":88.5,"y":88.5},"settled":true}
+[41.0s] zoom focus {"driftIn":0.02,"driftOut":0,"zoomIn":0.20605158528185152}
+[59.9s] leg east {"center":{"x":382.7845804988663,"y":88.00778155706729},"moved":295,"settled":true,"settleMs":10225,"durable":12,"blank":{"cells":256,"transparent":32,"opaque":224,"black":0,"white":0,"meanLuma":36.6}}
+[70.3s] leg north {"center":{"x":382.7845804988663,"y":-138.74958805744524},"moved":227,"settled":true,"settleMs":2411,"durable":32,"blank":{"cells":256,"transparent":61,"opaque":195,"black":0,"white":0,"meanLuma":39}}
+[78.4s] leg west {"center":{"x":-138.75736961451247,"y":-138.74958805744524},"moved":522,"settled":true,"settleMs":1190,"durable":32,"blank":{"cells":256,"transparent":151,"opaque":105,"black":0,"white":0,"meanLuma":64.2}}
+[87.3s] leg south {"center":{"x":-138.75736961451247,"y":314.76515117157976},"moved":454,"settled":true,"settleMs":1668,"durable":32,"blank":{"cells":256,"transparent":134,"opaque":122,"black":0,"white":0,"meanLuma":40.4}}
+RESULT {
+  "ok": true,
+  "failures": [],
+  "frames": 4293,
+  "frameP95": 33.40000000000873,
+  "frameMax": 733.3000000000029,
+  "drawP95": 9.899999976158142,
+  "longTasks": 14,
+  "legs": [
+    {
+      "name": "east",
+      "movedTiles": 295,
+      "center": {
+        "x": 382.7845804988663,
+        "y": 88.00778155706729
+      }
+    },
+    {
+      "name": "north",
+      "movedTiles": 227,
+      "center": {
+        "x": 382.7845804988663,
+        "y": -138.74958805744524
+      }
+    },
+    {
+      "name": "west",
+      "movedTiles": 522,
+      "center": {
+        "x": -138.75736961451247,
+        "y": -138.74958805744524
+      }
+    },
+    {
+      "name": "south",
+      "movedTiles": 454,
+      "center": {
+        "x": -138.75736961451247,
+        "y": 314.76515117157976
+      }
+    }
+  ],
+  "statesSeen": [
+    "active-simulated",
+    "durable",
+    "generated",
+    "generating",
+    "loaded",
+    "loading",
+    "not-generated",
+    "partial-simulated",
+    "queued",
+    "saved",
+    "unloading"
+  ],
+  "workerJobs": 233,
+  "generated": 256,
+  "unloaded": 245,
+  "durableWrites": 245,
+  "durableHits": 25,
+  "minimap": {
+    "region": "region",
+    "places": 2,
+    "pixels": {
+      "pixels": 19600,
+      "darkUnknown": 16081,
+      "terrain": 1619,
+      "warmMarkers": 100
+    }
+  }
+}
+[16:49:18] DONE stream-mirror
+[16:49:18] START play-mirror-desktop
+[desktop 22.9s] realm started {"center":{"x":87.99999999999999,"y":87.99999999999999},"zoom":0.18,"renderScale":1,"device":"low","settled":true}
+[desktop 24.4s] zoom focus {"driftIn":0.01,"driftOut":0,"zoomIn":0.24699455249481775}
+[desktop 27.9s] zoom lod {"start":0.18184473218947464,"peak":0.2911285560684557,"blankIn":{"cells":256,"transparent":234,"opaque":22,"black":0,"white":0,"meanLuma":84.6},"blankOut":{"cells":256,"transparent":252,"opaque":4,"black":0,"white":0,"meanLuma":73.8}}
+[desktop 37.7s] leg east {"center":{"x":376.88888888888886,"y":88.00000000000001},"moved":289,"settled":true,"settleMs":1050,"durable":28,"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":42.5},"midBlank":[{"press":7,"cells":256,"transparent":5,"opaque":251,"black":0,"white":0,"meanLuma":81.2},{"press":14,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":30.5},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":30.7},{"press":26,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":30.4}]}
+[desktop 46.3s] leg north {"center":{"x":376.88888888888886,"y":-134.2222222222222},"moved":222,"settled":true,"settleMs":1043,"durable":32,"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":41.6},"midBlank":[{"press":6,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":18.8},{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.8},{"press":17,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.9},{"press":20,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.1}]}
+[desktop 58.4s] leg west {"center":{"x":-134.22222222222226,"y":-134.2222222222222},"moved":511,"settled":true,"settleMs":1508,"durable":32,"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":40.2},"midBlank":[{"press":12,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.4},{"press":24,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.2},{"press":37,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.9},{"press":46,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.8}]}
+[desktop 67.1s] leg south {"center":{"x":-134.22222222222226,"y":310.22222222222223},"moved":444,"settled":true,"settleMs":762,"durable":32,"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":36.3},"midBlank":[{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.1},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.9},{"press":33,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.2},{"press":40,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.7}]}
+[desktop 69.9s] retrace {"before":{"x":-134.22222222222226,"y":310.22222222222223},"after":{"x":-134.22222222222226,"y":199.11111111111111},"movedTiles":111.11111111111111,"durableHitsBefore":0,"durableHitsAfter":15,"settled":true,"midBlank":[{"press":5,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":25},{"press":10,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.9}],"blank":{"cells":256,"transparent":110,"opaque":146,"black":0,"white":0,"meanLuma":29}}
+RESULT {
+  "ok": true,
+  "scenario": "desktop",
+  "failures": [],
+  "frames": 3884,
+  "frameP95": 50,
+  "frameMax": 183.39999999999418,
+  "longTasks": 9,
+  "zoomIn": 0.013,
+  "zoomOut": 0,
+  "zoomLodFrames": 76,
+  "legs": [
+    {
+      "name": "east",
+      "movedTiles": 289,
+      "center": {
+        "x": 376.88888888888886,
+        "y": 88.00000000000001
+      }
+    },
+    {
+      "name": "north",
+      "movedTiles": 222,
+      "center": {
+        "x": 376.88888888888886,
+        "y": -134.2222222222222
+      }
+    },
+    {
+      "name": "west",
+      "movedTiles": 511,
+      "center": {
+        "x": -134.22222222222226,
+        "y": -134.2222222222222
+      }
+    },
+    {
+      "name": "south",
+      "movedTiles": 444,
+      "center": {
+        "x": -134.22222222222226,
+        "y": 310.22222222222223
+      }
+    }
+  ],
+  "flicker": {
+    "samples": 32,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 4
+  },
+  "failure": null,
+  "metrics": {
+    "generated": 328,
+    "unloaded": 320,
+    "durableWrites": 320,
+    "durableHits": 28
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+[16:51:14] DONE play-mirror-desktop
+[16:51:14] START play-mirror-mobile-low
+[mobile-low 39.9s] realm started {"center":{"x":88,"y":88.00778155706729},"zoom":0.17639999999999997,"renderScale":0.9799999999999999,"device":"low","settled":true}
+[mobile-low 43.1s] zoom focus {"driftIn":0.02,"driftOut":0,"zoomIn":0.20605158528185152}
+[mobile-low 49.0s] zoom lod {"start":0.17790775847482979,"peak":0.22357721030104807,"blankIn":{"cells":256,"transparent":247,"opaque":9,"black":0,"white":0,"meanLuma":119.6},"blankOut":{"cells":256,"transparent":123,"opaque":133,"black":0,"white":0,"meanLuma":85.6}}
+[mobile-low 68.9s] leg east {"center":{"x":379.76338294867634,"y":88.0342574790885},"moved":295,"settled":true,"settleMs":7851,"durable":11,"blank":{"cells":256,"transparent":32,"opaque":224,"black":0,"white":0,"meanLuma":36.8},"midBlank":[{"press":7,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":89.4},{"press":14,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":25.8},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":25.8},{"press":26,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":25.7}]}
+[mobile-low 75.3s] leg north {"center":{"x":379.76338294867634,"y":-138.72311213542403},"moved":227,"settled":true,"settleMs":1969,"durable":32,"blank":{"cells":256,"transparent":74,"opaque":182,"black":0,"white":0,"meanLuma":41},"midBlank":[{"press":6,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.9},{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8},{"press":17,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":20,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7}]}
+[mobile-low 82.5s] leg west {"center":{"x":-141.77856716470248,"y":-138.72311213542403},"moved":522,"settled":true,"settleMs":914,"durable":32,"blank":{"cells":256,"transparent":159,"opaque":97,"black":0,"white":0,"meanLuma":67.5},"midBlank":[{"press":12,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":24,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":37,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":46,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7}]}
+[mobile-low 89.2s] leg south {"center":{"x":-141.77856716470248,"y":314.791627093601},"moved":454,"settled":true,"settleMs":962,"durable":32,"blank":{"cells":256,"transparent":144,"opaque":112,"black":0,"white":0,"meanLuma":45.3},"midBlank":[{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":33,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":40,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13.3}]}
+[mobile-low 92.5s] retrace {"before":{"x":-141.77856716470248,"y":314.791627093601},"after":{"x":-141.77856716470248,"y":201.41294228634473},"movedTiles":113.37868480725626,"durableHitsBefore":0,"durableHitsAfter":2,"settled":true,"midBlank":[{"press":5,"cells":256,"transparent":16,"opaque":240,"black":0,"white":0,"meanLuma":33.4},{"press":10,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":15}],"blank":{"cells":256,"transparent":144,"opaque":112,"black":0,"white":0,"meanLuma":49.7}}
+[mobile-low 105.7s] settle wait after-local-jump 8128ms localGenerating=true, generating=1 {"counts":{"not-generated":0,"queued":0,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":2,"partial-simulated":34,"unloading":0,"saved":0,"durable":123,"failed-recoverable":0},"metrics":{"generated":211,"updates":776,"requests":214,"durableHits":2},"bakes":{"visible":2,"total":2,"pending":0,"fogPending":0},"workersDisabled":false}
+RESULT {
+  "ok": true,
+  "scenario": "mobile-low",
+  "failures": [],
+  "frames": 4217,
+  "frameP95": 33.400000000001455,
+  "frameMax": 733.3000000000029,
+  "longTasks": 7,
+  "zoomIn": 0.016,
+  "zoomOut": 0.001,
+  "zoomLodFrames": 71,
+  "legs": [
+    {
+      "name": "east",
+      "movedTiles": 295,
+      "center": {
+        "x": 379.76338294867634,
+        "y": 88.0342574790885
+      }
+    },
+    {
+      "name": "north",
+      "movedTiles": 227,
+      "center": {
+        "x": 379.76338294867634,
+        "y": -138.72311213542403
+      }
+    },
+    {
+      "name": "west",
+      "movedTiles": 522,
+      "center": {
+        "x": -141.77856716470248,
+        "y": -138.72311213542403
+      }
+    },
+    {
+      "name": "south",
+      "movedTiles": 454,
+      "center": {
+        "x": -141.77856716470248,
+        "y": 314.791627093601
+      }
+    }
+  ],
+  "flicker": {
+    "samples": 32,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 5
+  },
+  "failure": null,
+  "metrics": {
+    "generated": 250,
+    "unloaded": 234,
+    "durableWrites": 234,
+    "durableHits": 20
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+[16:53:25] DONE play-mirror-mobile-low
+[16:53:25] START play-mirror-fail-crash
+[fail-crash 0.0s] worker route interception armed fail-crash patched 0
+[fail-crash 40.0s] realm started {"center":{"x":88,"y":88.00778155706729},"zoom":0.17639999999999997,"renderScale":0.9799999999999999,"device":"low","settled":true}
+[fail-crash 40.6s] failure start {"workers":[{"ready":true,"busy":false}],"workersDisabled":false,"tier":"low"}
+RESULT {
+  "ok": true,
+  "scenario": "fail-crash",
+  "failures": [],
+  "frames": 2634,
+  "frameP95": 33.400000000001455,
+  "frameMax": 66.69999999999709,
+  "longTasks": 2,
+  "zoomIn": null,
+  "zoomOut": null,
+  "zoomLodFrames": null,
+  "legs": [],
+  "flicker": {
+    "samples": 6,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 179
+  },
+  "failure": {
+    "mode": "crash",
+    "settled": true,
+    "workersDisabled": true,
+    "jobs": 1,
+    "failures": 1,
+    "recoveries": 1,
+    "generated": 36,
+    "moved": 45,
+    "counts": {
+      "not-generated": 10,
+      "queued": 0,
+      "generating": 0,
+      "generated": 0,
+      "loading": 0,
+      "loaded": 0,
+      "active-simulated": 16,
+      "partial-simulated": 20,
+      "unloading": 0,
+      "saved": 0,
+      "durable": 0,
+      "failed-recoverable": 0
+    }
+  },
+  "metrics": {
+    "generated": 36,
+    "unloaded": 0,
+    "durableWrites": 0,
+    "durableHits": 0
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+[16:54:57] DONE play-mirror-fail-crash
+[16:54:57] START play-mirror-fail-error
+[fail-error 0.0s] worker route interception armed fail-error patched 0
+[fail-error 39.1s] realm started {"center":{"x":88,"y":88.00778155706729},"zoom":0.17639999999999997,"renderScale":0.9799999999999999,"device":"low","settled":true}
+[fail-error 39.8s] failure start {"workers":[{"ready":true,"busy":false}],"workersDisabled":false,"tier":"low"}
+RESULT {
+  "ok": true,
+  "scenario": "fail-error",
+  "failures": [],
+  "frames": 2615,
+  "frameP95": 33.30000000000291,
+  "frameMax": 83.40000000000146,
+  "longTasks": 3,
+  "zoomIn": null,
+  "zoomOut": null,
+  "zoomLodFrames": null,
+  "legs": [],
+  "flicker": {
+    "samples": 6,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 168
+  },
+  "failure": {
+    "mode": "error",
+    "settled": true,
+    "workersDisabled": true,
+    "jobs": 1,
+    "failures": 1,
+    "recoveries": 1,
+    "generated": 34,
+    "moved": 45,
+    "counts": {
+      "not-generated": 11,
+      "queued": 0,
+      "generating": 0,
+      "generated": 0,
+      "loading": 0,
+      "loaded": 0,
+      "active-simulated": 16,
+      "partial-simulated": 18,
+      "unloading": 0,
+      "saved": 0,
+      "durable": 0,
+      "failed-recoverable": 0
+    }
+  },
+  "metrics": {
+    "generated": 34,
+    "unloaded": 0,
+    "durableWrites": 0,
+    "durableHits": 0
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+[16:56:26] DONE play-mirror-fail-error
+[16:56:26] START play-mirror-fail-block
+[fail-block 18.4s] realm started {"center":{"x":87.99999999999999,"y":87.99999999999999},"zoom":0.18,"renderScale":1,"device":"low","settled":true}
+[fail-block 21.4s] failure start {"workers":[],"workersDisabled":true,"tier":"low"}
+RESULT {
+  "ok": true,
+  "scenario": "fail-block",
+  "failures": [],
+  "frames": 1354,
+  "frameP95": 33.400000000001455,
+  "frameMax": 166.6999999999971,
+  "longTasks": 2,
+  "zoomIn": null,
+  "zoomOut": null,
+  "zoomLodFrames": null,
+  "legs": [],
+  "flicker": {
+    "samples": 6,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 180
+  },
+  "failure": {
+    "mode": "block",
+    "settled": true,
+    "workersDisabled": true,
+    "jobs": 0,
+    "failures": 0,
+    "recoveries": 0,
+    "generated": 57,
+    "moved": 44,
+    "counts": {
+      "not-generated": 6,
+      "queued": 0,
+      "generating": 0,
+      "generated": 0,
+      "loading": 0,
+      "loaded": 0,
+      "active-simulated": 25,
+      "partial-simulated": 11,
+      "unloading": 0,
+      "saved": 0,
+      "durable": 21,
+      "failed-recoverable": 0
+    }
+  },
+  "metrics": {
+    "generated": 57,
+    "unloaded": 21,
+    "durableWrites": 21,
+    "durableHits": 0
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+[16:57:16] DONE play-mirror-fail-block
+[16:57:16] START lifecycle-mirror
+[7.3s] realm founded {"worldId":"w1-204-t4-g2-176x176-4947d01a","chunks":36,"limits":{"maxChunks":12288,"maxExploredChunks":8192}}
+[119.0s] playthrough 111.7s {"treeTile":"100:52","treeFellClicks":2,"plantTarget":"100:52","geologyTile":"20:20","mineClicks":11,"waterTile":"116:24","tentId":"e5o-1l","townHallId":"e5o-1m","newSeat":"Northgate","farmId":"e5o-1n","biomeRegion":"biome-10","biomeSurvey":2,"elkPop":3,"specialBiome":"special-biome-6"}
+[125.3s] frontier discovery + road 6.3s {"frontierChunks":9,"explored":5351,"road":"426:42"}
+[130.9s] unload autosave after leaving chunk 5.5s {"landed":true,"waitedMs":3914,"outsideView":true,"indexHashMatched":true,"revision":[60,331]}
+[139.5s] flow (a) save + immediate reload 8.6s {"chunks":44,"restored":44,"digestSame":true}
+[221.5s] flow (b) chunk out of view + unload save + reload 82.0s {"landed":true,"waitedMs":5558,"outsideView":true,"indexHashMatched":true,"restored":58}
+[290.4s] flow (c) full browser context close + reopen 68.9s {"localSaveLanded":true,"pagehideLanded":true,"reconciledMs":14,"road":"87:86","restored":58}
+[367.1s] flow (d) multi-chunk edits + reload 76.7s {"chunks":["11,2","12,2","11,3","12,3"],"roads":4,"restored":58}
+[434.0s] mass leg 1 {"key":"d","count":32,"center":{"x":444,"y":88},"frontierChunks":29,"worldChunks":62,"settled":true}
+[439.5s] mass leg 2 {"key":"s","count":42,"center":{"x":444,"y":555},"frontierChunks":57,"worldChunks":90,"settled":true}
+[446.1s] mass leg 3 {"key":"a","count":68,"center":{"x":-312,"y":555},"frontierChunks":81,"worldChunks":114,"settled":true}
+[453.0s] mass leg 4 {"key":"w","count":56,"center":{"x":-312,"y":-67},"frontierChunks":121,"worldChunks":154,"settled":true}
+[464.4s] mass leg 5 {"key":"d","count":64,"center":{"x":400,"y":-67},"frontierChunks":165,"worldChunks":198,"settled":true}
+[475.8s] flow (e) many chunks + reload + resave 108.7s {"indexChunks":198,"frontierChunks":165,"restored":198,"evictions":151,"evictedRoadChunks":6,"resaveSkipped":true,"revision":1302}
+[487.3s] flow (f) corrupt/legacy/missing recovery + repair 11.5s {"corruptKey":"-1,-2","legacyKey":"-1,-3","missingKeys":["-2,-2","0,-2"],"restoredAfterFault":195,"restoredAfterRepair":198,"finalClean":true}
+[493.2s] flow (g) baseline saved {"revision":1308,"count":198,"crashRoad":{"x":90,"y":87,"key":"90:87","chunkKey":"2,2","type":"dirt"}}
+[493.4s] flow (g) staged before crash {"revision":1309,"keys":["0,1","4,1","2,2","3,2"],"journal":1,"staging":4}
+[496.7s] flow (g) reopened after crash {"journal":1,"staging":4,"metaRevision":1308,"localTick":1308}
+[499.3s] flow (g) continued CONTINUE · Chunk Lifecycle Keeper
+[499.7s] flow (g) restore {"ok":true,"worldId":"w1-204-t4-g2-176x176-4947d01a","driver":"indexeddb","chunks":198,"restored":198,"missing":0,"corrupt":0,"stale":0,"staleGenerator":0,"duplicates":0,"matchedCommit":true}
+[505.8s] flow (g) crash mid-save + restart + repair 18.5s {"baselineRevision":1308,"recoveredRevision":1308,"stagedKeys":4,"clean":true,"restored":198,"crashRoadSurvived":false,"finalClean":true}
+[541.7s] flow (h) legacy finite-world migration + new land 35.9s {"legacyWorldId":"w1-204-t4-g1-176x176-4947d01a","sourceTerrainVersion":4,"loadedChunks":198,"reloadedChunks":216,"outerChunks":93,"terrainUnchanged":true,"storeClean":true}
+[542.0s] page errors []
+[542.0s] console errors []
+[542.0s] RESULT PASS {"failures":0,"phases":11}
+Chunk persistence lifecycle proof PASSED: {"version":"3.131.0","commit":"1ad1fa60984a33febeede896a2b0768c26b5c1c6","live":true,"chunks":198,"screenshots":6,"proof":"/workspace/chats/a019768b488b9aafe97c7e18/artifacts/chunk-persistence-lifecycle/live-mirror-1ad1fa60/proof.json"}
+[17:06:19] DONE lifecycle-mirror
+[17:06:19] START frontier-mirror
+clicked start new game
+startup {"started":true,"ms":11694}
+detailSettledMs 179
+borderApproach {"rightTile":158.125,"materialised":0}
+action {"name":"border-walk-materialise","durationMs":6935,"frames":288,"p50Ms":16.700000000004366,"p95Ms":49.900000000001455,"maxMs":66.70000000000437,"longTasks":0,"longTaskMaxMs":0}
+step1-border {"camera":{"x":9690,"y":3950.5},"frontierChunks":4,"materialized":3,"matSnap":{"version":1,"materializedChunks":3,"buildings":2,"roads":3,"seats":0,"population":44,"queued":0,"lastKey":"6,3","materializedThisSession":3,"processedThisSession":5,"errors":[],"trackedChunks":3},"frontierEntities":2}
+firstMat {"key":"5,2","population":16,"forest":77.0170381,"fertility":41.48,"resources":{"timber":71.05884537676,"stone":63.019999999999996,"ore":29.97,"coal":40.85,"precious":6.19,"rare":5.09,"fish":14.571540138596,"game":52.37868,"agriculture":50.9,"water":14.0023108},"wildlife":{"red-deer":8,"wild-boar":5,"hare":7,"beaver":15},"buildings":2,"roads":3,"biome":"forest","specialty":"Hardwood"}
+clicked open management
+clicked world tab (mobile select)
+clicked travel to frontier court
+step2-travel {"camera":{"x":576.2399999999999,"y":9299.139999999998},"seat":{"buildingId":"fr-0-6-seat","x":18,"y":203,"name":"Northgate"},"courtId":"fr-0-6-seat","courtKey":"0,6","matSnap":{"version":1,"materializedChunks":4,"buildings":7,"roads":10,"seats":1,"population":69,"queued":0,"lastKey":"0,6","materializedThisSession":4,"processedThisSession":6,"errors":[],"trackedChunks":4},"roads":10}
+clicked open management
+clicked world tab (mobile select)
+clicked send frontier envoy
+step2-envoy {"province":{"id":"fr:0:0","name":"Fenwold","relation":52,"mission":{"realmId":"northmere","stage":"sent","goal":"trade","sentYear":1,"negotiatedYear":0,"score":0,"difficulty":0,"outcome":"pending"},"owner":"northmere"},"goldBefore":88.26835001263727,"goldAfter":83.9298285971559}
+clicked close panel
+action {"name":"world-panel-travel-envoy","durationMs":8906,"frames":411,"p50Ms":16.69999999999709,"p95Ms":33.5,"maxMs":200,"longTasks":3,"longTaskMaxMs":122}
+houseTile {"x":14,"y":199,"sx":105.84000000000003,"sy":448.34000000000015}
+clicked open build
+clicked housing category
+clicked housing option Tent 2 residents · comfort 35% · warmth 
+step3-house {"status":"SITE PREPARATION · SITE AT 14, 199 · CLICK ANOTHER DRY SITE","directType":60,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null},"count":64}
+action {"name":"build-house","durationMs":2863,"frames":90,"p50Ms":16.69999999999709,"p95Ms":33.400000000001455,"maxMs":800,"longTasks":2,"longTaskMaxMs":762}
+roadTile {"x":16,"y":199,"sx":199.91999999999996,"sy":448.34000000000015}
+clicked open build for road
+clicked roads category
+clicked dirt road
+step4-road {"status":"DIRT ROAD PLACED · 16, 199","newRoads":["16:199"]}
+clicked exit build mode
+action {"name":"build-road","durationMs":3036,"frames":110,"p50Ms":16.700000000004366,"p95Ms":50,"maxMs":166.59999999999854,"longTasks":2,"longTaskMaxMs":138}
+clicked settings
+clicked export save
+clicked close settings
+action {"name":"export-save","durationMs":1794,"frames":68,"p50Ms":16.69999999999709,"p95Ms":33.400000000001455,"maxMs":300.09999999999854,"longTasks":2,"longTaskMaxMs":304}
+step5-beforeReload {"year":1,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null},"courtKey":"0,6","court":{"key":"0,6","region":"fr:0:0","version":1,"appliedYear":1,"syncedYear":1,"cx":0,"cy":6,"regionId":"fr:0:0","polityId":"fr:0:0","seatId":"fr-0-6-seat","seatName":"Fenwold Court","biome":"meadow","specialty":"Hardwood","site":{"x":18,"y":203},"forest":63.324168,"forestCapacity":93.87,"soil":49.53,"fertility":49.53,"water":7.5291787999999995,"resources":{"timber":57.7198040928,"stone":49.5,"ore":10.059999999999999,"coal":47.71,"precious":2.05,"rare":2.9,"fish":9.036938647347501,"game":43.08164,"agriculture":55.97,"water":7.5291787999999995},"wildlife":{"red-deer":11,"wild-boar":17,"hare":6,"aurochs":7},"hazards":{"drought":0,"flood":0,"fire":0,"disease":0},"population":15,"prosperity":64.31146517893632,"buildings":[{"id":"fr-0-6-seat","type":0,"x":18,"y":203,"role":"seat"},{"id":"fr-0-6-house","type":1,"x":22,"y":203,"role":"house"},{"id":"fr-0-6-house-2","type":1,"x":14,"y":203,"role":"house-2"},{"id":"fr-0-6-store","type":62,"x":18,"y":207,"role":"store"},{"id":"fr-0-6-works","type":63,"x":18,"y":199,"role":"works"}],"roads":[{"x":20,"y":203,"type":"gravel"},{"x":21,"y":203,"type":"gravel"},{"x":16,"y":203,"type":"gravel"},{"x":15,"y":203,"type":"gravel"},{"x":18,"y":205,"type":"gravel"},{"x":18,"y":201,"type":"gravel"},{"x":18,"y":200,"type":"gravel"}],"liveBuildings":5,"liveRoads":7,"liveSeats":1,"livePopulation":25},"roads":11}
+reloadMs 6136
+clicked start settings
+importStatus Realm imported · 5:07:38 PM
+importLoad {"durationMs":12559,"timings":{"prepareMs":15.5,"resetMs":5.9,"worldDataMs":1342.3,"hydrologyMs":174.5,"biomeMapMs":74.5,"resourceMs":3341.8,"forestMs":0,"specialMs":8.6,"atlasMs":166.7,"exploreMs":11.2,"prerenderMs":1353.2,"restoreMs":6630.8,"warmMs":2168.1,"terrainWarmMs":132.4,"uiMs":0}}
+step5-reload {"year":1,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null},"roads":11,"seats":2,"court":{"key":"0,6","region":"fr:0:0","version":1,"appliedYear":1,"syncedYear":1,"cx":0,"cy":6,"regionId":"fr:0:0","polityId":"fr:0:0","seatId":"fr-0-6-seat","seatName":"Fenwold Court","biome":"meadow","specialty":"Hardwood","site":{"x":18,"y":203},"forest":63.32,"forestCapacity":93.87,"soil":49.53,"fertility":49.53,"water":7.53,"resources":{"timber":57.72,"stone":49.5,"ore":10.06,"coal":47.71,"precious":2.05,"rare":2.9,"fish":9.04,"game":43.08,"agriculture":55.97,"water":7.53},"wildlife":{"red-deer":11,"wild-boar":17,"hare":6,"aurochs":7},"hazards":{"drought":0,"flood":0,"fire":0,"disease":0},"population":15,"prosperity":64.3,"buildings":[{"id":"fr-0-6-seat","type":0,"x":18,"y":203,"role":"seat"},{"id":"fr-0-6-house","type":1,"x":22,"y":203,"role":"house"},{"id":"fr-0-6-house-2","type":1,"x":14,"y":203,"role":"house-2"},{"id":"fr-0-6-store","type":62,"x":18,"y":207,"role":"store"},{"id":"fr-0-6-works","type":63,"x":18,"y":199,"role":"works"}],"roads":[{"x":20,"y":203,"type":"gravel"},{"x":21,"y":203,"type":"gravel"},{"x":16,"y":203,"type":"gravel"},{"x":15,"y":203,"type":"gravel"},{"x":18,"y":205,"type":"gravel"},{"x":18,"y":201,"type":"gravel"},{"x":18,"y":200,"type":"gravel"}],"liveBuildings":5,"liveRoads":7,"liveSeats":1,"livePopulation":25},"courtCount":1}
+unload-probe 0 {"state":"partial-simulated","liveBuildings":5,"syncedYear":1,"camera":{"x":-1831.5109400186157,"y":1821.9421483905599},"zoom":0.17639999999999997,"snap":{"version":1,"materializedChunks":16,"buildings":29,"roads":43,"seats":1,"population":301,"queued":1,"lastKey":"-5,8","materializedThisSession":11,"processedThisSession":11,"errors":[],"trackedChunks":16}}
+unload-probe 1 {"state":"durable","liveBuildings":6,"syncedYear":1,"camera":{"x":-3559.5109400186157,"y":1821.9421483905599},"zoom":0.17639999999999997,"snap":{"version":1,"materializedChunks":23,"buildings":32,"roads":51,"seats":1,"population":327,"queued":4,"lastKey":"-7,8","materializedThisSession":13,"processedThisSession":20,"errors":[],"trackedChunks":23}}
+step6-unloaded {"evicted":true,"camera":{"x":-3559.5109400186157,"y":1821.9421483905599},"zoom":0.17639999999999997,"chunkState":"durable","unloaded":{"syncedYear":1,"liveBuildings":6,"liveRoads":8,"livePopulation":27},"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null}}
+action {"name":"unload-pan","durationMs":6808,"frames":270,"p50Ms":16.700000000000728,"p95Ms":50,"maxMs":150,"longTasks":8,"longTaskMaxMs":139}
+clicked 4x speed
+speedAfterClick 4
+yearPlayback-progress {"i":10,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":138}}
+yearPlayback-progress {"i":20,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":177}}
+yearPlayback-progress {"i":30,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":212}}
+yearPlayback-progress {"i":40,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":246}}
+yearPlayback-progress {"i":50,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":277}}
+yearPlayback-progress {"i":60,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":309}}
+yearPlayback-progress {"i":70,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":351}}
+yearPlayback-progress {"i":80,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":395}}
+clicked 1x speed
+yearPlayback {"before":{"year":1,"dayOfYear":99,"paused":false,"speed":1},"after":{"year":2,"paused":false,"speed":1,"dayOfYear":1},"attempts":82}
+step6-afterYear {"year":2,"playback":{"before":{"year":1,"dayOfYear":99,"paused":false,"speed":1},"after":{"year":2,"paused":false,"speed":1,"dayOfYear":1},"attempts":82},"unloaded":1,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":3,"progress":0},"polity":null}}
+clicked open management
+clicked world tab (mobile select)
+clicked travel back to court
+step7-returned {"year":2,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":3,"progress":0},"polity":null},"returned":{"appliedYear":2,"syncedYear":2,"liveBuildings":6,"buildings":5,"roads":7},"courtCount":1,"matSnap":{"version":1,"materializedChunks":27,"buildings":32,"roads":51,"seats":1,"population":331,"queued":0,"lastKey":"1,6","materializedThisSession":15,"processedThisSession":28,"errors":[],"trackedChunks":34}}
+clicked open management
+clicked world tab (mobile select)
+clicked negotiate envoy
+step7-negotiated {"province":{"id":"fr:0:0","name":"Fenwold","mission":{"realmId":"northmere","stage":"negotiated","goal":"trade","sentYear":2,"negotiatedYear":2,"score":68,"difficulty":46,"outcome":"accepted"},"treaty":"none"}}
+clicked world tab (mobile select)
+clicked ratify envoy
+step7-ratified {"province":{"id":"fr:0:0","treaty":"trade","mission":null,"tradeVolume":8,"alignedRealmId":"northmere","history":[{"year":1,"kind":"frontier-envoy","summary":"Envoy sent to the frontier court of Fenwold to negotiate a trade pact."},{"year":2,"kind":"frontier-envoy","summary":"Frontier negotiation with Fenwold scored 68/46: accepted."},{"year":2,"kind":"frontier-treaty","summary":"The crown sealed a trade pact with the frontier court of Fenwold."}]}}
+clicked world tab (mobile select)
+clicked open frontier route
+step7-route {"routes":1,"routesBefore":0,"province":{"tradeVolume":10,"history":[{"year":2,"kind":"frontier-envoy","summary":"Frontier negotiation with Fenwold scored 68/46: accepted."},{"year":2,"kind":"frontier-treaty","summary":"The crown sealed a trade pact with the frontier court of Fenwold."},{"year":2,"kind":"frontier-route","summary":"Frontier trade route opened from Northgate to Fenwold for stone."}]},"worldHistory":[{"year":2,"tick":414,"kind":"frontier-route","realmId":"northmere","summary":"Frontier trade route opened from Northgate to Fenwold for stone."},{"year":2,"tick":414,"kind":"route-opened","realmId":"northmere","summary":"Import route opened from Northgate to Northern Marches for stone"},{"year":2,"tick":411,"kind":"frontier-treaty","realmId":"northmere","summary":"The crown sealed a trade pact with the frontier court of Fenwold."},{"year":2,"tick":408,"kind":"frontier-envoy","realmId":"northmere","summary":"Frontier negotiation with Fenwold scored 68/46: accepted."}]}
+clicked close panel
+action {"name":"return-and-diplomacy","durationMs":15885,"frames":815,"p50Ms":16.699999999982538,"p95Ms":33.39999999999418,"maxMs":266.6000000000058,"longTasks":6,"longTaskMaxMs":231}
+PASS frontier-player-proof {"out":"/workspace/chats/a019768b488b9aafe97c7e18/artifacts/frontier-player-proof/live-mirror-1ad1fa60","actions":[{"name":"border-walk-materialise","p95Ms":49.900000000001455,"longTasks":0},{"name":"world-panel-travel-envoy","p95Ms":33.5,"longTasks":3},{"name":"build-house","p95Ms":33.400000000001455,"longTasks":2},{"name":"build-road","p95Ms":50,"longTasks":2},{"name":"export-save","p95Ms":33.400000000001455,"longTasks":2},{"name":"unload-pan","p95Ms":50,"longTasks":8},{"name":"return-and-diplomacy","p95Ms":33.39999999999418,"longTasks":6}],"errors":0,"consoleErrors":0}
+[17:10:22] DONE frontier-mirror
+[17:10:22] START prompt6-loop-mirror
+clicked start new game
+startup {"started":true,"ms":10661}
+detailSettledMs 187
+borderApproach {"rightTile":158.125,"materialised":0}
+action {"name":"border-walk-materialise","durationMs":6482,"frames":232,"p50Ms":33.299999999995634,"p95Ms":50,"maxMs":66.70000000000437,"longTasks":0,"longTaskMaxMs":0}
+step1-border {"camera":{"x":9306,"y":3950.5},"frontierChunks":4,"materialized":3,"matSnap":{"version":1,"materializedChunks":3,"buildings":2,"roads":3,"seats":0,"population":44,"queued":0,"lastKey":"6,3","materializedThisSession":3,"processedThisSession":4,"errors":[],"trackedChunks":3},"frontierEntities":2}
+firstMat {"key":"5,2","population":16,"forest":77.0170381,"fertility":41.48,"resources":{"timber":71.05884537676,"stone":63.019999999999996,"ore":29.97,"coal":40.85,"precious":6.19,"rare":5.09,"fish":14.571540138596,"game":52.37868,"agriculture":50.9,"water":14.0023108},"wildlife":{"red-deer":8,"wild-boar":5,"hare":7,"beaver":15},"buildings":2,"roads":3,"biome":"forest","specialty":"Hardwood"}
+clicked open management
+clicked world tab (mobile select)
+clicked travel to frontier court
+step2-travel {"camera":{"x":576.2399999999999,"y":9299.139999999998},"seat":{"buildingId":"fr-0-6-seat","x":18,"y":203,"name":"Northgate"},"courtId":"fr-0-6-seat","courtKey":"0,6","matSnap":{"version":1,"materializedChunks":4,"buildings":7,"roads":10,"seats":1,"population":69,"queued":0,"lastKey":"0,6","materializedThisSession":4,"processedThisSession":5,"errors":[],"trackedChunks":4},"roads":10}
+clicked open management
+clicked world tab (mobile select)
+clicked send frontier envoy
+step2-envoy {"province":{"id":"fr:0:0","name":"Fenwold","relation":52,"mission":{"realmId":"northmere","stage":"sent","goal":"trade","sentYear":1,"negotiatedYear":0,"score":0,"difficulty":0,"outcome":"pending"},"owner":"northmere"},"goldBefore":89.23735001263728,"goldAfter":83.23735001263728}
+clicked close panel
+action {"name":"world-panel-travel-envoy","durationMs":8950,"frames":403,"p50Ms":16.69999999999709,"p95Ms":33.400000000001455,"maxMs":150.10000000000582,"longTasks":5,"longTaskMaxMs":148}
+houseTile {"x":14,"y":199,"sx":105.84000000000003,"sy":448.34000000000015}
+clicked open build
+clicked housing category
+clicked housing option Tent 2 residents · comfort 35% · warmth 
+step3-house {"status":"SITE PREPARATION · SITE AT 14, 199 · CLICK ANOTHER DRY SITE","directType":60,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null},"count":64}
+action {"name":"build-house","durationMs":3727,"frames":99,"p50Ms":33.299999999995634,"p95Ms":50,"maxMs":983.2000000000044,"longTasks":2,"longTaskMaxMs":971}
+clicked exit build mode
+clicked open build for long road
+clicked roads category
+clicked plan long route
+roadStart {"roadStart":{"x":20,"y":203},"screen":{"sx":299,"sy":642}}
+routeStartStatus ROUTE START · 20, 203 · CLICK DESTINATION · ESC TO CANCEL
+roadDest {"roadDestination":{"x":34,"y":201,"score":4},"screen":{"sx":341,"sy":642}}
+step4-long-road {"routeStatus":"ROUTE BUILT · 20 TILES · 0 BRIDGES · 0 PASSES · 1 FOREST PATHS · CLICK NEW START · ESC TO CANCEL","newRoadTiles":["20:204","21:204","22:204","23:204","24:204","25:204","26:204","27:204","28:204","29:204","30:204","31:204","32:204","33:204","34:201","34:204","35:202","35:203","35:204","36:204"],"routePathLength":18,"routeStartC":{"x":20,"y":203},"routeDestinationC":{"x":34,"y":201,"score":4}}
+clicked exit build mode
+action {"name":"build-long-road","durationMs":8908,"frames":299,"p50Ms":33.30000000000291,"p95Ms":50,"maxMs":150,"longTasks":1,"longTaskMaxMs":118}
+clicked open build for border tent
+clicked housing category for border tent
+clicked tent option Tent 2 residents · comfort 35% · warmth 
+borderTile {"borderTile":{"x":31,"y":201,"score":-27},"screen":{"sx":299,"sy":642}}
+step5-border-tent {"status":"SITE PREPARATION · SITE AT 31, 201 · CLICK ANOTHER DRY SITE","tent":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"construction":{"stage":0,"progress":0},"polity":null},"tentFootprint":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"tilesX":[30,31,32],"tilesY":[200,201,202],"chunks":["0,6","1,6"]}}
+clicked exit build mode
+action {"name":"build-border-tent","durationMs":3926,"frames":125,"p50Ms":33.30000000000291,"p95Ms":50,"maxMs":266.59999999999127,"longTasks":1,"longTaskMaxMs":237}
+clicked survey frontier centre tile
+clicked fell frontier tree
+resource-fell {"forest":{"x":10,"y":194,"stock":36,"capacity":34,"species":5,"individuals":6,"score":12.041594578792296},"before":{"forest":63.324168,"timber":57.7198040928,"nodeStock":36,"wood":180.61024327099335,"gold":87.20223059086587,"felled":0,"fellingModel":0,"gatherHistory":0,"gatherTotal":0,"gatherStock":"{}","tileKey":null,"parcelForest":true,"individuals":6},"after":{"forest":40.22240329411765,"timber":36.00414526927059,"nodeStock":23,"wood":194.03194313535067,"gold":88.20223059086587,"felled":1,"fellingModel":1,"gatherHistory":0,"gatherTotal":0,"gatherStock":"{}","tileKey":"10:194","parcelForest":true,"individuals":5},"fellMessage":"Ash felled · +13 timber · +1 Gold timber · stump remains"}
+clicked gather frontier forest products
+resource-gather {"gatherLabel":"GATHER · 26 RIPE","after":{"forest":33.114168,"timber":29.322404092799996,"nodeStock":19,"wood":194.03194313535067,"gold":88.20223059086587,"felled":1,"fellingModel":1,"gatherHistory":1,"gatherTotal":33,"gatherStock":"{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}","tileKey":"10:194","parcelForest":true,"individuals":4},"gatherMessage":"2 Timber · 4 Linden flower · 2 Firewood · 4 Honey · 3 Resin · 3 Beeswax · 3 Berries · 2 Chanterelles · 3 Herbs · 2 Lichen · 2 Maple syrup · 3 Mulberry leaf"}
+action {"name":"frontier-resource-harvest","durationMs":5006,"frames":273,"p50Ms":16.69999999999709,"p95Ms":16.80000000000291,"maxMs":116.69999999999709,"longTasks":4,"longTaskMaxMs":98}
+clicked close panel
+clicked pause before save
+clicked settings
+clicked export save
+clicked close settings
+action {"name":"export-save","durationMs":1502,"frames":63,"p50Ms":16.69999999999709,"p95Ms":33.30000000000291,"maxMs":350,"longTasks":2,"longTaskMaxMs":363}
+step5-beforeReload {"year":1,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null},"tent":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"construction":{"stage":0,"progress":0},"polity":null},"courtKey":"0,6","court":{"key":"0,6","region":"fr:0:0","version":1,"appliedYear":1,"syncedYear":1,"cx":0,"cy":6,"regionId":"fr:0:0","polityId":"fr:0:0","seatId":"fr-0-6-seat","seatName":"Fenwold Court","biome":"meadow","specialty":"Hardwood","site":{"x":18,"y":203},"forest":63.324168,"forestCapacity":93.87,"soil":49.53,"fertility":49.53,"water":7.5291787999999995,"resources":{"timber":57.7198040928,"stone":49.5,"ore":10.059999999999999,"coal":47.71,"precious":2.05,"rare":2.9,"fish":9.036938647347501,"game":43.08164,"agriculture":55.97,"water":7.5291787999999995},"wildlife":{"red-deer":11,"wild-boar":17,"hare":6,"aurochs":7},"hazards":{"drought":0,"flood":0,"fire":0,"disease":0},"population":15,"prosperity":64.31146517893632,"buildings":[{"id":"fr-0-6-seat","type":0,"x":18,"y":203,"role":"seat"},{"id":"fr-0-6-house","type":1,"x":22,"y":203,"role":"house"},{"id":"fr-0-6-house-2","type":1,"x":14,"y":203,"role":"house-2"},{"id":"fr-0-6-store","type":62,"x":18,"y":207,"role":"store"},{"id":"fr-0-6-works","type":63,"x":18,"y":199,"role":"works"}],"roads":[{"x":20,"y":203,"type":"gravel"},{"x":21,"y":203,"type":"gravel"},{"x":16,"y":203,"type":"gravel"},{"x":15,"y":203,"type":"gravel"},{"x":18,"y":205,"type":"gravel"},{"x":18,"y":201,"type":"gravel"},{"x":18,"y":200,"type":"gravel"}],"liveBuildings":5,"liveRoads":7,"liveSeats":1,"livePopulation":25},"roads":36,"villagers":23,"treeFelled":1,"gather":{"history":1,"total":33,"stock":"{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}"}}
+reloadMs 6112
+clicked start settings
+importStatus Realm imported · 5:12:15 PM
+importLoad {"durationMs":13156,"timings":{"prepareMs":16.2,"resetMs":4.6,"worldDataMs":1339,"hydrologyMs":230.6,"biomeMapMs":106.8,"resourceMs":3514.1,"forestMs":0,"specialMs":12,"atlasMs":170.5,"exploreMs":6.7,"prerenderMs":1298.1,"restoreMs":6926.9,"warmMs":2755.7,"terrainWarmMs":150.1,"uiMs":0}}
+step5-reload {"year":1,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null},"tent":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"construction":{"stage":0,"progress":0},"polity":null},"roads":36,"seats":2,"court":{"appliedYear":1,"forest":63.32,"timber":57.72,"liveBuildings":5,"liveRoads":7},"courtCount":1,"villagers":23,"treeFelled":1,"gather":{"history":1,"total":33,"stock":"{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}"},"roadCountBefore":36,"roadCountAfter":36,"resource":{"forest":33.114168,"timber":29.322404092799996,"nodeStock":19,"wood":194.45361175013903,"gold":89.8890300482951,"felled":1,"fellingModel":1,"gatherHistory":1,"gatherTotal":33,"gatherStock":"{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}","tileKey":"10:194","parcelForest":true,"individuals":4}}
+unload-probe 0 {"state":"partial-simulated","liveBuildings":5,"syncedYear":1,"camera":{"x":-1912.676856592946,"y":1773.216141038853},"zoom":0.17639999999999997,"snap":{"version":1,"materializedChunks":16,"buildings":27,"roads":48,"seats":1,"population":289,"queued":0,"lastKey":"-7,7","materializedThisSession":9,"processedThisSession":10,"errors":[],"trackedChunks":16}}
+unload-probe 1 {"state":"durable","liveBuildings":7,"syncedYear":1,"camera":{"x":-3640.676856592946,"y":1773.216141038853},"zoom":0.17639999999999997,"snap":{"version":1,"materializedChunks":22,"buildings":29,"roads":60,"seats":1,"population":293,"queued":0,"lastKey":"-7,7","materializedThisSession":9,"processedThisSession":16,"errors":[],"trackedChunks":22}}
+step6-unloaded {"evicted":true,"camera":{"x":-3640.676856592946,"y":1773.216141038853},"zoom":0.17639999999999997,"chunkState":"durable","unloaded":{"syncedYear":1,"liveBuildings":7,"liveRoads":19,"livePopulation":29},"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null},"tent":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"construction":{"stage":0,"progress":0},"polity":null}}
+action {"name":"unload-pan","durationMs":15881,"frames":687,"p50Ms":16.700000000000728,"p95Ms":33.400000000001455,"maxMs":83.40000000000146,"longTasks":2,"longTaskMaxMs":70}
+clicked 4x speed
+speedAfterClick 4
+yearPlayback-progress {"i":10,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":165}}
+yearPlayback-progress {"i":20,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":202}}
+yearPlayback-progress {"i":30,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":232}}
+yearPlayback-progress {"i":40,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":260}}
+yearPlayback-progress {"i":50,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":284}}
+yearPlayback-progress {"i":60,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":310}}
+yearPlayback-progress {"i":70,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":352}}
+yearPlayback-progress {"i":80,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":393}}
+clicked 1x speed
+yearPlayback {"before":{"year":1,"dayOfYear":126,"paused":false,"speed":1},"after":{"year":2,"paused":false,"speed":1,"dayOfYear":1},"attempts":82}
+step6-afterYear-initial {"year":2,"dayOfYear":1,"playback":{"before":{"year":1,"dayOfYear":126,"paused":false,"speed":1},"after":{"year":2,"paused":false,"speed":1,"dayOfYear":1},"attempts":82},"staged":[{"id":"ec29ky-1s","stage":3,"completedTick":229,"reason":"COMPLETED","delivered":{}},{"id":"ec29ky-1t","stage":3,"completedTick":241,"reason":"COMPLETED","delivered":{}}]}
+step6-afterYear {"year":2,"dayOfYear":1,"playback":{"before":{"year":1,"dayOfYear":126,"paused":false,"speed":1},"after":{"year":2,"paused":false,"speed":1,"dayOfYear":1},"attempts":82},"stages":[{"id":"ec29ky-1s","stage":3,"completedTick":229,"reason":"COMPLETED","delivered":{}},{"id":"ec29ky-1t","stage":3,"completedTick":241,"reason":"COMPLETED","delivered":{}}],"unloaded":{"appliedYear":1,"syncedYear":1,"liveBuildings":7,"liveRoads":19},"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":3,"progress":0},"polity":null},"tent":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"construction":{"stage":3,"progress":0},"polity":null},"villagers":25,"court":{"forest":33.114168,"timber":29.322404092799996,"stone":49.5,"wildlife":{"red-deer":11,"wild-boar":17,"hare":6,"aurochs":7},"population":15,"prosperity":64.31146517893632,"appliedYear":1,"syncedYear":1,"materializedBuildings":5,"materializedRoads":7}}
+clicked open management
+clicked world tab (mobile select)
+clicked travel back to court
+step7-returned {"year":2,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":3,"progress":0},"polity":null},"tent":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"construction":{"stage":3,"progress":0},"polity":null},"returned":{"appliedYear":2,"syncedYear":2,"liveBuildings":7,"buildings":5,"roads":7},"courtCount":1,"borderChunk":{"appliedYear":1,"syncedYear":1,"liveBuildings":0,"liveRoads":8},"returnedRouteLength":18,"frontierResidents":[{"id":"ec29ky-2e","x":20.957885527658494,"y":202.9842038825476,"job":"sawyer","workplace":"fr-0-6-works"},{"id":"ec29ky-2f","x":24.74657766119367,"y":212.99362983494194,"job":"hauler","workplace":"fr-0-6-store"}],"resource":{"forest":38.594107813680004,"timber":31.687463558500127,"nodeStock":22,"wood":221.50440509630087,"gold":138.56366396934175,"felled":1,"fellingModel":1,"gatherHistory":1,"gatherTotal":33,"gatherStock":"{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}","tileKey":"10:194","parcelForest":true,"individuals":5},"court":{"forest":38.594107813680004,"timber":31.687463558500127,"stone":49.54,"wildlife":{"red-deer":11,"wild-boar":17,"hare":6,"aurochs":7},"population":17,"prosperity":65.24844865417872,"appliedYear":2,"syncedYear":2,"materializedBuildings":5,"materializedRoads":7},"matSnap":{"version":1,"materializedChunks":22,"buildings":29,"roads":60,"seats":1,"population":295,"queued":0,"lastKey":"0,6","materializedThisSession":10,"processedThisSession":19,"errors":[],"trackedChunks":26}}
+clicked open management
+clicked world tab (mobile select)
+clicked negotiate envoy
+step7-negotiated {"province":{"id":"fr:0:0","name":"Fenwold","mission":{"realmId":"northmere","stage":"negotiated","goal":"trade","sentYear":2,"negotiatedYear":2,"score":68,"difficulty":46,"outcome":"accepted"},"treaty":"none"}}
+clicked world tab (mobile select)
+clicked ratify envoy
+step7-ratified {"province":{"id":"fr:0:0","treaty":"trade","mission":null,"tradeVolume":8,"alignedRealmId":"northmere","history":[{"year":1,"kind":"frontier-envoy","summary":"Envoy sent to the frontier court of Fenwold to negotiate a trade pact."},{"year":2,"kind":"frontier-envoy","summary":"Frontier negotiation with Fenwold scored 68/46: accepted."},{"year":2,"kind":"frontier-treaty","summary":"The crown sealed a trade pact with the frontier court of Fenwold."}]}}
+clicked world tab (mobile select)
+clicked open frontier route
+step7-route {"routes":1,"routesBefore":0,"province":{"tradeVolume":10,"history":[{"year":2,"kind":"frontier-envoy","summary":"Frontier negotiation with Fenwold scored 68/46: accepted."},{"year":2,"kind":"frontier-treaty","summary":"The crown sealed a trade pact with the frontier court of Fenwold."},{"year":2,"kind":"frontier-route","summary":"Frontier trade route opened from Northgate to Fenwold for stone."}]},"worldHistory":[{"year":2,"tick":415,"kind":"frontier-route","realmId":"northmere","summary":"Frontier trade route opened from Northgate to Fenwold for stone."},{"year":2,"tick":415,"kind":"route-opened","realmId":"northmere","summary":"Import route opened from Northgate to Northern Marches for stone"},{"year":2,"tick":412,"kind":"frontier-treaty","realmId":"northmere","summary":"The crown sealed a trade pact with the frontier court of Fenwold."},{"year":2,"tick":410,"kind":"frontier-envoy","realmId":"northmere","summary":"Frontier negotiation with Fenwold scored 68/46: accepted."}]}
+FAIL locator.click: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator('#command-close')
+    - locator resolved to <button autofocus="" type="button" id="command-close" aria-label="Close management" class="ui-button ui-button--icon modal-close">×</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div role="dialog" tabindex="-1" aria-modal="true" id="realm-event-modal" data-event-kind="chronicle" aria-labelledby="realm-event-title" class="screen-overlay event-overlay" aria-describedby="realm-event-description">…</div> intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <div role="dialog" tabindex="-1" aria-modal="true" id="realm-event-modal" data-event-kind="chronicle" aria-labelledby="realm-event-title" class="screen-overlay event-overlay" aria-describedby="realm-event-description">…</div> intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    35 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <div role="dialog" tabindex="-1" aria-modal="true" id="realm-event-modal" data-event-kind="chronicle" aria-labelledby="realm-event-title" class="screen-overlay event-overlay" aria-describedby="realm-event-description">…</div> intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+
+    at click (/workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:150:19)
+    at async closePanel (/workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:374:9)
+    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:1228:5 errors {"errors":[],"consoleErrors":[]}
+[17:15:31] FAIL prompt6-loop-mirror exit=1
+[17:15:31] STATUS FAIL prompt6-loop-mirror exit=1

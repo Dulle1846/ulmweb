@@ -1,0 +1,232 @@
+{
+  "host": "https://dulle1846.github.io",
+  "commit": "1ad1fa60984a33febeede896a2b0768c26b5c1c6",
+  "error": "AssertionError [ERR_ASSERTION]: build-border-tent window p95 66.69999999999709ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:222:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:793:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 41958.39999997616,
+      "durationMs": 6753,
+      "frames": 218,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 50.099999999998545,
+      "maxMs": 100,
+      "longTasks": 2,
+      "longTaskMaxMs": 81,
+      "longTaskEntries": [
+        {
+          "start": 2444,
+          "duration": 81
+        },
+        {
+          "start": 2723,
+          "duration": 52
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:24",
+          "at": 2233
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 48958.59999996424,
+      "durationMs": 10151,
+      "frames": 408,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50.099999999998545,
+      "maxMs": 133.39999999999418,
+      "longTasks": 13,
+      "longTaskMaxMs": 135,
+      "longTaskEntries": [
+        {
+          "start": 616,
+          "duration": 85
+        },
+        {
+          "start": 788,
+          "duration": 71
+        },
+        {
+          "start": 3009,
+          "duration": 51
+        },
+        {
+          "start": 3120,
+          "duration": 61
+        },
+        {
+          "start": 3182,
+          "duration": 85
+        },
+        {
+          "start": 3466,
+          "duration": 59
+        },
+        {
+          "start": 5114,
+          "duration": 83
+        },
+        {
+          "start": 6098,
+          "duration": 55
+        },
+        {
+          "start": 6201,
+          "duration": 69
+        },
+        {
+          "start": 7403,
+          "duration": 50
+        },
+        {
+          "start": 8697,
+          "duration": 135
+        },
+        {
+          "start": 9735,
+          "duration": 63
+        },
+        {
+          "start": 9799,
+          "duration": 81
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2883
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3548
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 60351.69999998808,
+      "durationMs": 3037,
+      "frames": 102,
+      "p50Ms": 33.299999999995634,
+      "p95Ms": 50,
+      "maxMs": 116.69999999999709,
+      "longTasks": 2,
+      "longTaskMaxMs": 95,
+      "longTaskEntries": [
+        {
+          "start": 369,
+          "duration": 95
+        },
+        {
+          "start": 1737,
+          "duration": 59
+        }
+      ],
+      "marks": [
+        {
+          "name": "open-build-clicked",
+          "at": 650
+        },
+        {
+          "name": "housing-category-clicked",
+          "at": 920
+        },
+        {
+          "name": "tent-option-clicked",
+          "at": 1379
+        },
+        {
+          "name": "house-clicked",
+          "at": 2553
+        }
+      ]
+    },
+    {
+      "name": "build-long-road",
+      "startedAt": 67680.59999996424,
+      "durationMs": 9142,
+      "frames": 299,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 50,
+      "maxMs": 166.59999999999127,
+      "longTasks": 2,
+      "longTaskMaxMs": 136,
+      "longTaskEntries": [
+        {
+          "start": 1,
+          "duration": 136
+        },
+        {
+          "start": 7026,
+          "duration": 126
+        }
+      ],
+      "marks": [
+        {
+          "name": "long-road-build-open",
+          "at": 755
+        },
+        {
+          "name": "long-road-roads-category",
+          "at": 1003
+        },
+        {
+          "name": "route-mode",
+          "at": 1424
+        },
+        {
+          "name": "route-start-clicked",
+          "at": 1986
+        },
+        {
+          "name": "route-destination-clicked",
+          "at": 7972
+        }
+      ]
+    },
+    {
+      "name": "build-border-tent",
+      "startedAt": 79602,
+      "durationMs": 4236,
+      "frames": 114,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 66.69999999999709,
+      "maxMs": 316.6999999999971,
+      "longTasks": 5,
+      "longTaskMaxMs": 294,
+      "longTaskEntries": [
+        {
+          "start": 674,
+          "duration": 50
+        },
+        {
+          "start": 1033,
+          "duration": 54
+        },
+        {
+          "start": 1788,
+          "duration": 93
+        },
+        {
+          "start": 2216,
+          "duration": 294
+        },
+        {
+          "start": 2708,
+          "duration": 157
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-tent-clicked",
+          "at": 2890
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}
