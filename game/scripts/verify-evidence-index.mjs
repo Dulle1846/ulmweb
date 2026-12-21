@@ -93,6 +93,55 @@ function parseGeneratedSpecModule() {
     }
 }
 
+function closingAllowedPath(file) {
+    return /^game\/.+\.md$/.test(file)
+        || /^artifacts\/player-session-final\/runtime-equivalence-[0-9a-f]{7,}\.json$/.test(file)
+        || file === "artifacts/player-session-final/summary.json"
+        || file.startsWith("artifacts/chunk-persistence-lifecycle/")
+        || file === "game/scripts/verify-evidence-index.mjs"
+        || file === "game/docs/spec-coverage.json"
+        || file === "game/js/generated/spec-coverage.js"
+        || file.startsWith("tools/release/")
+        || file === ".github/workflows/deploy-kings-cards-after-tests.yml"
+        || file.startsWith("game/tests/");
+}
+
+// Closing proof-register commits may refresh documentation, the proof artifact,
+// tests, gate logic, workflow history depth and the generated spec audit
+// metadata. Walk past them (and past evidence-only commits) to the last commit
+// that changed gameplay runtime files.
+function lastRuntimeCommit(manifestRead, closingProof) {
+    const shippedPaths = [
+        "game/index.html", "game/css", "game/js", "game/assets", "game/release-manifest.json",
+        ...shippedProofPaths(manifestRead),
+    ];
+    if (!closingProof) {
+        const result = git(["log", "-1", "--format=%H", "HEAD", "--", ...shippedPaths]);
+        return result.ok ? result.out : "";
+    }
+    const proofPaths = shippedProofPaths(manifestRead);
+    let cursor = "HEAD";
+    for (let depth = 0; depth < 50; depth += 1) {
+        const resolved = git(["rev-parse", cursor]);
+        if (!resolved.ok) return "";
+        const changes = changedPaths(resolved.out);
+        if (!changes || !changes.length) return "";
+        const shipped = changes.filter(file => isShippedRuntimePath(file) || proofPaths.includes(file));
+        if (!shipped.length) {
+            cursor = `${resolved.out}^`;
+            continue;
+        }
+        const closingLike = changes.some(file => /^artifacts\/player-session-final\/runtime-equivalence-[0-9a-f]{7,}\.json$/.test(file))
+            && changes.every(closingAllowedPath);
+        if (closingLike) {
+            cursor = `${resolved.out}^`;
+            continue;
+        }
+        return resolved.out;
+    }
+    return "";
+}
+
 function auditedSpecSourcePaths(spec) {
     const paths = new Set();
     const add = value => {
@@ -2749,15 +2798,14 @@ function validateDocumentationClaims(summary) {
         ...shippedProofPaths(manifestRead),
     ];
     if (roleShas.runtimeCommit) {
-        // The closing proof register may refresh the generated spec audit
-        // metadata; the runtime commit stays the last ancestor that changed a
-        // shipped runtime file.
-        const runtimeSearch = block.closingProofRegisterHead === true ? "HEAD^" : "HEAD";
-        const actualRuntime = git(["log", "-1", "--format=%H", runtimeSearch, "--", ...shippedPaths]);
-        if (!actualRuntime.ok || !actualRuntime.out) {
+        // The closing proof register and any chained proof-register refreshes
+        // may update the generated spec audit metadata; the runtime commit
+        // stays the last ancestor that changed a shipped runtime file.
+        const actualRuntime = lastRuntimeCommit(manifestRead, block.closingProofRegisterHead === true);
+        if (!actualRuntime) {
             fail(`${label} cannot compute the last commit that changed a shipped runtime file`);
-        } else if (actualRuntime.out !== roleShas.runtimeCommit) {
-            fail(`${label} runtimeCommit ${roleShas.runtimeCommit} is not the last commit that changed a shipped runtime file (${actualRuntime.out})`);
+        } else if (actualRuntime !== roleShas.runtimeCommit) {
+            fail(`${label} runtimeCommit ${roleShas.runtimeCommit} is not the last commit that changed a shipped runtime file (${actualRuntime})`);
         }
     }
     if (roleShas.sourceFixCommit) {
@@ -2854,18 +2902,8 @@ function validateDocumentationClaims(summary) {
         const changes = changedPaths("HEAD") || [];
         if (!changes.length) fail(`${label} closing proof-register HEAD must change documentation and the runtime-equivalence artifact`);
         for (const file of changes) {
-            const allowed = /^game\/.+\.md$/.test(file)
-                || /^artifacts\/player-session-final\/runtime-equivalence-[0-9a-f]{7,}\.json$/.test(file)
-                || file === "artifacts/player-session-final/summary.json"
-                || file.startsWith("artifacts/chunk-persistence-lifecycle/")
-                || file === "game/scripts/verify-evidence-index.mjs"
-                || file === "game/docs/spec-coverage.json"
-                || file === "game/js/generated/spec-coverage.js"
-                || file.startsWith("tools/release/")
-                || file === ".github/workflows/deploy-kings-cards-after-tests.yml"
-                || file.startsWith("game/tests/");
             const specAuditMetadata = file === "game/js/generated/spec-coverage.js";
-            if (!allowed || (isShippedRuntimePath(file) && !specAuditMetadata) || shippedProofPaths(manifestRead).includes(file)) {
+            if (!closingAllowedPath(file) || (isShippedRuntimePath(file) && !specAuditMetadata) || shippedProofPaths(manifestRead).includes(file)) {
                 fail(`${label} closing proof-register HEAD changed a non-evidence path: ${file}`);
             }
         }
