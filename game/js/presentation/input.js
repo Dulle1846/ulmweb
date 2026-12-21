@@ -162,7 +162,7 @@ export function setupInput(){
         if(event.touches.length===1){
             const touch=event.touches[0];isPanning=true;state.mapPanning=true;pointerMoved=false;lastRoadTileKey=null;
             lastX=startX=touch.clientX;lastY=startY=touch.clientY;lastPinchDistance=0;
-            if(getRoadBuildMode())paintRoadAtScreen(touch);
+            if(roadModePaintsOnDrag(getRoadBuildMode()))paintRoadAtScreen(touch);
         }else if(event.touches.length===2){
             const [a,b]=event.touches;
             lastPinchDistance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);isPanning=false;state.mapPanning=false;
@@ -176,7 +176,7 @@ export function setupInput(){
         if(event.touches.length===1&&isPanning){
             const touch=event.touches[0],dx=touch.clientX-lastX,dy=touch.clientY-lastY;
             if(Math.hypot(touch.clientX-startX,touch.clientY-startY)>5)pointerMoved=true;
-            if(getRoadBuildMode()){
+            if(roadModePaintsOnDrag(getRoadBuildMode())){
                 if(pointerMoved)paintRoadAtScreen(touch);
                 lastX=touch.clientX;lastY=touch.clientY;
                 return;

@@ -2989,9 +2989,12 @@ try{
         const realmLabel=document.querySelector(".minimap-heading span:last-child");
         const originalRealm=realmLabel.textContent;
         realmLabel.textContent="The Extremely Long Realm";
-        const minimapFrameWidth=document.querySelector(".minimap-frame").getBoundingClientRect().width;
+        const minimapFrameRect=document.querySelector(".minimap-frame").getBoundingClientRect();
+        const minimapToolsRect=document.querySelector(".minimap-tools").getBoundingClientRect();
+        const minimapFrameWidth=minimapFrameRect.width;
         realmLabel.textContent=originalRealm;
-        return {topbarWidth:topbar.width,actionsWidth:actions.width,actionsLeft:actions.left,actionsRight:actions.right,rows:rows.length,minimapTextGap,minimapFrameWidth,documentWidth:document.documentElement.scrollWidth,topbarPaddingLeft:getComputedStyle(document.querySelector(".topbar")).paddingLeft,media900:matchMedia("(max-width:900px)").matches,fonts:document.fonts.status};
+        const minimapToolOverflow=[...document.querySelectorAll(".minimap-tool")].filter(el=>el.scrollWidth>el.clientWidth).map(el=>el.textContent.trim());
+        return {topbarWidth:topbar.width,actionsWidth:actions.width,actionsLeft:actions.left,actionsRight:actions.right,rows:rows.length,minimapTextGap,minimapFrameWidth,minimapFrameBottom:minimapFrameRect.bottom,minimapToolsBottom:minimapToolsRect.bottom,minimapToolOverflow,viewportHeight:window.innerHeight,documentWidth:document.documentElement.scrollWidth,topbarPaddingLeft:getComputedStyle(document.querySelector(".topbar")).paddingLeft,media900:matchMedia("(max-width:900px)").matches,fonts:document.fonts.status};
     });
     // The banner may keep its 18px outer gutter at this band; the contract is a
     // full-width action row inside that gutter, not a specific 12px inset.
@@ -3000,6 +3003,9 @@ try{
     assert.ok(smallTabletHeader.rows<=2,"600px header actions must stay in two rows: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.minimapTextGap>=2,"600px minimap label and realm must not touch: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.minimapFrameWidth<=180,"600px minimap frame must stay compact for a long realm name: "+JSON.stringify(smallTabletHeader));
+    assert.ok(smallTabletHeader.minimapFrameBottom<=smallTabletHeader.viewportHeight+1,"600px minimap frame must stay inside the viewport: "+JSON.stringify(smallTabletHeader));
+    assert.ok(smallTabletHeader.minimapToolsBottom<=smallTabletHeader.viewportHeight,"600px minimap tools must stay inside the viewport: "+JSON.stringify(smallTabletHeader));
+    assert.deepEqual(smallTabletHeader.minimapToolOverflow,[],"600px minimap tool labels must not be clipped: "+JSON.stringify(smallTabletHeader));
     assert.ok(smallTabletHeader.documentWidth<=601,"600px header must not create horizontal overflow: "+JSON.stringify(smallTabletHeader));
     console.log("600 px header proof:",JSON.stringify(smallTabletHeader));
 

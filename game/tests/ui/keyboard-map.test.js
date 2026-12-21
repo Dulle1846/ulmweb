@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
     KEYBOARD_PAN_STEP, KEYBOARD_ZOOM_DELTA, mapKeyboardIntent, mapModifiedKeyboardIntent,
     isTextEntryTarget, isInteractiveTarget, mapInputBlockedFor, roadModePaintsOnDrag
@@ -60,6 +61,22 @@ test("focused controls never double-fire with card placement", () => {
     assert.equal(isInteractiveTarget({ tagName: "INPUT" }), true);
     assert.equal(isInteractiveTarget({ tagName: "MAIN", getAttribute: () => null }), false);
     assert.equal(isInteractiveTarget(null), false);
+});
+
+test("pointer and touch drags share the route-mode pan gate", () => {
+    const source = readFileSync(new URL("../../js/presentation/input.js", import.meta.url), "utf8");
+    const pointerStart = source.indexOf('canvas.addEventListener("pointerdown"');
+    const touchStart = source.indexOf('canvas.addEventListener("touchstart"');
+    const touchMove = source.indexOf('canvas.addEventListener("touchmove"');
+    const touchEnd = source.indexOf('canvas.addEventListener("touchend"');
+    assert.ok(pointerStart > 0 && touchStart > pointerStart && touchMove > touchStart && touchEnd > touchMove);
+    const pointerSlice = source.slice(pointerStart, touchStart);
+    const touchStartSlice = source.slice(touchStart, touchMove);
+    const touchMoveSlice = source.slice(touchMove, touchEnd);
+    assert.match(pointerSlice, /roadModePaintsOnDrag\(getRoadBuildMode\(\)\)/);
+    assert.match(touchStartSlice, /roadModePaintsOnDrag\(getRoadBuildMode\(\)\)/);
+    assert.match(touchMoveSlice, /roadModePaintsOnDrag\(getRoadBuildMode\(\)\)/);
+    assert.doesNotMatch(touchMoveSlice, /if\(getRoadBuildMode\(\)\)/);
 });
 
 test("road route mode keeps map panning available while paint modes keep the brush guard", () => {
