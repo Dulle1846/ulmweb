@@ -15,6 +15,7 @@ import { getResourceSiteAt } from "./resource-geography.js";
 import { geologyConstructionAt, geologyIndustryEffects } from "./geology.js";
 import { waterSettlementScoreAt } from "./water.js";
 import { transitionGameplayAt } from "../world/transition-biomes.js";
+import { frontierEnabled } from "../world/frontier.js";
 import { getWorkforceSnapshot } from "./economy.js";
 import { getResearchModifiers } from "./research.js";
 import { getCivicModifiers } from "./civic.js";
@@ -282,7 +283,52 @@ function assignBuilder(site) {
         villager.routineTimer = 1;
         return 1;
     }
-    return 0;
+    return assignFrontierResidentBuilder(site);
+}
+
+// Materialised frontier courts have residents in their regional ledger but no
+// legacy villager entities within 40 tiles of the old realm. Without a local
+// hand, every new frontier site delivered its planks and then waited forever
+// for builders. A nearby completed house lends one resident as the site's
+// builder; the resident stays in the world as a normal villager afterwards.
+function assignFrontierResidentBuilder(site) {
+    if (!frontierEnabled()) return 0;
+    const legacy = (Number(site.x) || 0) >= 0 && (Number(site.y) || 0) >= 0 &&
+        (Number(site.x) || 0) < (Number(state.worldW) || 0) && (Number(site.y) || 0) < (Number(state.worldH) || 0);
+    if (legacy) return 0;
+    const homes = state.entities
+        .filter(entity => !entity.dead && entity !== site && entity.isBuilding() &&
+            !(entity.construction && entity.construction.stage < 3) && distanceTo(entity, site) <= 28)
+        .sort((a, b) => {
+            const roleA = a.materializedRole === "house" || a.materializedRole === "house-2" ? 0 : (a.materializedRole === "seat" ? 1 : 2);
+            const roleB = b.materializedRole === "house" || b.materializedRole === "house-2" ? 0 : (b.materializedRole === "seat" ? 1 : 2);
+            return roleA - roleB || distanceTo(a, site) - distanceTo(b, site) || String(a.id).localeCompare(String(b.id));
+        });
+    const home = homes[0] || null;
+    const centerX = Math.floor(Number(site.x) || 0), centerY = Math.floor(Number(site.y) || 0);
+    let spot = null;
+    for (let radius = 1; radius <= 6 && !spot; radius++) {
+        for (let oy = -radius; oy <= radius && !spot; oy++) {
+            for (let ox = -radius; ox <= radius; ox++) {
+                if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
+                const tx = centerX + ox, ty = centerY + oy;
+                if (!isWalkable(tx + 0.5, ty + 0.5)) continue;
+                if (state.entities.some(entity => !entity.dead && entity.type === TYPE.VILLAGER && Math.floor(entity.x) === tx && Math.floor(entity.y) === ty)) continue;
+                spot = { x: tx, y: ty };
+                break;
+            }
+        }
+    }
+    if (!spot) return 0;
+    const villager = spawnEntity(spot.x, spot.y, TYPE.VILLAGER);
+    if (!villager) return 0;
+    if (home) villager.home = { x: home.x, y: home.y };
+    villager.workplace = site;
+    villager.job = "builder";
+    villager.anchor = { x: site.x, y: site.y };
+    villager.routinePhase = 4;
+    villager.routineTimer = 1;
+    return 1;
 }
 
 function advanceStage(site) {
@@ -469,8 +515,14 @@ export function placeDirectBuilding(type, tx, ty) {
     // The site now blocks its own footprint, so this is the exact route a
     // carrier must use. A site that cannot be reached from any store would
     // wait forever for its first planks; reject it and return the full opening
-    // share instead of leaving the player with an unrecoverable stall.
-    if (!getWarehouses().some(warehouse => !warehouse.dead && hasOverlandRoute(entity, warehouse))) {
+    // share instead of leaving the player with an unrecoverable stall. Check
+    // the nearest stocked warehouse first: in the frontier that is the local
+    // court store, not the legacy capital across the map, so placement does
+    // not pay a long cross-world route search on a low-end CPU.
+    const warehouses = getWarehouses().filter(warehouse => !warehouse.dead)
+        .map(warehouse => ({ warehouse, distance: Math.hypot(Number(warehouse.x) - Number(tx), Number(warehouse.y) - Number(ty)) }))
+        .sort((a, b) => a.distance - b.distance || String(a.warehouse.id).localeCompare(String(b.warehouse.id)));
+    if (!warehouses.some(({ warehouse }) => hasOverlandRoute(entity, warehouse))) {
         refundResources(started.construction.paid, 1);
         entity.dead = true;
         state.buildingCollisionVersion = (state.buildingCollisionVersion || 0) + 1;

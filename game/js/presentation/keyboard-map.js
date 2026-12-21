@@ -65,3 +65,14 @@ export function isInteractiveTarget(target) {
     const role = String(target.getAttribute?.("role") || "").toLowerCase();
     return INTERACTIVE_ROLES.has(role);
 }
+
+// Panning while a map tool is armed: a road route needs the player to see
+// both ends, so route mode keeps drag, keyboard and edge panning available.
+// Paint and remove modes keep treating pointer movement as brush strokes, and
+// direct building placement keeps its own guard.
+export function roadModePaintsOnDrag(roadMode) {
+    return Boolean(roadMode && roadMode !== "route");
+}
+export function mapInputBlockedFor({ buildTool = false, workshopOpen = false, directBuildType = null, roadMode = null, overlayOpen = false, gateOpen = false } = {}) {
+    return Boolean(buildTool || workshopOpen || directBuildType || roadModePaintsOnDrag(roadMode) || overlayOpen || gateOpen);
+}

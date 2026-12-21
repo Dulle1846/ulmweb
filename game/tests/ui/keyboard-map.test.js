@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     KEYBOARD_PAN_STEP, KEYBOARD_ZOOM_DELTA, mapKeyboardIntent, mapModifiedKeyboardIntent,
-    isTextEntryTarget, isInteractiveTarget
+    isTextEntryTarget, isInteractiveTarget, mapInputBlockedFor, roadModePaintsOnDrag
 } from "../../js/presentation/keyboard-map.js";
 
 test("arrow keys and WASD pan the camera in the pressed direction", () => {
@@ -60,4 +60,14 @@ test("focused controls never double-fire with card placement", () => {
     assert.equal(isInteractiveTarget({ tagName: "INPUT" }), true);
     assert.equal(isInteractiveTarget({ tagName: "MAIN", getAttribute: () => null }), false);
     assert.equal(isInteractiveTarget(null), false);
+});
+
+test("road route mode keeps map panning available while paint modes keep the brush guard", () => {
+    assert.equal(roadModePaintsOnDrag("route"), false, "route mode must not paint on drag");
+    assert.equal(roadModePaintsOnDrag("dirt"), true, "dirt road mode paints on drag");
+    assert.equal(roadModePaintsOnDrag("remove"), true, "remove mode paints on drag");
+    assert.equal(mapInputBlockedFor({ roadMode: "route" }), false, "route mode must allow drag, keyboard and edge panning");
+    assert.equal(mapInputBlockedFor({ roadMode: "dirt" }), true, "paint mode keeps the brush input guard");
+    assert.equal(mapInputBlockedFor({ directBuildType: 60 }), true, "direct building placement keeps its guard");
+    assert.equal(mapInputBlockedFor({ overlayOpen: true }), true, "an open screen overlay still blocks map input");
 });

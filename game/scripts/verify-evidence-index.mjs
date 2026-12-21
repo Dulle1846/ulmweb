@@ -26,6 +26,17 @@ const FRONTIER_ACTIONS = [
     "unload-pan",
     "return-and-diplomacy",
 ];
+const PROMPT6_LOOP_ACTIONS = [
+    "border-walk-materialise",
+    "world-panel-travel-envoy",
+    "build-house",
+    "build-long-road",
+    "build-border-tent",
+    "frontier-resource-harvest",
+    "export-save",
+    "unload-pan",
+    "return-and-diplomacy",
+];
 const LIVE_HOSTS = Object.freeze({
     canonical: "https://kings-and-cards.pages.dev",
     mirror: "https://dulle1846.github.io/ulmweb",
@@ -2600,6 +2611,7 @@ function validateFrontierPlayerProof(summary) {
         ["mirror", "https://dulle1846.github.io"],
     ];
     const captures = {};
+    const loopCaptures = {};
     for (const [side, origin] of sides) {
         const entry = block[side];
         const where = `${label}.${side}`;
@@ -2674,6 +2686,127 @@ function validateFrontierPlayerProof(summary) {
         if (!(Number(playback.attempts) >= 1 && Number(playback.after?.year) > Number(playback.before?.year))) fail(`${pwhere} evidence.playback must record a year advanced through the visible speed control`);
         if (!Array.isArray(proof.pageErrors) || proof.pageErrors.length !== 0) fail(`${pwhere} recorded page errors`);
         if (!Array.isArray(proof.consoleErrors) || proof.consoleErrors.length !== 0) fail(`${pwhere} recorded console errors`);
+
+        // The full Prompt 6 loop extends the player proof with a planned
+        // cross-chunk road, a tent whose footprint spans the chunk border, a
+        // frontier tree harvest, finished buildings through an unloaded year
+        // and the reloaded regional ledger. It is the end-to-end acceptance
+        // proof for frontier systems and is held to the same low-end budget.
+        const loopRel = String(entry.prompt6Loop || "");
+        const lwhere = `${label}.${side}.prompt6Loop`;
+        if (!loopRel) {
+            fail(`${lwhere} is missing`);
+            continue;
+        }
+        if (!/^artifacts\/frontier-player-proof\/live-(canonical|mirror)-[0-9a-f]{7,}\/prompt6-loop\/frontier-prompt6-loop\.json$/.test(loopRel)) {
+            fail(`${lwhere} must name the committed live Prompt 6 loop proof under artifacts/frontier-player-proof/live-<side>-<commit>/prompt6-loop/frontier-prompt6-loop.json`);
+            continue;
+        }
+        if (!loopRel.includes(`/live-${side}-`)) {
+            fail(`${lwhere} directory must belong to the ${side} host side`);
+            continue;
+        }
+        const loop = readJson(resolve(ROOT, loopRel), `${lwhere} live proof`);
+        if (!loop) continue;
+        loopCaptures[side] = loop;
+        const qwhere = `prompt6 loop ${side}`;
+        if (loop.schemaVersion !== undefined && Number(loop.schemaVersion) < 1) fail(`${qwhere} has an invalid schemaVersion`);
+        if (String(loop.version || "") !== String(summary.version || "")) fail(`${qwhere} version does not match summary.version`);
+        if (String(loop.commit || "").toLowerCase() !== String(summary.measuredHostCommit || "").toLowerCase()) fail(`${qwhere} commit does not match summary.measuredHostCommit`);
+        if (loop.host !== origin) fail(`${qwhere} host must be ${origin}`);
+        if (Number(loop.seed) !== 20261122) fail(`${qwhere} seed must be 20261122`);
+        if (!loop.viewport || Number(loop.viewport.width) !== 600 || Number(loop.viewport.height) !== 900) fail(`${qwhere} must run at 600x900 CSS viewport`);
+        if (Number(loop.dpr) !== 2) fail(`${qwhere} must run at DPR 2`);
+        if (Number(loop.cpuThrottle) !== 4) fail(`${qwhere} must run at 4x CPU throttle`);
+        if (loop.softwareCanvas !== true) fail(`${qwhere} must use the software canvas`);
+        const loopBudget = loop.budget || {};
+        if (!(Number(loopBudget.p95Ms) > 0 && Number(loopBudget.p95Ms) <= 55)) fail(`${qwhere} p95 budget must not exceed the 55 ms low-end budget`);
+        if (!(Number(loopBudget.longTasks) > 0 && Number(loopBudget.longTasks) <= 50)) fail(`${qwhere} long-task budget must not exceed the 50 long-task low-end budget`);
+        const loopActions = Array.isArray(loop.actions) ? loop.actions : [];
+        if (loopActions.length !== PROMPT6_LOOP_ACTIONS.length) fail(`${qwhere} must record exactly ${PROMPT6_LOOP_ACTIONS.length} gameplay action windows`);
+        const loopSeen = new Set();
+        loopActions.forEach((action, index) => {
+            const expected = PROMPT6_LOOP_ACTIONS[index];
+            const awhere = `${qwhere} action ${action?.name || index}`;
+            if (action?.name !== expected) { fail(`${qwhere} action ${index + 1} must be ${expected}, found ${action?.name}`); return; }
+            if (loopSeen.has(action.name)) fail(`${qwhere} repeats action ${action.name}`);
+            loopSeen.add(action.name);
+            if (/import|reload|startup/i.test(String(action.name))) fail(`${qwhere} counted the full realm load ${action.name} as a gameplay window`);
+            if (!(Number(action.frames) >= 30)) fail(`${awhere} captured too few frames (${action.frames})`);
+            if (!(action.p95Ms !== null && action.p95Ms !== undefined && Number.isFinite(Number(action.p95Ms)) && Number(action.p95Ms) >= 0 && Number(action.p95Ms) <= Number(loopBudget.p95Ms) && Number(action.p95Ms) <= 55)) {
+                fail(`${awhere} window p95 ${action.p95Ms}ms exceeds the ${loopBudget.p95Ms}ms low-end budget`);
+            }
+            if (!(Number.isFinite(Number(action.longTasks)) && Number(action.longTasks) >= 0 && Number(action.longTasks) <= Number(loopBudget.longTasks) && Number(action.longTasks) <= 50)) {
+                fail(`${awhere} window has ${action.longTasks} long tasks (budget ${loopBudget.longTasks})`);
+            }
+            if (!(Number.isFinite(Number(action.longTaskMaxMs)) && Number(action.longTaskMaxMs) >= 0)) fail(`${awhere} is missing its longest task duration`);
+        });
+        for (const name of PROMPT6_LOOP_ACTIONS) if (!loopSeen.has(name)) fail(`${qwhere} is missing action ${name}`);
+        const loopImport = loop.importLoad || {};
+        if (!(Number(loopImport.durationMs) >= 1000)) fail(`${qwhere} importLoad.durationMs is missing`);
+        const loopTimings = loopImport.timings || {};
+        if (!(Number(loopTimings.restoreMs) > 0 && Number(loopTimings.warmMs) > 0)) fail(`${qwhere} importLoad timings must record restoreMs and warmMs`);
+        const lev = loop.evidence || {};
+        if (!/^\d+,-?\d+$/.test(String(lev.courtKey || ""))) fail(`${qwhere} evidence.courtKey is missing`);
+        if (!String(lev.courtId || "").startsWith("fr-")) fail(`${qwhere} evidence.courtId must name a materialised frontier court seat`);
+        const lhouse = lev.house || {};
+        if (!lhouse.id) fail(`${qwhere} evidence.house.id is missing`);
+        if (!(Number.isFinite(Number(lhouse.x)) && Number.isFinite(Number(lhouse.y)))) fail(`${qwhere} evidence.house coordinates are missing`);
+        else if (Number(lhouse.x) >= 0 && Number(lhouse.y) >= 0 && Number(lhouse.x) < 176 && Number(lhouse.y) < 176) fail(`${qwhere} evidence.house must sit on frontier land outside the legacy rectangle`);
+        if (Number(lhouse.stage) !== 3) fail(`${qwhere} evidence.house did not finish construction while unloaded (stage ${lhouse.stage})`);
+        const ltent = lev.tent || {};
+        if (!ltent.id) fail(`${qwhere} evidence.tent.id is missing`);
+        if (!(Number.isFinite(Number(ltent.x)) && Number.isFinite(Number(ltent.y)))) fail(`${qwhere} evidence.tent coordinates are missing`);
+        else if (Number(ltent.x) >= 0 && Number(ltent.y) >= 0 && Number(ltent.x) < 176 && Number(ltent.y) < 176) fail(`${qwhere} evidence.tent must sit on frontier land outside the legacy rectangle`);
+        const footprint = Array.isArray(ltent.footprintChunks) ? ltent.footprintChunks.map(String) : [];
+        if (new Set(footprint).size < 2) fail(`${qwhere} tent footprint must span a chunk border: ${JSON.stringify(footprint)}`);
+        if (Number(ltent.stage) !== 3) fail(`${qwhere} evidence.tent did not finish construction while unloaded (stage ${ltent.stage})`);
+        const lroad = lev.road || {};
+        if (lroad.crossesBorder !== true) fail(`${qwhere} evidence.road must cross a chunk border`);
+        const roadTiles = Array.isArray(lroad.newTiles) ? lroad.newTiles.map(String) : [];
+        const roadXs = roadTiles.map(key => Number(String(key).split(":")[0])).filter(Number.isFinite);
+        if (!(roadTiles.length >= 10) || !roadXs.some(x => x < 32) || !roadXs.some(x => x >= 32)) {
+            fail(`${qwhere} planned road must lay tiles on both sides of the x=32 chunk border`);
+        }
+        const lreload = lev.reload || {};
+        const before = lreload.before || {}, after = lreload.after || {};
+        if (Number(before.roads) !== Number(after.roads) || !(Number(before.roads) >= 30)) fail(`${qwhere} reload changed the frontier road network (${before.roads} -> ${after.roads})`);
+        if (Number(before.villagers) !== Number(after.villagers) || !(Number(before.villagers) >= 1)) fail(`${qwhere} reload changed the frontier population (${before.villagers} -> ${after.villagers})`);
+        if (Number(before.treeFelled) !== Number(after.treeFelled) || !(Number(before.treeFelled) >= 1)) fail(`${qwhere} reload lost the felled frontier tree`);
+        if (JSON.stringify(before.court?.wildlife) !== JSON.stringify(after.court?.wildlife)) fail(`${qwhere} reload changed the regional wildlife ledger`);
+        if (Number(before.court?.appliedYear) !== Number(after.court?.appliedYear)) fail(`${qwhere} reload changed the regional applied year`);
+        if (Number(before.court?.materializedBuildings) !== Number(after.court?.materializedBuildings)) fail(`${qwhere} reload changed the materialised building rows`);
+        if (Number(before.gather?.history) !== Number(after.gather?.history) || Number(before.gather?.total) !== Number(after.gather?.total)) fail(`${qwhere} reload lost the frontier gathering ledger`);
+        const lunload = lev.unload || {};
+        if (lunload.evicted !== true) fail(`${qwhere} evidence.unload.evicted must be true`);
+        if (!(Number(lunload.year) >= 2)) fail(`${qwhere} evidence.unload.year must show the year passed while unloaded`);
+        if (!(Number(lunload.regionalAppliedYear) >= Number(lunload.year))) fail(`${qwhere} returned chunk did not apply the new year (${lunload.regionalAppliedYear} < ${lunload.year})`);
+        if (!(Number(lunload.liveBuildings) >= 5)) fail(`${qwhere} returned regional ledger lost its live buildings`);
+        if (!Array.isArray(lunload.frontierResidents) || lunload.frontierResidents.length < 1) fail(`${qwhere} no frontier resident survived the unloaded year`);
+        if (!lunload.wildlife || typeof lunload.wildlife !== "object" || Object.keys(lunload.wildlife).length < 1) fail(`${qwhere} regional wildlife is missing after return`);
+        if (!String(lev.envoyProvince || "").startsWith("fr:")) fail(`${qwhere} evidence.envoyProvince is missing`);
+        if (!(typeof lev.provinceTreaty === "string" && lev.provinceTreaty.length > 0)) fail(`${qwhere} evidence.provinceTreaty must record the ratified treaty`);
+        if (!(Number(lev.routesAfter) > Number(lev.routesBefore) && Number(lev.routesBefore) >= 0)) fail(`${qwhere} evidence must show a frontier trade route opened`);
+        if (!(Number(lev.year) >= 2)) fail(`${qwhere} evidence.year must show a year passed through playback`);
+        const lplayback = lev.playback || {};
+        if (!(Number(lplayback.attempts) >= 1 && Number(lplayback.after?.year) > Number(lplayback.before?.year))) fail(`${qwhere} evidence.playback must record a year advanced through the visible speed control`);
+        if (!Array.isArray(loop.pageErrors) || loop.pageErrors.length !== 0) fail(`${qwhere} recorded page errors`);
+        if (!Array.isArray(loop.consoleErrors) || loop.consoleErrors.length !== 0) fail(`${qwhere} recorded console errors`);
+    }
+    if (loopCaptures.canonical && loopCaptures.mirror) {
+        const c = loopCaptures.canonical.evidence || {};
+        const m = loopCaptures.mirror.evidence || {};
+        const loopComparable = (key, value) => {
+            if (key === "house" || key === "tent") return value && typeof value === "object" ? { x: value.x, y: value.y, stage: value.stage ?? null } : value;
+            if (key === "road") return value && typeof value === "object" ? { start: value.start, destination: value.destination, crossesBorder: value.crossesBorder } : value;
+            if (key === "unload") return value && typeof value === "object" ? { evicted: value.evicted, year: value.year, regionalAppliedYear: value.regionalAppliedYear, liveBuildings: value.liveBuildings } : value;
+            return value;
+        };
+        for (const key of ["courtId", "courtKey", "house", "tent", "road", "unload", "envoyProvince", "provinceTreaty", "routesBefore", "routesAfter", "year"]) {
+            if (JSON.stringify(loopComparable(key, c[key])) !== JSON.stringify(loopComparable(key, m[key]))) {
+                fail(`${label} canonical and mirror Prompt 6 loop proofs disagree on evidence.${key}`);
+            }
+        }
     }
     if (captures.canonical && captures.mirror) {
         const keys = ["courtId", "courtKey", "house", "roadTile", "envoyProvince", "provinceTreaty", "routesBefore", "routesAfter", "year"];

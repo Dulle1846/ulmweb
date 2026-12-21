@@ -10,7 +10,7 @@ import { WORLD_W } from "./config.js";
 import { serializeFrontierState, restoreFrontierState } from "../world/frontier.js";
 import { buildWorldEnvelope } from "../world/world-envelope.js";
 import { getRandomStreamSnapshot, restoreRandomStreams } from "./random.js";
-import { normalizeCraftedItems } from "../systems/item-lexicon.js";
+import { compactCraftedItemsForSave, normalizeCraftedItems } from "../systems/item-lexicon.js";
 import { normalizeAiChronicleState, serializeAiChronicleState } from "./ai-chronicle-state.js";
 import { normalizeExpeditionsState } from "../systems/expeditions.js";
 import { normalizeEventTimelineState, serializeEventTimelineState } from "./event-timeline.js";
@@ -286,7 +286,7 @@ function createSaveSnapshotBody() {
         entities: state.entities.map((entity, index) => serializeEntity(entity, indexes)),
         personArchive: (state.personArchive || []).map(entry => JSON.parse(JSON.stringify(entry))).slice(-MAX_PERSON_ARCHIVE),
         creatureArchive: (state.creatureArchive || []).map(entry => JSON.parse(JSON.stringify(entry))).slice(-100),
-        craftedItems: normalizeCraftedItems(state.craftedItems || []),
+        craftedItems: compactCraftedItemsForSave(state.craftedItems || []),
         hand: state.hand.map(card => ({ ...card, cost: { ...card.cost } })),
         cardRewardQueue: (state.cardRewardQueue || []).map(card => ({ ...card, cost: { ...card.cost } })),
         selectedCardInstanceId: state.selectedCardInstanceId,

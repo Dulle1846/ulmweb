@@ -14,7 +14,7 @@ import { buildRoadNetwork } from "../systems/road-network.js";
 import { isWorkshopOpen,handleWorkshopClick,cancelWorkshopTool,closeWorkshop } from "./build-mode.js";
 import { placeDirectBuilding,constructionStatus,canPlaceBuilding } from "../systems/construction.js";
 import { cancelBuildPlacement } from "./build-ui.js";
-import { mapKeyboardIntent, mapModifiedKeyboardIntent, isInteractiveTarget, isTextEntryTarget } from "./keyboard-map.js";
+import { mapKeyboardIntent, mapModifiedKeyboardIntent, isInteractiveTarget, isTextEntryTarget, mapInputBlockedFor, roadModePaintsOnDrag } from "./keyboard-map.js";
 import { frontierEnabled, FRONTIER_LIMIT } from "../world/frontier.js";
 
 export function setupInput(){
@@ -126,13 +126,16 @@ export function setupInput(){
         isPanning=true;state.mapPanning=true;pointerMoved=false;lastRoadTileKey=null;
         lastX=startX=event.clientX;lastY=startY=event.clientY;
         try{canvas.setPointerCapture(event.pointerId);}catch{}
-        if(getRoadBuildMode())paintRoadAtScreen(event);
+        if(roadModePaintsOnDrag(getRoadBuildMode()))paintRoadAtScreen(event);
     });
     canvas.addEventListener("pointermove",event=>{
         if(!isPanning||event.pointerType==="touch")return;
         const dx=event.clientX-lastX,dy=event.clientY-lastY;
         if(Math.hypot(event.clientX-startX,event.clientY-startY)>4)pointerMoved=true;
-        if(getRoadBuildMode()){
+        // Route mode is click-start/click-destination, not a brush. Dragging
+        // pans the map so a long cross-chunk destination can be reached while
+        // the route start stays armed. Paint and remove modes are unchanged.
+        if(roadModePaintsOnDrag(getRoadBuildMode())){
             if(pointerMoved)paintRoadAtScreen(event);
             lastX=event.clientX;lastY=event.clientY;
             return;
@@ -757,9 +760,12 @@ function realmGateOpen(){
     return document.getElementById("realm-transition")?.hidden===false;
 }
 function isMapInputBlocked(){
-    if(state.buildTool||isWorkshopOpen()||state.directBuildType||getRoadBuildMode())return true;
+    let overlayOpen=false;
     for(const el of document.querySelectorAll(".screen-overlay")){
-        if(!el.classList.contains("hidden"))return true;
+        if(!el.classList.contains("hidden")){overlayOpen=true;break;}
     }
-    return realmGateOpen();
+    return mapInputBlockedFor({
+        buildTool:Boolean(state.buildTool),workshopOpen:Boolean(isWorkshopOpen()),directBuildType:state.directBuildType,
+        roadMode:getRoadBuildMode(),overlayOpen,gateOpen:realmGateOpen(),
+    });
 }

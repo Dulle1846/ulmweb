@@ -479,6 +479,28 @@ export function normalizeCraftedItems(value) {
     return normalized;
 }
 
+// Saves keep only the authored fields of a crafted item. The catalogue prose,
+// tags and category are rebuilt deterministically from those fields on load,
+// which keeps decades of workshop output inside the browser storage budget. A
+// record with hand-written prose keeps that prose, so custom archives survive.
+export function compactCraftedItemsForSave(value) {
+    const normalized = normalizeCraftedItems(value);
+    return normalized.map(item => {
+        const minimal = {
+            id: item.id, kind: item.kind, label: item.label, quality: item.quality,
+            materials: item.materials.map(entry => ({ id: entry.id, amount: entry.amount })),
+            crafterId: item.crafterId, crafterName: item.crafterName, workshop: item.workshop,
+            year: item.year, tick: item.tick, status: item.status
+        };
+        const rebuilt = normalizeCraftedItem(minimal);
+        if (item.source !== rebuilt.source) minimal.source = item.source;
+        if (item.summary !== rebuilt.summary) minimal.summary = item.summary;
+        if (item.detail !== rebuilt.detail) minimal.detail = item.detail;
+        if (JSON.stringify(item.tags) !== JSON.stringify(rebuilt.tags)) minimal.tags = item.tags;
+        return minimal;
+    });
+}
+
 export function validateCraftedItems(value) {
     if (value === undefined) return true;
     if (!Array.isArray(value)) throw new TypeError("Crafted item archive must be an array.");

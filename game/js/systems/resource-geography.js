@@ -22,7 +22,7 @@ import {
     sampleFrontier,
 } from "../world/frontier.js";
 import { chunkDomains, chunkTileEcology } from "../world/chunk-generation.js";
-import { chunkBaseline } from "./regional-simulation.js";
+import { chunkBaseline, ensureRegionalChunk } from "./regional-simulation.js";
 
 const VERSION=1;
 // Resource placement and terrain detail ask for isolated tiles. Sample those
@@ -544,7 +544,17 @@ export function forestMovementCacheStats() {
 
 export function getForestHabitatAt(x, y) {
     const point = readTile(x, y);
-    if (!point) return null;
+    if (!point) {
+        const node = getResourceNodeAt(Math.floor(Number(x)), Math.floor(Number(y)));
+        return node?.forestStand ? {
+            x: node.x, y: node.y,
+            forestStock: node.forestStock, forestCapacity: node.forestCapacity,
+            forestStand: node.forestStand, forestStandSeed: node.forestStandSeed,
+            forestSuccession: node.forestSuccession,
+            forestDynamics: node.forestDynamics,
+            frontier: true,
+        } : null;
+    }
     const geo = ensureGeography();
     const i = point.index;
     const capacity = geo.forestCapacity[i];
@@ -895,11 +905,13 @@ export function getFrontierResourceNodeAt(tx, ty) {
     }
     const forestCapacity = Math.max(0, Math.round(forest));
     const forestStock = Math.max(0, Math.round(forest * clamp(forestRatio, 0, 1.15)));
+    const stoneCapacity = Math.max(0, Math.round(stone));
+    const stoneStock = Math.max(0, Math.round(stone * stoneRatio));
     return {
         x: tx, y: ty, forest: forestStock, forestStock, forestCapacity,
         stockRatio: forestCapacity > 0 ? forestStock / forestCapacity : 0,
-        stone: Math.max(0, Math.round(stone * stoneRatio)), fertility,
-        water, soil: rec ? Math.round(clamp(rec.soil, 0, 100)) : baseFertility,
+        stone: stoneStock, stoneStock, stoneCapacity, fertility,
+        water, waterAccess: Boolean(water), soil: rec ? Math.round(clamp(rec.soil, 0, 100)) : baseFertility,
         habitat: Math.round(clamp(reading.habitat || 0, 0, 1) * 100),
         frontier: true,
     };
@@ -925,7 +937,14 @@ export function getResourceSiteAt(x, y) {
 
 export function getForestStockAt(x, y) {
     const point = readTile(x, y);
-    if (!point) return null;
+    if (!point) {
+        const frontier = getFrontierResourceNodeAt(Math.floor(Number(x)), Math.floor(Number(y)));
+        return frontier ? {
+            x: frontier.x, y: frontier.y,
+            forestStock: frontier.forestStock, forestCapacity: frontier.forestCapacity,
+            frontier: true,
+        } : null;
+    }
     const geo = ensureGeography(), i = point.index;
     return {
         x: point.x, y: point.y,
@@ -933,21 +952,26 @@ export function getForestStockAt(x, y) {
     };
 }
 
-export function getResourceNodeAt(x,y){
-    const point=readTile(x,y);
-    if(!point)return null;
-    const geo=ensureGeography(),i=point.index;
+// Shared node composer used by the legacy pixel grid and the analytic
+// frontier. Both paths expose the same stand, goods, fauna, geology and work
+// fields so every player action (survey, fell, gather, plant, quarry) behaves
+// the same on either side of the old map edge.
+function composeResourceNode(values) {
+    const point=values.point;
+    const forestStock=values.forestStock||0,forestCapacity=values.forestCapacity||0;
+    const stoneStock=values.stoneStock||0,stoneCapacity=values.stoneCapacity||0;
+    const waterAccess=values.waterAccess||0,fertility=values.fertility||0;
+    const seed=values.seed||1,frontier=Boolean(values.frontier);
+    const succession=values.succession||null,stewardship=values.stewardship||null;
     // Tundra scrub keeps one identity even when the shared succession model
     // adds a windthrow or snowbreak history: the player must never see a
     // "Drought-stressed Pine" label on a treeless tundra tile.
     const climateKey=state.worldOptions?.climate||"temperate";
-    const tundraScrub=climateKey==="tundra"&&geo.forestCapacity[i]>0;
-    const savannaWoodland=climateKey==="savanna"&&geo.forestCapacity[i]>0;
-    const forestType=tundraScrub?"subalpine-scrub":savannaWoodland?"savanna-woodland":forestTypeFromIndex(geo.forestKind?.[i]||0);
-    const forestDefinition=forestType?FOREST_TYPES[forestType]:null;
-    const forestAgeIndex=Number(geo.forestAge?.[i]||0);
-    const succession=forestSuccessionAt(point.x,point.y);
-    const stewardship=forestStewardshipAt(point.x,point.y);
+    const tundraScrub=climateKey==="tundra"&&forestCapacity>0;
+    const savannaWoodland=climateKey==="savanna"&&forestCapacity>0;
+    let forestType=tundraScrub?"subalpine-scrub":savannaWoodland?"savanna-woodland":forestTypeFromIndex(values.forestKind||0);
+    let forestDefinition=forestType?FOREST_TYPES[forestType]:null;
+    const forestAgeIndex=Number(values.forestAge||0);
     let snowDepth=0,snowDepthCm=0,exposure=0,fireRisk=0,pestRisk=0,monoculture=0;
     let visibility=0,sightStrength=0,workFactor=0,browsingPressure=0,predatorPressure=0,structure=null;
     let diversity=0,sightRadius=0,windExposure=0,wetness=0,deadwood=0,treeline=false;
@@ -955,15 +979,19 @@ export function getResourceNodeAt(x,y){
     // the same tile immediately afterwards; without this reference every call
     // rebuilt the identical deterministic stand a second time.
     let forestStand=null;
-    if(forestDefinition){
+    if(forestDefinition||(frontier&&forestCapacity>0)){
         const terrain=sampleTerrain(point.x,point.y);
         const climate=state.worldOptions?.climate||"temperate";
         const stand=forestStand=forestStandAt(point.x+0.5,point.y+0.5,{
-            seed:geo.seed,moisture:terrain.moisture,temperature:terrain.temperature,height:terrain.height,
+            seed,moisture:terrain.moisture,temperature:terrain.temperature,height:terrain.height,
             climate,forests:state.worldOptions?.forests??52,
-            stockRatio:geo.forestCapacity[i]?geo.forestStock[i]/geo.forestCapacity[i]:0,
-            rockLine:BIOME.ROCK,succession,drainage:stewardship.drainage,
+            stockRatio:forestCapacity?forestStock/forestCapacity:0,
+            rockLine:BIOME.ROCK,succession,drainage:stewardship?.drainage||0,
         });
+        if(frontier&&!forestType&&stand?.regionalTypeId){
+            forestType=stand.regionalTypeId;
+            forestDefinition=FOREST_TYPES[forestType]||null;
+        }
         const snow=forestSnowDepthAt(stand,Number(state.dayOfYear)||0,climate);
         const sight=forestSightProfile(stand);
         sightStrength=sight.strength;
@@ -980,10 +1008,12 @@ export function getResourceNodeAt(x,y){
         workFactor=clamp((1-snow.depth*0.38-(1-visibility)*0.12-(Number(stand.tropical?.hazard?.workPenalty)||0)*0.55
             -(Number(stand.jungle?.hazards?.workPenalty)||0)*0.22)*(Number(stand.regionalEffects?.work)||1),0.25,1);
     }
+    
     return {
+        ...(frontier?{frontier:true}:{}),
         x:point.x,y:point.y,
-        forestStock:geo.forestStock[i],forestCapacity:geo.forestCapacity[i],
-        forestStand,forestStandSeed:geo.seed,
+        forestStock,forestCapacity,
+        forestStand,forestStandSeed:seed,
         forestType,forestTypeLabel:tundraScrub?"Subalpine Scrub":savannaWoodland?"Savanna Woodland":(succession?.label||forestDefinition?.label||null),
         forestRegionalType:forestStand?.regionalTypeId||null,
         forestRegionalLabel:forestStand?.regionalLabel||null,
@@ -1057,14 +1087,63 @@ export function getResourceNodeAt(x,y){
         forestHazard:forestStand?.tropical?.hazard||null,
         forestLandUse:forestStand?.tropical?.landUse||null,
         forestWater:forestStand?.tropical?.water||null,
-        stoneStock:geo.stoneStock[i],stoneCapacity:geo.stoneCapacity[i],
-        waterAccess:Boolean(geo.waterAccess[i]),fertility:geo.fertility[i]
+        stoneStock,stoneCapacity,
+        waterAccess:Boolean(waterAccess),fertility
     };
+}
+
+export function getResourceNodeAt(x,y){
+    const point=readTile(x,y);
+    if(!point){
+        const frontier=getFrontierResourceNodeAt(Math.floor(Number(x)),Math.floor(Number(y)));
+        if(!frontier)return null;
+        const succession=forestSuccessionAt(frontier.x,frontier.y);
+        const stewardship=forestStewardshipAt(frontier.x,frontier.y);
+        return composeResourceNode({
+            point:{x:frontier.x,y:frontier.y},
+            forestStock:frontier.forestStock,forestCapacity:frontier.forestCapacity,
+            stoneStock:frontier.stoneStock??frontier.stone,stoneCapacity:frontier.stoneCapacity??0,
+            waterAccess:frontier.water?1:0,fertility:frontier.fertility,
+            seed:Number(state.worldSeed)||1,forestKind:0,forestAge:0,
+            succession,stewardship,frontier:true,
+        });
+    }
+    const geo=ensureGeography(),i=point.index;
+    return composeResourceNode({
+        point,
+        forestStock:geo.forestStock[i],forestCapacity:geo.forestCapacity[i],
+        stoneStock:geo.stoneStock[i],stoneCapacity:geo.stoneCapacity[i],
+        waterAccess:geo.waterAccess[i],fertility:geo.fertility[i],
+        seed:geo.seed,forestKind:geo.forestKind?.[i]||0,forestAge:geo.forestAge?.[i]||0,
+        succession:forestSuccessionAt(point.x,point.y),
+        stewardship:forestStewardshipAt(point.x,point.y),
+        frontier:false,
+    });
 }
 
 export function findNearestResourceNode(type,x,y,radius=8){
     const origin=readTile(x,y);
-    if(!origin)return null;
+    if(!origin){
+        // Frontier camps and foragers search the analytic field around their
+        // own tile with the same radius and nearest-first tie-break as legacy.
+        const ox=Math.floor(Number(x)),oy=Math.floor(Number(y));
+        const frontierLimit=clamp(Math.floor(Number(radius)||0),0,64);
+        if(!frontierEnabled()||frontierInLegacy(ox,oy))return null;
+        let best=null,bestDistance=Infinity;
+        for(let dy=-frontierLimit;dy<=frontierLimit;dy++){
+            for(let dx=-frontierLimit;dx<=frontierLimit;dx++){
+                const distance=dx*dx+dy*dy;
+                if(distance>frontierLimit*frontierLimit||distance>=bestDistance)continue;
+                const node=getFrontierResourceNodeAt(ox+dx,oy+dy);
+                if(!node)continue;
+                const available=type==="forest"?node.forestStock:type==="stone"?node.stoneStock:type==="water"?node.water:0;
+                if(!available)continue;
+                bestDistance=distance;
+                best={x:ox+dx,y:oy+dy,distance:Math.sqrt(distance),available,frontier:true};
+            }
+        }
+        return best;
+    }
     const geo=ensureGeography();
     const limit=clamp(Math.floor(Number(radius)||0),0,Math.max(worldW(),worldH()));
     const minX=Math.max(0,origin.x-limit),maxX=Math.min(worldW()-1,origin.x+limit);
@@ -1096,14 +1175,81 @@ function extract(type,x,y,amount){
     if(type==="forest")noteForestVisualChange(before,geo.forestCapacity[point.index],stock[point.index]);
     return taken;
 }
+// Frontier harvests write the same regional chunk ledger that the annual
+// simulation and the resource inspector read. One density point in the chunk
+// record scales every local tile stock proportionally; the delta below is the
+// exact share that changes this tile by the requested amount, so a player's
+// felling or gathering is visible at once and persists in regional state.
+function frontierChunkForMutation(x,y){
+    if(!frontierEnabled())return null;
+    const tx=Math.floor(Number(x)),ty=Math.floor(Number(y));
+    if(!Number.isInteger(tx)||!Number.isInteger(ty)||frontierInLegacy(tx,ty))return null;
+    if(Math.abs(tx)>FRONTIER_LIMIT||Math.abs(ty)>FRONTIER_LIMIT)return null;
+    const cx=Math.floor(tx/FRONTIER_CHUNK),cy=Math.floor(ty/FRONTIER_CHUNK);
+    return ensureRegionalChunk(cx,cy);
+}
+function harvestFrontierForest(x,y,amount){
+    const rec=frontierChunkForMutation(x,y);
+    const requested=Math.floor(Number(amount));
+    if(!rec||!Number.isFinite(requested)||requested<1)return 0;
+    const node=getFrontierResourceNodeAt(Math.floor(x),Math.floor(y));
+    if(!node||node.forestCapacity<=0||node.forestStock<=0)return 0;
+    const baseline=chunkBaseline(rec.cx,rec.cy);
+    const taken=Math.min(node.forestStock,requested);
+    if(taken<=0)return 0;
+    const densityDelta=taken*Math.max(1,Number(baseline.forest)||1)/Math.max(1,node.forestCapacity);
+    rec.forest=clamp(Number(rec.forest)-densityDelta,0,Math.max(0,Number(rec.forestCapacity)||100));
+    rec.resources=rec.resources||{};
+    if(Number.isFinite(Number(rec.resources.timber))){
+        rec.resources.timber=clamp(Number(rec.resources.timber)-densityDelta*0.94,0,100);
+    }
+    return taken;
+}
+function extractFrontierStone(x,y,amount){
+    const rec=frontierChunkForMutation(x,y);
+    const requested=Math.floor(Number(amount));
+    if(!rec||!Number.isFinite(requested)||requested<1)return 0;
+    const node=getFrontierResourceNodeAt(Math.floor(x),Math.floor(y));
+    if(!node||node.stoneCapacity<=0||node.stoneStock<=0)return 0;
+    const baseline=chunkBaseline(rec.cx,rec.cy);
+    const taken=Math.min(node.stoneStock,requested);
+    if(taken<=0)return 0;
+    const densityDelta=taken*Math.max(1,Number(baseline.resources?.stone)||1)/Math.max(1,node.stoneCapacity);
+    rec.resources=rec.resources||{};
+    rec.resources.stone=clamp(Number(rec.resources.stone)-densityDelta,0,100);
+    return taken;
+}
+function plantFrontierForest(x,y,amount){
+    const rec=frontierChunkForMutation(x,y);
+    const requested=Math.floor(Number(amount));
+    if(!rec||!Number.isFinite(requested)||requested<1)return 0;
+    const node=getFrontierResourceNodeAt(Math.floor(x),Math.floor(y));
+    if(!node||node.forestCapacity<=0)return 0;
+    const missing=Math.max(0,node.forestCapacity-node.forestStock);
+    const planted=Math.min(missing,requested);
+    if(planted<=0)return 0;
+    const baseline=chunkBaseline(rec.cx,rec.cy);
+    const densityDelta=planted*Math.max(1,Number(baseline.forest)||1)/Math.max(1,node.forestCapacity);
+    rec.forest=clamp(Number(rec.forest)+densityDelta,0,Math.max(0,Number(rec.forestCapacity)||100));
+    rec.resources=rec.resources||{};
+    if(Number.isFinite(Number(rec.resources.timber))){
+        rec.resources.timber=clamp(Number(rec.resources.timber)+densityDelta*0.94,0,100);
+    }
+    return planted;
+}
+
 export function harvestForest(x,y,amount){
     // 1.2.23.1.182/.199: a consecrated grove is a real protected island. The
     // shared harvest path refuses it for every caller (works, thinning, fire
     // breaks and direct harvests), without adding a second resource ledger.
     if(sacredGroveTileAt(x,y))return 0;
+    if(!readTile(x,y))return harvestFrontierForest(x,y,amount);
     return extract("forest",x,y,amount);
 }
-export function extractStone(x,y,amount){return extract("stone",x,y,amount);}
+export function extractStone(x,y,amount){
+    if(!readTile(x,y))return extractFrontierStone(x,y,amount);
+    return extract("stone",x,y,amount);
+}
 
 // A hazard converts the physical resource tile, not only a ledger counter.
 // Capacities are lowered as well as stock, so regrowth cannot quietly restore a
@@ -1160,7 +1306,8 @@ export function damageHazardNodeAt(x,y,kind){
 export function plantForestAt(x,y,amount=1){
     const point=readTile(x,y);
     const requested=Math.floor(Number(amount));
-    if(!point||!Number.isFinite(requested)||requested<1)return 0;
+    if(!point)return plantFrontierForest(x,y,requested);
+    if(!Number.isFinite(requested)||requested<1)return 0;
     const geo=ensureGeography();
     const before=geo.forestStock[point.index];
     const missing=geo.forestCapacity[point.index]-before;

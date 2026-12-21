@@ -2646,6 +2646,21 @@ export function setupManagementUI(){
  // row caps as the single low-end strategy.
 
  document.querySelectorAll("[data-command-tab]").forEach(b=>b.addEventListener("click",()=>{const nextPanel=b.dataset.commandTab||"government";if(nextPanel==="chronicle")resetTimelineView(state.year);activePanel=nextPanel;render(true);setCommandModalOpen(true);}));
+ // Survey the map centre tile: opens Explore pinned to the ground the player
+ // is looking at, so frontier forests and geology can be read and worked with
+ // the same tree survey buttons as legacy parcels.
+ $("survey-center-btn")?.addEventListener("click",e=>{
+  e.preventDefault();
+  const canvas=$("canvas"),rect=canvas?.getBoundingClientRect();
+  if(!rect||rect.width<=0||rect.height<=0)return;
+  const cell=48*Math.max(0.001,Number(state.zoom)||1);
+  const tileX=Math.floor(((Number(state.camera?.x)||0)+rect.width/2)/cell);
+  const tileY=Math.floor(((Number(state.camera?.y)||0)+rect.height/2)/cell);
+  if(!focusExpeditionSurvey(tileX,tileY))return;
+  activePanel="explore";render(true);setCommandModalOpen(true);
+  toast("SURVEY · "+tileX+", "+tileY);
+ });
+
   document.querySelector("#command-modal .command-deck")?.addEventListener("keydown",event=>{
    if(event.ctrlKey||event.metaKey||event.altKey||event.repeat)return;
    const tabs=[...document.querySelectorAll("#command-modal .command-deck [data-command-tab]")];

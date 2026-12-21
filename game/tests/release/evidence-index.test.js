@@ -823,6 +823,27 @@ test("canonical and mirror frontier proofs that disagree on player evidence fail
     }, /summary\.frontierPlayerProof canonical and mirror frontier proofs disagree on evidence\.house/);
 });
 
+test("a frontier player proof without its Prompt 6 loop capture fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { delete data.frontierPlayerProof.canonical.prompt6Loop; });
+    }, /summary\.frontierPlayerProof\.canonical\.prompt6Loop is missing/);
+});
+
+test("a Prompt 6 loop tent that does not span a chunk border fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, SUMMARY.frontierPlayerProof.canonical.capture.replace(/\/frontier-player-proof\.json$/, ""));
+        editJson(resolve(dir, "prompt6-loop/frontier-prompt6-loop.json"), data => { data.evidence.tent.footprintChunks = ["0,6"]; });
+    }, /prompt6 loop canonical tent footprint must span a chunk border/);
+});
+
+test("a Prompt 6 loop whose returned chunk did not apply the new year fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, SUMMARY.frontierPlayerProof.canonical.capture.replace(/\/frontier-player-proof\.json$/, ""));
+        editJson(resolve(dir, "prompt6-loop/frontier-prompt6-loop.json"), data => { data.evidence.unload.regionalAppliedYear = 1; });
+    }, /prompt6 loop canonical returned chunk did not apply the new year/);
+});
+
 test("a documentation shared-tree claim that is missing from the runtime-equivalence artifact fails", () => {
     const root = makeRoot();
     try {

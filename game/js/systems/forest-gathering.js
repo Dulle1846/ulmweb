@@ -38,7 +38,7 @@ import { transitionGameplayAt } from "../world/transition-biomes.js";
 import { vegetationDensityAt } from "../world/vegetation-density.js";
 import { TROPICAL_GOODS } from "../world/tropical-ecology.js";
 import {
-    findNearestResourceNode, getResourceNodeAt, getResourceSiteAt, harvestForest,
+    findNearestResourceNode, getResourceNodeAt, getResourceSiteAt, harvestForest, getTerrainSampleAt,
 } from "./resource-geography.js";
 import { addMedicineStock, tropicalExposure } from "./health.js";
 import { harvestForestGameAt } from "./forest-fauna.js";
@@ -242,15 +242,26 @@ export function resetForestGathering() {
 export function forestProductsAt(x, y, dayOfYear = state.dayOfYear) {
     const node = getResourceNodeAt(x, y);
     if (!node?.forestCapacity || !node.forestStock) return null;
-    const width = Number(state.terrainPixW) || 0;
-    const px = width ? clamp(Math.floor((x + 0.5) * (Number(state.terrainResolution) || 1)), 0, width - 1) : 0;
-    const height = Number(state.terrainPixH) || 0;
-    const py = height ? clamp(Math.floor((y + 0.5) * (Number(state.terrainResolution) || 1)), 0, height - 1) : 0;
-    const mapIndex = py * width + px;
-    const moisture = Number(state.moistureMap?.[mapIndex]) || 0.55;
-    const temperature = Number(state.temperatureMap?.[mapIndex]) || 0.55;
-    const terrainHeight = Number(state.heightMap?.[mapIndex]) || 0.55;
-    const stand = forestStandAt(x + 0.5, y + 0.5, {
+    // Frontier tiles have no legacy pixel maps. Use the same analytic terrain
+    // sample that built the node's stand, and reuse that stand when present so
+    // gathering works on both sides of the old map edge.
+    let moisture = 0.55, temperature = 0.55, terrainHeight = 0.55;
+    if (node.frontier) {
+        const sample = getTerrainSampleAt(Math.floor(x), Math.floor(y));
+        moisture = Number(sample.moisture) || 0.55;
+        temperature = Number(sample.temperature) || 0.55;
+        terrainHeight = Number(sample.height) || 0.55;
+    } else {
+        const width = Number(state.terrainPixW) || 0;
+        const px = width ? clamp(Math.floor((x + 0.5) * (Number(state.terrainResolution) || 1)), 0, width - 1) : 0;
+        const height = Number(state.terrainPixH) || 0;
+        const py = height ? clamp(Math.floor((y + 0.5) * (Number(state.terrainResolution) || 1)), 0, height - 1) : 0;
+        const mapIndex = py * width + px;
+        moisture = Number(state.moistureMap?.[mapIndex]) || 0.55;
+        temperature = Number(state.temperatureMap?.[mapIndex]) || 0.55;
+        terrainHeight = Number(state.heightMap?.[mapIndex]) || 0.55;
+    }
+    const stand = node.forestStand || forestStandAt(x + 0.5, y + 0.5, {
         seed: Number(state.worldSeed) || 1,
         moisture, temperature, height: terrainHeight,
         climate: state.worldOptions?.climate || "temperate",

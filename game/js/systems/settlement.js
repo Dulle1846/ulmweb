@@ -332,6 +332,11 @@ export function canSettleNewcomer() {
     return { ok: true, reason: null };
 }
 
+export function getSettlementWaterNeed() {
+    const city = ensureSettlementState();
+    return city.needs.summary ? Number(city.needs.summary.water) || 0 : null;
+}
+
 export function getSettlementSnapshot() {
     const city = ensureSettlementState();
     return {

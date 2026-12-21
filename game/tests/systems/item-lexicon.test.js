@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 import {
     BASE_ITEMS, buildItemCatalog, createCraftedItem, appendCraftedItem,
     normalizeCraftedItem, validateCraftedItems, ITEM_CATEGORIES, MAX_CRAFTED_ITEMS,
-    CRAFTED_ITEM_STATUSES, normalizeCraftedStatus, craftedUseAmount, craftedUseOptions
+    CRAFTED_ITEM_STATUSES, normalizeCraftedStatus, craftedUseAmount, craftedUseOptions,
+    normalizeCraftedItems, compactCraftedItemsForSave
 } from "../../js/systems/item-lexicon.js";
 import { CRAFTED_ITEM_USES } from "../../js/systems/city-config.js";
 import { openCategories } from "../../js/presentation/item-lexicon-panel.js";
@@ -177,6 +178,18 @@ test("the lexicon panel really wires status-aware commit controls", async () => 
     assert.ok(config.includes("export const CRAFTED_ITEM_USES"));
 });
 
+test("saved crafted items omit derived prose and reload as the same records", async () => {
+    const item = createCraftedItem(forgedOptions());
+    const compact = compactCraftedItemsForSave([item]);
+    const restored = normalizeCraftedItems(JSON.parse(JSON.stringify(compact)));
+    assert.deepEqual(restored, [item], "a compact save restores every field of the crafted item");
+    assert.ok(JSON.stringify(compact).length < JSON.stringify([item]).length * 0.65,
+        "the save keeps authored fields instead of regenerated catalogue prose");
+    const custom = normalizeCraftedItem({ ...JSON.parse(JSON.stringify(item)), detail: "Hand-written provenance kept for the player." });
+    const customRoundTrip = normalizeCraftedItems(JSON.parse(JSON.stringify(compactCraftedItemsForSave([custom]))));
+    assert.equal(customRoundTrip[0].detail, "Hand-written provenance kept for the player.");
+});
+
 test("the save and management contracts actually wire the crafted archive", async () => {
     const [main, saveRuntime, migrations, validation, management] = await Promise.all([
         readFile(new URL("../../js/app/main.js", import.meta.url), "utf8"),
@@ -186,7 +199,7 @@ test("the save and management contracts actually wire the crafted archive", asyn
         readFile(new URL("../../js/presentation/management-ui.js", import.meta.url), "utf8"),
     ]);
     const compactSaveRuntime = saveRuntime.replace(/\s+/g, "");
-    assert.ok(migrations.includes("7:snapshot=>") && compactSaveRuntime.includes("craftedItems:normalizeCraftedItems(state.craftedItems||[])"));
+    assert.ok(migrations.includes("7:snapshot=>") && compactSaveRuntime.includes("craftedItems:compactCraftedItemsForSave(state.craftedItems||[])"));
     assert.ok(compactSaveRuntime.includes("state.craftedItems=normalizeCraftedItems(snapshot.craftedItems)"));
     assert.ok(validation.includes("validateCraftedItems"));
     assert.ok(management.includes("renderItemLexicon(panel)"),

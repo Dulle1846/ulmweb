@@ -2,6 +2,7 @@
 // currently travelling there. All numbers come from the expedition snapshot;
 // this module never advances travel or pays loot itself.
 import { state } from "../core/state.js";
+import { FRONTIER_LIMIT, frontierEnabled } from "../world/frontier.js";
 import { getExpeditionSnapshot } from "../systems/expeditions.js";
 import { getSpecialBiomeSnapshot } from "../systems/special-biome-state.js";
 import { getTransitionSurvey, transitionAt, transitionGameplayFor } from "../world/transition-biomes.js";
@@ -509,11 +510,17 @@ export function focusExpeditionSurvey(x, y) {
     const wx = Math.floor(Number(x));
     const wy = Math.floor(Number(y));
     if (!Number.isFinite(wx) || !Number.isFinite(wy)) return false;
+    // The shared survey cursor reaches the analytic frontier as well as the
+    // legacy rectangle. Without this clamp a frontier parcel snapped back to
+    // the old map edge and its trees could not be surveyed or felled.
     const W = Math.max(1, Math.floor(Number(state.worldW) || 1));
     const H = Math.max(1, Math.floor(Number(state.worldH) || 1));
+    const frontier = frontierEnabled();
+    const minX = frontier ? -FRONTIER_LIMIT : 0, maxX = frontier ? FRONTIER_LIMIT : W - 1;
+    const minY = frontier ? -FRONTIER_LIMIT : 0, maxY = frontier ? FRONTIER_LIMIT : H - 1;
     surveyFocus = {
-        x: Math.max(0, Math.min(W - 1, wx)),
-        y: Math.max(0, Math.min(H - 1, wy)),
+        x: Math.max(minX, Math.min(maxX, wx)),
+        y: Math.max(minY, Math.min(maxY, wy)),
     };
     surveyFocusPinned = true;
     return true;

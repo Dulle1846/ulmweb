@@ -20,9 +20,21 @@ const routeCacheStats = { hits: 0, misses: 0, searches: 0, nodes: 0 };
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const finite = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 
-function pointSample(x, y) {
+// The router only needs relief, hydrography and biome, never ground details.
+// A route search asks for the same coarse cell centres and segment endpoints
+// several times; memoising the pure terrain sample inside one search removes
+// most procedural noise work on a low-end CPU without changing any route.
+function pointSample(x, y, memo = null) {
+    const key = memo ? x + "," + y : null;
+    if (memo && memo.has(key)) return memo.get(key);
     try {
-        return sampleFrontier(x, y, state.worldOptions, { ground: true });
+        const raw = sampleFrontier(x, y, state.worldOptions);
+        const sample = {
+            h: raw.h, sea: raw.sea, m: raw.m, t: raw.t, biome: raw.biome,
+            river: raw.river, lake: raw.lake, relief: raw.relief,
+        };
+        if (memo && memo.size < 12000) memo.set(key, sample);
+        return sample;
     } catch {
         return { h: 0.5, sea: 0.33, m: 0.5, t: 0.5, biome: "meadow", river: 0, lake: 0, relief: 0.2, generation: true };
     }
@@ -31,12 +43,12 @@ function pointSample(x, y) {
 // Returns { ok, water, bridge, pass, forest, cost, h, relief }. `water` is
 // true only for open sea/lake water that is not a crossable river or lake
 // shore. Rivers and lakes can be bridged at a steep cost when bridges are on.
-export function globalTerrainStep(x, y, { allowBridges = true, isWalkable = null, roadFactor = true } = {}) {
+export function globalTerrainStep(x, y, { allowBridges = true, isWalkable = null, roadFactor = true, sampleMemo = null } = {}) {
     const tx = Math.floor(x), ty = Math.floor(y);
     if (Math.abs(tx) > FRONTIER_LIMIT || Math.abs(ty) > FRONTIER_LIMIT) {
         return { ok: false, water: true, bridge: false, pass: false, forest: false, cost: Infinity, h: 0, relief: 0 };
     }
-    const sample = pointSample(x, y);
+    const sample = pointSample(x, y, sampleMemo);
     const sea = Number(sample.sea) || Number(state.seaLevel) || 0.33;
     const h = finite(sample.h, 0.5);
     const river = clamp(finite(sample.river, 0), 0, 1);
@@ -289,6 +301,7 @@ export function findChunkRoute(startX, startY, targetX, targetY, options = {}) {
     const normalized = {
         allowBridges: options.allowBridges !== false,
         isWalkable: typeof options.isWalkable === "function" ? options.isWalkable : null,
+        sampleMemo: new Map(),
     };
     const maxNodes = Math.max(64, Math.min(20000, Math.floor(finite(options.maxNodes, 6000))));
     const cacheKey = routeCacheKey(sx, sy, tx, ty, normalized);

@@ -922,7 +922,7 @@ const HIERARCHICAL_TRIGGER_DISTANCE = 64;
 const HIERARCHICAL_LOCAL_CAP = 5000;
 const HIERARCHICAL_GRID_CACHE_LIMIT = 24;
 const hierarchicalGridCache = new Map();
-const pathCacheStats = { hits: 0, misses: 0, evictions: 0, invalidations: 0, routeHits: 0, routeMisses: 0 };
+const pathCacheStats = { hits: 0, misses: 0, evictions: 0, invalidations: 0, routeHits: 0, routeMisses: 0, chunkDirect: 0 };
 const PATH_RESULT_CACHE_LIMIT = 512;
 const pathResultCache = new Map();
 let pathResultWorldKey = null;
@@ -983,6 +983,7 @@ export function clearPathCache() {
     pathCacheStats.invalidations = 0;
     pathCacheStats.routeHits = 0;
     pathCacheStats.routeMisses = 0;
+    pathCacheStats.chunkDirect = 0;
 }
 
 function getReachableTiles(startX, startY) {
@@ -1181,21 +1182,37 @@ export function findPath(startX,startY,targetX,targetY,maxNodes=1800){
         return cached ? cached.slice() : cached;
     }
     pathCacheStats.routeMisses++;
-    const direct = findPathDirect(startX,startY,targetX,targetY,maxNodes);
-    let result = direct;
-    // Only a search that hit the node guard gets the hierarchical retry.
-    // Genuinely unreachable targets must stay cheap and return null.
-    if (!result && lastDirectPathResult === "cap"
-        && Math.max(Math.abs(targetX - startX), Math.abs(targetY - startY)) >= HIERARCHICAL_TRIGGER_DISTANCE) {
-        result = findHierarchicalPath(startX,startY,targetX,targetY);
+    const legacyOutside = (x, y) => x < 0 || y < 0 || x >= worldWidth() || y >= worldHeight();
+    const crossesChunk = Math.floor(startX / 32) !== Math.floor(targetX / 32) || Math.floor(startY / 32) !== Math.floor(targetY / 32);
+    const frontierStraight = Math.hypot(targetX - startX, targetY - startY);
+    // A dense local BFS on frontier ground samples procedural terrain for
+    // every visited tile. A long route outside the legacy map would hit the
+    // 6000-tile guard twice (direct and hierarchical) before the chunk router
+    // even starts, freezing a low-end CPU for seconds when a carrier or new
+    // building asks for a supply route. Beyond local walking range, hand the
+    // request straight to the bounded global chunk router. Short same-chunk
+    // walks keep the precise dense grid for bridges, doors and hazards.
+    const frontierLong = frontierEnabled()
+        && (legacyOutside(Math.floor(startX), Math.floor(startY)) || legacyOutside(Math.floor(targetX), Math.floor(targetY)))
+        && frontierStraight > 16;
+    let result = null;
+    if (frontierLong) {
+        lastDirectPathResult = "cap";
+        pathCacheStats.chunkDirect++;
+    } else {
+        result = findPathDirect(startX,startY,targetX,targetY,maxNodes);
+        // Only a search that hit the node guard gets the hierarchical retry.
+        // Genuinely unreachable targets must stay cheap and return null.
+        if (!result && lastDirectPathResult === "cap"
+            && Math.max(Math.abs(targetX - startX), Math.abs(targetY - startY)) >= HIERARCHICAL_TRIGGER_DISTANCE) {
+            result = findHierarchicalPath(startX,startY,targetX,targetY);
+        }
     }
     // Global fallback: routes over signed world coordinates and unloaded
     // chunks use the bounded coarse chunk router instead of the legacy dense
     // grid or the capped local window. Existing buildings, hazards and bridge
     // roads are honoured through isChunkRouteWalkable.
     if (!result) {
-        const legacyOutside = (x, y) => x < 0 || y < 0 || x >= worldWidth() || y >= worldHeight();
-        const crossesChunk = Math.floor(startX / 32) !== Math.floor(targetX / 32) || Math.floor(startY / 32) !== Math.floor(targetY / 32);
         if (legacyOutside(Math.floor(startX), Math.floor(startY)) || legacyOutside(Math.floor(targetX), Math.floor(targetY)) || (crossesChunk && lastDirectPathResult === "cap")) {
             const chunkRoute = findChunkRoute(startX, startY, targetX, targetY, {
                 maxNodes: Math.max(1200, Math.min(12000, Math.floor(maxNodes) * 2)),

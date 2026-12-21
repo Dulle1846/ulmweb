@@ -6,8 +6,8 @@ import { hasResourcesFor } from "../systems/resources.js";
 import { ROAD_TYPES,getRoadCount,setRoadBuildMode,clearRoadBuildMode,getRoadBuildMode,getRoadConditionSnapshot,repairWornRoads } from "../systems/roads.js";
 import { BUILD_MENU, BUILDING_LABELS, HOUSING_TIERS, RECIPES, SERVICE_DEFINITIONS, CONSTRUCTION_SHARE, costShare, isHousingType } from "../systems/city-config.js";
 import { getBuildingCost } from "../systems/construction.js";
-import { getCitySummary, getLogisticsSnapshot } from "../systems/logistics.js";
-import { getSettlementSnapshot } from "../systems/settlement.js";
+import { getCityBuildSummary, getLogisticsHeadline } from "../systems/logistics.js";
+import { getSettlementWaterNeed } from "../systems/settlement.js";
 
 let activeCategory="roads";
 let recommendedBuild=null;
@@ -174,20 +174,35 @@ function renderBuildOptions(){
     renderBuildSummary();
 }
 function renderBuildSummary(){
-    const summary=getCitySummary(),logistics=getLogisticsSnapshot(),settlement=getSettlementSnapshot();
+    const summary=getCityBuildSummary(),headline=getLogisticsHeadline();
     const set=(id,value)=>{const element=document.getElementById(id);if(element)element.textContent=String(value);};
     set("city-site-count",summary.construction);
     set("city-carrier-count",summary.carriers);
     set("city-job-count",summary.activeJobs);
-    set("city-water-need",settlement.needs?Math.round(settlement.needs.water*100)+"%":"—");
+    const water=getSettlementWaterNeed();
+    set("city-water-need",water===null?"—":Math.round(water*100)+"%");
     const warehouse=summary.warehouses?.rows?.[0];
     set("city-warehouse-count",summary.warehouses?.rows?.length||0);
     const stock=document.getElementById("city-warehouse-stock");
     if(stock)stock.textContent=warehouse?summary.warehouses.used+" / "+summary.warehouses.capacity+" storage used · "+summary.warehouses.reservedIn+" reserved in · "+summary.warehouses.reservedOut+" reserved out":"No supplied warehouse";
-    const blocked=logistics.jobs.filter(job=>job.status==="blocked"||job.reason).length;
+    const blocked=headline.blocked;
     const fleet=document.getElementById("city-logistics-note");
-    const rejected=logistics.lastRejection?" · last order rejected: "+logistics.lastRejection.reason:"";
+    const rejected=headline.lastRejection?" · last order rejected: "+headline.lastRejection.reason:"";
     if(fleet)fleet.textContent=(blocked?blocked+" delivery job"+(blocked===1?"":"s")+" blocked · inspect the building register":summary.activeJobs+" active delivery job"+(summary.activeJobs===1?"":"s")+" · "+summary.carriers+" carrier"+(summary.carriers===1?"":"s"))+rejected;
+}
+// Arming or clearing a placement only changes which option is selected. The
+// full options markup and its city/logistics summary are expensive on a
+// low-end device, so never rebuild them on the click that picks a building.
+function syncBuildSelection(){
+    const container=document.getElementById("build-options");
+    if(!container)return;
+    const count=document.getElementById("road-count");
+    if(count)count.textContent=String(getRoadCount());
+    const selectedRoad=getRoadBuildMode();
+    container.querySelectorAll("[data-road-type]").forEach(button=>button.classList.toggle("is-selected",Number(state.directBuildType)==null&&button.dataset.roadType===selectedRoad));
+    container.querySelector("[data-road-route]")?.classList.toggle("is-selected",Number(state.directBuildType)==null&&selectedRoad==="route");
+    container.querySelector("[data-road-remove]")?.classList.toggle("is-selected",Number(state.directBuildType)==null&&selectedRoad==="remove");
+    container.querySelectorAll("[data-build-type]").forEach(button=>button.classList.toggle("is-selected",Number(button.dataset.buildType)===Number(state.directBuildType)));
 }
 function startRoad(type){
     if(!setRoadBuildMode(type))return;
@@ -198,7 +213,7 @@ function startRoad(type){
         status.dataset.roadMode=type;
         status.textContent=type==="remove"?"BULLDOZE SELECTED · CLICK OR DRAG OVER ROADS · ESC TO CANCEL":type==="route"?"ROUTE PLANNER · GRAVEL ROAD · CLICK START TILE, THEN DESTINATION · ESC TO CANCEL":ROAD_TYPES[type].label.toUpperCase()+" SELECTED · CLICK OR DRAG ON THE MAP · BRIDGES OVER RIVER OR LAKE SHORES · ESC TO CANCEL";
     }
-    renderBuildOptions();
+    syncBuildSelection();
 }
 function startBuilding(type){
     const cost=getBuildingCost(type);
@@ -215,7 +230,7 @@ function startBuilding(type){
         status.dataset.buildKind="direct";
         status.textContent="PLACE "+BUILDING_LABELS[type].toUpperCase()+" · CLICK A DRY SITE · FULL COST "+formatCost(cost)+" · ESC TO CANCEL";
     }
-    renderBuildOptions();
+    syncBuildSelection();
 }
 export function cancelBuildPlacement(message="BUILD MODE CANCELLED"){
     const active=Boolean(getRoadBuildMode()||state.directBuildType);
@@ -223,7 +238,7 @@ export function cancelBuildPlacement(message="BUILD MODE CANCELLED"){
     clearRoadBuildMode();
     showCancel(false);
     setStatus(message);
-    renderBuildOptions();
+    syncBuildSelection();
     return active;
 }
 export function openBuildPanel(category,type=null){

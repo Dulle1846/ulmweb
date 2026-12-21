@@ -24,6 +24,8 @@ def read(rel):
 front = summary["frontierPlayerProof"]
 fcan = read(front["canonical"]["capture"])
 fmir = read(front["mirror"]["capture"])
+lcan = read(front["canonical"]["prompt6Loop"])
+lmir = read(front["mirror"]["prompt6Loop"])
 runs = summary["runs"]
 ap95 = [r["p95Ms"] for r in runs]
 alt = [r["longTasks"] for r in runs]
@@ -45,6 +47,8 @@ def mean_p95(proof):
 
 ev = fcan["evidence"]
 il = fcan["importLoad"]
+lev = lcan["evidence"]
+lil = lcan["importLoad"]
 assert fcan["pageErrors"] == [] and fcan["consoleErrors"] == [] and fmir["pageErrors"] == [] and fmir["consoleErrors"] == []
 assert fcan["actions"] and fmir["actions"]
 assert len(runs) == 6
@@ -52,6 +56,8 @@ assert max(eidle) == 0
 assert max(ap95) <= 55 and max(alt) <= 50 and max(ep95) <= 55 and max(elt) <= 50
 assert max(a["p95Ms"] for a in fcan["actions"] + fmir["actions"]) <= 55
 assert max(a["longTasks"] for a in fcan["actions"] + fmir["actions"]) <= 50
+assert max(a["p95Ms"] for a in lcan["actions"] + lmir["actions"]) <= 55
+assert max(a["longTasks"] for a in lcan["actions"] + lmir["actions"]) <= 50
 
 roles = {
     "version": "3.131.0",
@@ -88,7 +94,14 @@ evidence_para = (
     f"opened a frontier route ({ev['routesBefore']} to {ev['routesAfter']}) and ratified the `{ev['provinceTreaty']}` treaty from province `{ev['envoyProvince']}`. "
     f"Canonical frontier action windows averaged {fmt(mean_p95(fcan))} ms p95 with at most {max_lt(fcan)} long tasks ({action_line(fcan)}); "
     f"mirror windows averaged {fmt(mean_p95(fmir))} ms p95 with at most {max_lt(fmir)} long tasks. "
-    f"The separately timed full realm import took {round(il['durationMs'] / 1000)} s (restore {fmt(il['timings']['restoreMs'])} ms, warm {fmt(il['timings']['warmMs'])} ms). "
+    f"The separate Prompt 6 loop proof completed both hosts inside the same budget ({action_line(lcan)}; mirror max {max_lt(lmir)} long tasks): "
+    f"player house `{lev['house']['id']}` and a frontier tent whose footprint spans chunks {', '.join(lev['tent']['footprintChunks'])} both finished construction while the court chunk was evicted, "
+    f"a planned {len(lev['road']['newTiles'])}-tile road crossed the x=32 chunk border and survived save/reload, unload and return, "
+    f"the reload kept {lev['reload']['after']['roads']} road tiles, {lev['reload']['after']['villagers']} villagers, one felled tree and the gathering ledger, "
+    f"the returned regional ledger applied year {lev['unload']['regionalAppliedYear']} with {lev['unload']['liveBuildings']} live buildings, wildlife and surviving residents, "
+    f"and the frontier trade route was opened ({lev['routesBefore']} to {lev['routesAfter']}). "
+    f"The separately timed full realm import took {round(il['durationMs'] / 1000)} s (restore {fmt(il['timings']['restoreMs'])} ms, warm {fmt(il['timings']['warmMs'])} ms); "
+    f"the Prompt 6 loop reimport took {round(lil['durationMs'] / 1000)} s (restore {fmt(lil['timings']['restoreMs'])} ms, warm {fmt(lil['timings']['warmMs'])} ms). "
     f"Full suite: **{SUITE} / {SUITE}** tests pass."
 )
 print("EVIDENCE PARA:", evidence_para)

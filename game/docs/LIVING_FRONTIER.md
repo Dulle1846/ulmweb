@@ -15,7 +15,13 @@ places. No second engine or parallel political state was added.
   array (`frontierBlockedBuildingTiles` in `js/simulation/villagers.js`).
   Construction sites keep their normal persistence and delivery pipeline, and
   a completed keep or town hall outside the old map registers a real
-  settlement seat with the same founding grant and save round-trip.
+  settlement seat with the same founding grant and save round-trip. Placement
+  checks the nearest stocked warehouse first, so a frontier site tries the
+  local court store before the distant legacy capital, and a frontier resident
+  is recruited as the site builder when the heartland workforce cannot reach
+  the site. A planned cross-chunk road is laid through the real road builder,
+  keeps its tiles and bridges in the road ledger and is restored after
+  reload.
 - **Roads and transport** (`js/systems/road-network.js`,
   `js/systems/roads.js`, `js/simulation/chunk-navigation.js`): roads can be
   planned and built over global chunk routes. The builder emits connected
@@ -50,9 +56,14 @@ places. No second engine or parallel political state was added.
   allows bridge crossings, charges for mountain passes and forest paths and
   accepts a live walkability callback. Villager `findPath` falls back to it
   whenever the legacy dense grid or capped local window cannot serve a
-  cross-chunk destination. The fallback honours frontier building blocks,
-  hazards and built bridges. Units remain ordinary persisted entities, so they
-  are not duplicated or lost at chunk borders.
+  cross-chunk destination; long routes over frontier ground beyond local
+  walking range go straight to the chunk router instead of running two dense
+  per-tile searches that would sample thousands of procedural terrain tiles.
+  The chunk router memoises its pure terrain samples inside each search, so
+  repeated coarse cell centres cost one sample instead of many. The fallback
+  honours frontier building blocks, hazards and built bridges. Units remain
+  ordinary persisted entities, so they are not duplicated or lost at chunk
+  borders.
 - **Diplomacy and kingdoms** (`js/systems/frontier-polities.js`,
   `js/systems/world-map.js`, `js/presentation/world-map-panel.js`): discovered
   frontier regions (8 × 8 chunks) become provinces inside the existing
@@ -133,6 +144,27 @@ inside the 55 ms action-window p95 budget and 50 long-task budget:
 - `tabletop-finish.js` only allows the 1024 px tabletop plate over the legacy
   rectangle (`legacyPlateView`), so crossing the border no longer builds a
   wasted plate.
+- Frontier building placement sorts candidate stores by distance before
+  asking for a delivery route. In local low-end captures the first frontier
+  house click dropped from a 2.8 s extra long task (checking the legacy
+  capital across the map) to under 1 s at 4× CPU, and a border tent click from
+  7.8 s to about 0.2 s in a quiet run; every action window stayed inside the
+  55 ms p95 / 50 long-task budget.
+- Route-planning mode keeps map drag and pan input alive: holding a drag on
+  the map pans the camera instead of painting a road, while a short click
+  still paints a tile or starts a long route (`roadModePaintsOnDrag` /
+  `mapInputBlockedFor`). This lets a player pan to a distant frontier
+  destination while the route tool is armed.
+- `tests/browser/frontier-prompt6-loop.mjs` runs the complete Prompt 6 loop
+  at the same profile: it founds/visits a frontier court, places a house and a
+  frontier tent whose footprint spans the `x=32` chunk border, plans a
+  connected cross-chunk road, surveys/fells/gathers a frontier tree and
+  regional resources, exports and reimports the save, pans far enough to evict
+  the court chunk, lets a full year pass through the visible 4× speed control,
+  returns to the court, and verifies both player buildings finished while the
+  chunk was unloaded, the regional ledger applied the new year with surviving
+  residents/wildlife, the reloaded road network and gathering ledger are
+  intact, and the envoy mission, treaty and frontier trade route complete.
 - `tests/browser/frontier-player-proof.mjs` runs the real player flow at
   600×900 CSS px, DPR 2, 4× CPU throttle, software canvas and the shipped
   low-end presentation preset (70% render scale, performance mode and the
@@ -162,14 +194,16 @@ the IndexedDB chunk store sees frontier changes without a new store.
 `game/tests/world/regional-simulation.test.js` (8 tests) covers deterministic
 profiles, bounded/idempotent annual slices, loaded-chunk exclusion, ecology,
 hazards, wildlife conservation, migration, round-trip, validation, reset and
-envelope rows. `game/tests/world/living-frontier.test.js` (9 tests) covers
+envelope rows. `game/tests/world/living-frontier.test.js` (12 tests) covers
 signed-coordinate routing and caching, terrain classes, bridge persistence and
 sea refusal, multi-chunk road building/restore, real river bridges, villager
 cross-chunk paths and far building blocks, frontier building placement and far
-settlement seats, and frontier polity discovery, missions, trade, conflicts,
-world-map snapshots and validation. `game/tests/world/frontier-materialization.test.js`
+settlement seats, nearest-store route preflight, direct chunk routing for long
+frontier paths, frontier resource nodes, and frontier polity discovery,
+missions, trade, conflicts, world-map snapshots and validation. `game/tests/world/frontier-materialization.test.js`
 (7 tests) covers deterministic materialisation, idempotent reload/re-entry,
 unload folding of player works, year re-application on return, court selection
 with dry sites, deterministic trade/treaty flow and snapshot round-trip.
-`game/tests/browser/frontier-player-proof.mjs` records the low-end mobile
-player proof for both hosts under `artifacts/frontier-player-proof/`.
+`game/tests/browser/frontier-player-proof.mjs` and
+`game/tests/browser/frontier-prompt6-loop.mjs` record the low-end mobile
+player proofs for both hosts under `artifacts/frontier-player-proof/`.

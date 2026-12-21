@@ -337,9 +337,14 @@ for (const side of ["canonical", "mirror"]) {
     const proof = readJson(`${captures}frontier-player-proof.json`);
     if (String(proof.commit || "").toLowerCase() !== S2) throw new Error(`frontier proof ${side} commit ${proof.commit} differs from ${S2}`);
     if (String(proof.version || "") !== VERSION) throw new Error(`frontier proof ${side} version ${proof.version} differs from ${VERSION}`);
+    const prompt6Loop = `${captures}prompt6-loop/frontier-prompt6-loop.json`;
+    const loop = readJson(prompt6Loop);
+    if (String(loop.commit || "").toLowerCase() !== S2) throw new Error(`prompt 6 loop proof ${side} commit ${loop.commit} differs from ${S2}`);
+    if (String(loop.version || "") !== VERSION) throw new Error(`prompt 6 loop proof ${side} version ${loop.version} differs from ${VERSION}`);
     frontierPlayerProof[side] = {
         baseUrl: FRONTIER_ORIGINS[side],
         capture: `${captures}frontier-player-proof.json`,
+        prompt6Loop,
     };
 }
 summary.frontierPlayerProof = frontierPlayerProof;
@@ -389,5 +394,6 @@ console.log("summary written", {
     crashCanonical: chunkPersistenceLifecycle.canonical.flows.crashMidSave?.recoveredRevision ?? null,
     legacyCanonical: chunkPersistenceLifecycle.canonical.flows.legacyMigration?.savedSchema ?? null,
     frontierCanonical: frontierPlayerProof.canonical ? readJson(frontierPlayerProof.canonical.capture).actions.map(a => a.p95Ms) : null,
+    prompt6LoopCanonical: frontierPlayerProof.canonical ? readJson(frontierPlayerProof.canonical.prompt6Loop).actions.map(a => ({ name: a.name, p95Ms: a.p95Ms, longTasks: a.longTasks })) : null,
     suite: SUITE_TESTS,
 });

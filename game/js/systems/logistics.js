@@ -87,19 +87,37 @@ function buildingAt(x, y) {
             y + 0.5 >= entity.y + 0.5 - halfH && y + 0.5 <= entity.y + 0.5 + halfH;
     }) || null;
 }
-function nearestWalkable(x, y) {
+// Ordered walkable tiles around a building. A single nearest tile can sit in a
+// pocket enclosed by houses, so reachability tries several candidates instead
+// of treating the first tile as the building's only entrance.
+function walkableCandidates(x, y, maxRadius = 8) {
     rebuildBlockedBuildingTiles();
     const centerX = Math.floor(number(x)), centerY = Math.floor(number(y));
-    for (let radius = 1; radius <= 8; radius++) {
+    const candidates = [];
+    for (let radius = 1; radius <= maxRadius; radius++) {
         for (let oy = -radius; oy <= radius; oy++) {
             for (let ox = -radius; ox <= radius; ox++) {
                 if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
                 const tx = centerX + ox, ty = centerY + oy;
-                if (isWalkable(tx + 0.5, ty + 0.5) && !state.entities.some(entity => !entity.dead && entity.type === TYPE.VILLAGER && Math.floor(entity.x) === tx && Math.floor(entity.y) === ty)) return { x: tx + 0.5, y: ty + 0.5 };
+                if (isWalkable(tx + 0.5, ty + 0.5) && !state.entities.some(entity => !entity.dead && entity.type === TYPE.VILLAGER && Math.floor(entity.x) === tx && Math.floor(entity.y) === ty)) {
+                    candidates.push({ x: tx + 0.5, y: ty + 0.5 });
+                }
             }
         }
     }
-    return { x: centerX + 0.5, y: centerY + 0.5 };
+    if (!candidates.length) candidates.push({ x: centerX + 0.5, y: centerY + 0.5 });
+    return candidates;
+}
+function nearestWalkable(x, y) {
+    return walkableCandidates(x, y)[0];
+}
+function footprintDistance(entity, x, y) {
+    const base = BUILDING_SIZE[entity?.type] || { w: 1, h: 1 };
+    const scale = Math.max(0.25, Math.min(6, number(entity?.footprintScale, 1)));
+    const halfW = base.w * scale / 2, halfH = base.h * scale / 2;
+    const dx = Math.max(0, Math.abs(x - (number(entity.x) + 0.5)) - halfW);
+    const dy = Math.max(0, Math.abs(y - (number(entity.y) + 0.5)) - halfH);
+    return Math.hypot(dx, dy);
 }
 function isActive(job) {
     return Boolean(job && ACTIVE_STATUSES.includes(job.status));
@@ -476,26 +494,103 @@ function cachedCarrierPath(startX, startY, endX, endY) {
     carrierPathCache.set(key, path);
     return path;
 }
+// A building surrounded by other structures can expose several walkable ring
+// tiles where only one connects to the open map. Remember the entrance tile
+// that last produced a real route so later carriers and load-time warm-up try
+// it first instead of repeating the whole candidate search.
+const preferredEntrances = new Map();
+let preferredEntrancesVersion = "";
+
+function routeRevision() {
+    return (state.buildingCollisionVersion || 0) + ":" + (state.roads?.revision || 0);
+}
+function entranceKey(entity) {
+    return Math.floor(number(entity.x)) + "," + Math.floor(number(entity.y));
+}
+function preferredEntrance(entity, version) {
+    if (preferredEntrancesVersion !== version) {
+        preferredEntrances.clear();
+        preferredEntrancesVersion = version;
+    }
+    return preferredEntrances.get(entranceKey(entity)) || null;
+}
+function rememberEntrance(entity, point, version) {
+    if (preferredEntrancesVersion !== version) {
+        preferredEntrances.clear();
+        preferredEntrancesVersion = version;
+    }
+    if (point) preferredEntrances.set(entranceKey(entity), { x: point.x, y: point.y });
+}
+function bringEntranceFirst(list, preferred) {
+    if (!preferred || !list.length) return list;
+    const index = list.findIndex(point => point.x === preferred.x && point.y === preferred.y);
+    if (index <= 0) return list;
+    return [list[index], ...list.slice(0, index), ...list.slice(index + 1)];
+}
+// Finds a real path between two buildings through a bounded set of walkable
+// entrance tiles. The legacy keep's first ring tile can be a sealed courtyard
+// and a walled frontier site can also have a blocked side. Search one endpoint
+// at a time instead of the full start x end product, cap the attempts, and
+// reuse the successful entrance pair for later routes.
+function findCarrierRoute(a, b, { maxStarts = 4, maxEnds = 12, startPoint = null, maxAttempts = 20 } = {}) {
+    const version = routeRevision();
+    const rawStarts = startPoint ? [startPoint] : walkableCandidates(a.x, a.y).slice(0, maxStarts);
+    const rawEnds = walkableCandidates(b.x, b.y).slice(0, maxEnds);
+    const starts = bringEntranceFirst(rawStarts, preferredEntrance(a, version));
+    const ends = bringEntranceFirst(rawEnds, preferredEntrance(b, version));
+    let firstStart = starts[0] || { x: number(a.x) + 0.5, y: number(a.y) + 0.5 };
+    let firstEnd = ends[0] || { x: number(b.x) + 0.5, y: number(b.y) + 0.5 };
+    const pairs = [];
+    const seen = new Set();
+    const addPair = (start, end) => {
+        if (!start || !end) return;
+        const key = start.x + "," + start.y + ">" + end.x + "," + end.y;
+        if (seen.has(key)) return;
+        seen.add(key);
+        pairs.push([start, end]);
+    };
+    // 1. Alternate starts against the preferred/first end tile.
+    for (const start of starts) addPair(start, ends[0]);
+    // 2. If that end is sealed, try the remaining end tiles from the first start.
+    for (let index = 1; index < ends.length; index++) addPair(starts[0], ends[index]);
+    // 3. Last resort: bounded remaining pairs.
+    for (const start of starts.slice(1)) for (const end of ends.slice(1)) addPair(start, end);
+    for (const [start, end] of pairs.slice(0, maxAttempts)) {
+        if (Math.abs(start.x - end.x) <= 1 && Math.abs(start.y - end.y) <= 1) {
+            rememberEntrance(a, start, version);
+            rememberEntrance(b, end, version);
+            return { start, end, path: [], adjacent: true };
+        }
+        const path = cachedCarrierPath(start.x, start.y, end.x, end.y);
+        if (path) {
+            rememberEntrance(a, start, version);
+            rememberEntrance(b, end, version);
+            return { start, end, path, adjacent: false };
+        }
+    }
+    return { start: firstStart, end: firstEnd, path: null, adjacent: false };
+}
 // Reachability is path-based, not euclidean. Results are cached per collision
 // and road revision because blocking changes invalidate old routes.
 export function hasOverlandRoute(a, b) {
     if (!a || !b) return false;
-    const version = (state.buildingCollisionVersion || 0) + ":" + (state.roads?.revision || 0);
+    const version = routeRevision();
     const key = Math.floor(number(a.x)) + "," + Math.floor(number(a.y)) + ">" + Math.floor(number(b.x)) + "," + Math.floor(number(b.y)) + "@" + version;
     if (routeCache.has(key)) return routeCache.get(key);
-    const start = nearestWalkable(a.x, a.y), end = nearestWalkable(b.x, b.y);
-    const adjacent = Math.abs(start.x - end.x) <= 1 && Math.abs(start.y - end.y) <= 1;
-    const reachable = adjacent || Boolean(findPath(start.x, start.y, end.x, end.y, 2400));
+    const reachable = Boolean(findCarrierRoute(a, b).path);
     if (routeCache.size > ROUTE_CACHE_LIMIT) routeCache.clear();
     routeCache.set(key, reachable);
     return reachable;
 }
 export function clearRouteCache() {
     // Reachability and the immutable A* path share the same collision/road
-    // revision key. A load can restore an older revision, so both maps must be
-    // dropped together or a carrier can follow a route through the old realm.
+    // revision key. A load can restore an older revision, so both maps and the
+    // remembered building entrances must be dropped together or a carrier can
+    // follow a route through the old realm.
     routeCache.clear();
     carrierPathCache.clear();
+    preferredEntrances.clear();
+    preferredEntrancesVersion = "";
 }
 export function routeCacheStats() {
     return { routes: routeCache.size, carrierPaths: carrierPathCache.size };
@@ -505,7 +600,11 @@ export function routeCacheStats() {
 // covers the realm. The cache is keyed by collision/road revision and is only
 // a memo of reachability; simulation results are unchanged.
 export function warmLogisticsRoutes() {
-    const warehouses = getWarehouses();
+    // Materialised frontier seats and stores belong to their own settlements.
+    // Warming routes from every legacy workshop across the world to a distant
+    // frontier keep costs tens of seconds on a low-end CPU; those routes are
+    // computed lazily when a real delivery or construction order needs them.
+    const warehouses = getWarehouses().filter(warehouse => !warehouse.materialized);
     if (!warehouses.length) return 0;
     // Materialised frontier buildings belong to their own settlements. A long
     // journey can leave hundreds of them on the map, so they must not turn the
@@ -1201,24 +1300,22 @@ function spawnCarrier(job, carrierLimit = getCarrierLimit()) {
     const source = entityFromRef(job.from), destination = entityFromRef(job.to);
     if (!source) { job.reason = "Source removed"; job.retryAt = (state.tick || 0) + JOB_RETRY_TICKS; return null; }
     if (!destination) { job.reason = "Destination removed"; job.retryAt = (state.tick || 0) + JOB_RETRY_TICKS; return null; }
-    const start = nearestWalkable(source.x, source.y);
-    let end = nearestWalkable(destination.x, destination.y);
-    let path = cachedCarrierPath(start.x, start.y, end.x, end.y);
-    if (!path && (Math.abs(start.x - end.x) > 1 || Math.abs(start.y - end.y) > 1) && job.to.kind === "warehouse") {
+    let route = findCarrierRoute(source, destination);
+    if (!route.path && job.to.kind === "warehouse") {
         // The nearest store is not reachable. Pick a reachable alternative
         // instead of blocking a carrier on a destination it can never serve.
         if (retargetWarehouse(job, source)) {
             const newTarget = entityFromRef(job.to);
-            end = nearestWalkable(newTarget.x, newTarget.y);
-            path = cachedCarrierPath(start.x, start.y, end.x, end.y);
+            if (newTarget) route = findCarrierRoute(source, newTarget);
         }
     }
-    if (!path && (Math.abs(start.x - end.x) > 1 || Math.abs(start.y - end.y) > 1)) {
+    if (!route.path) {
         job.reason = "No overland route";
         job.retryAt = (state.tick || 0) + JOB_RETRY_TICKS;
         rejectOrder("No overland route to " + refName(job.to), job.kind, job.good);
         return null;
     }
+    const start = route.start, path = route.path;
     const carrier = {
         id: "c" + city.logistics.nextCarrierId++, jobId: job.id, x: start.x, y: start.y,
         home: { x: start.x, y: start.y }, path: path || [], pathIndex: 0,
@@ -1451,7 +1548,7 @@ export function updateLogisticsMovement(deltaSeconds) {
             }
             const end = nearestWalkable(destination.x, destination.y);
             const distance = Math.hypot(carrier.x - end.x, carrier.y - end.y);
-            if (distance <= 1.35) {
+            if (distance <= 1.35 || footprintDistance(destination, carrier.x, carrier.y) <= 1.5) {
                 const result = deliverToDestination(job, carrier);
                 if (result.ok && !carrier.cargo) completeJob(job);
                 else if (!result.ok) {
@@ -1468,7 +1565,8 @@ export function updateLogisticsMovement(deltaSeconds) {
                 }
                 continue;
             }
-            carrier.path = cachedCarrierPath(carrier.x, carrier.y, end.x, end.y) || [];
+            const rejoin = findCarrierRoute({ x: carrier.x, y: carrier.y }, destination, { startPoint: { x: carrier.x, y: carrier.y }, maxEnds: 18 });
+            carrier.path = rejoin.path || [];
             carrier.pathIndex = 0;
             if (!carrier.path.length) {
                 job.status = "blocked";
@@ -1531,6 +1629,25 @@ export function getCarriersForRender() {
     return city.logistics.carriers.filter(carrier => activeIds.has(carrier.id));
 }
 const EMPTY_CARRIERS = Object.freeze([]);
+
+// Headline counters for the build panel. The full snapshot copies the active
+// and finished jobs, ledger and audit for the city panel; the build modal only
+// needs the counts and the last rejection, and on a low-end device the full
+// copy blocked the housing category click for over a second.
+export function getLogisticsHeadline() {
+    const city = ensureCityState();
+    let active = 0, blocked = 0;
+    for (const job of city.logistics.jobs) {
+        if (!isActive(job)) continue;
+        active += 1;
+        if (job.status === "blocked" || job.reason) blocked += 1;
+    }
+    return {
+        active, blocked,
+        carriers: city.logistics.carriers.length,
+        lastRejection: city.logistics.lastRejection || null,
+    };
+}
 
 export function getLogisticsSnapshot() {
     const city = ensureCityState();
@@ -1611,6 +1728,49 @@ export function getCitySummary() {
         blockedJobs: active.filter(job => job.status === "blocked" || job.reason).length,
         construction: state.entities.filter(entity => !entity.dead && entity.construction && entity.construction.stage < 3).length,
         homes: state.entities.filter(entity => !entity.dead && (entity.type === TYPE.TENT || entity.type === TYPE.HOUSE || entity.type === TYPE.STONE_HOUSE)).length
+    };
+}
+
+// Build panel header: same construction, homes and warehouse capacity numbers
+// as getCitySummary(), without building the per-good stock table or scanning
+// every warehouse once per good. Opening a build category runs on every tap
+// and must stay cheap on a low-end device with a large realm.
+export function getCityBuildSummary() {
+    const city = ensureCityState();
+    let activeJobs = 0, blockedJobs = 0, construction = 0, homes = 0;
+    for (const job of city.logistics.jobs) {
+        if (!isActive(job)) continue;
+        activeJobs += 1;
+        if (job.status === "blocked" || job.reason) blockedJobs += 1;
+    }
+    for (const entity of state.entities) {
+        if (!entity || entity.dead) continue;
+        if (entity.construction && entity.construction.stage < 3) construction += 1;
+        if (entity.type === TYPE.TENT || entity.type === TYPE.HOUSE || entity.type === TYPE.STONE_HOUSE) homes += 1;
+    }
+    const rows = getWarehouses().map(warehouse => ({
+        id: warehouse.id, x: warehouse.x, y: warehouse.y, type: warehouse.type,
+        profile: warehouse.warehouse.profile, profileLabel: WAREHOUSE_PROFILES[warehouse.warehouse.profile]?.label || "General store",
+        capacity: warehouse.warehouse.capacity, used: warehouseUsed(warehouse),
+        free: getWarehouseSpace(warehouse), reservedIn: warehouseReservedIn(warehouse),
+        reservedOut: warehouseReservedOut(warehouse)
+    }));
+    const warehouses = {
+        rows,
+        used: rows.reduce((sum, row) => sum + row.used, 0),
+        capacity: rows.reduce((sum, row) => sum + row.capacity, 0),
+        free: rows.reduce((sum, row) => sum + row.free, 0),
+        reservedIn: rows.reduce((sum, row) => sum + row.reservedIn, 0),
+        reservedOut: rows.reduce((sum, row) => sum + row.reservedOut, 0)
+    };
+    return {
+        enabled: city.enabled,
+        warehouses,
+        activeJobs,
+        carriers: city.logistics.carriers.length,
+        blockedJobs,
+        construction,
+        homes
     };
 }
 

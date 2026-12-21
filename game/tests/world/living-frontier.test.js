@@ -8,10 +8,18 @@ import { createMarketState } from "../../js/systems/market.js";
 import {
     initializeSettlementOwners, restoreSettlementOwners, serializeSettlementOwners, syncSettlementSeats,
 } from "../../js/systems/settlement-owners.js";
-import { initializeCityForRealm } from "../../js/systems/logistics.js";
-import { canPlaceBuilding, cancelConstruction, placeDirectBuilding } from "../../js/systems/construction.js";
+import { clearRouteCache, hasOverlandRoute, initializeCityForRealm, routeCacheStats } from "../../js/systems/logistics.js";
+import { canPlaceBuilding, cancelConstruction, getStageNeed, placeDirectBuilding, updateConstruction } from "../../js/systems/construction.js";
 import { spawnEntity } from "../../js/world/entities.js";
-import { chunkBaseline } from "../../js/systems/regional-simulation.js";
+import {
+    chunkBaseline, ensureRegionalChunk, normalizeRegionalSnapshot, restoreRegionalState,
+} from "../../js/systems/regional-simulation.js";
+import {
+    extractStone, generateResourceGeography, getForestStockAt, getFrontierResourceNodeAt,
+    getResourceNodeAt, harvestForest, plantForestAt,
+} from "../../js/systems/resource-geography.js";
+import { forestProductsAt, gatherForestProducts } from "../../js/systems/forest-gathering.js";
+import { fellTreeAt, treeFellingAvailability, treeVegetationParcelAt } from "../../js/systems/tree-vegetation.js";
 import {
     clearChunkRouteCache, chunkNavStats, describeChunkRoute, findChunkRoute, globalTerrainStep,
 } from "../../js/simulation/chunk-navigation.js";
@@ -19,7 +27,7 @@ import {
     clearRoadNetworkCache, buildRoadNetwork, describeRoadNetwork, planRoadNetwork, restoreRoadRoutes, roadTilesForRoute,
 } from "../../js/systems/road-network.js";
 import { isBridgeWater, placeBridge, placeRoad, restoreRoads, roadStructureAt, serializeRoads } from "../../js/systems/roads.js";
-import { findPath, isWalkable, rebuildBlockedBuildingTiles } from "../../js/simulation/villagers.js";
+import { clearPathCache, findPath, getPathCacheStats, isWalkable, rebuildBlockedBuildingTiles } from "../../js/simulation/villagers.js";
 import {
     ensureWorldMap, getWorldMapSnapshot, normalizeWorldMapSnapshot, updateWorldMap, validateWorldMapSnapshot,
 } from "../../js/systems/world-map.js";
@@ -244,9 +252,12 @@ test("road builder raises real bridges over a frontier river and restores their 
 
 test("villagers path across chunk borders, respect far buildings and walk built bridges", () => {
     setupFrontier();
+    clearPathCache();
     const sx = SITES.start.x + 0.5, sy = SITES.start.y + 0.5, tx = SITES.far.x + 0.5, ty = SITES.far.y + 0.5;
+    const directBefore = getPathCacheStats().chunkDirect;
     const path = findPath(sx, sy, tx, ty, 1800);
     assert.ok(Array.isArray(path) && path.length > 10, "a far frontier destination gets a global route");
+    assert.ok(getPathCacheStats().chunkDirect > directBefore, "a long frontier route must use the global chunk router directly instead of dense per-tile BFS");
     const last = path[path.length - 1];
     assert.ok(Math.abs(last.x - tx) < 1.5 && Math.abs(last.y - ty) < 1.5, "the route ends at the requested target");
     assert.ok(path.some(point => Math.floor(point.x / 32) !== Math.floor(sx / 32)), "the path leaves the starting chunk");
@@ -318,6 +329,46 @@ test("buildings and settlement seats work in newly generated frontier regions", 
     assert.ok(restoredSeat, "the far settlement seat survives save and restore");
     assert.equal(restoredSeat.x, far.x);
     assert.equal(restoredSeat.y, far.y);
+});
+
+test("frontier construction reaches a stocked legacy keep and recruits a local builder", () => {
+    setupFrontier();
+    state.seasonIndex = 0;
+    state.isPaused = false;
+    state.resources = { wood: 9000, stone: 9000, gold: 9000, food: 9000 };
+    // The first walkable ring around a keep can be a sealed courtyard between
+    // neighbouring keeps. The router must try other entrances instead of
+    // reporting the stocked capital unreachable.
+    const keep = spawnEntity(80, 80, TYPE.KEEP);
+    spawnEntity(76, 78, TYPE.KEEP);
+    spawnEntity(78, 76, TYPE.KEEP);
+    spawnEntity(80, 78, TYPE.KEEP);
+    initializeCityForRealm({ seedWarehouse: true });
+    const site = SITES.mid;
+    const home = spawnEntity(site.x + 4, site.y, TYPE.HOUSE);
+    assert.ok(keep && home, "test keeps and the frontier home must spawn");
+    revealFrontierArea(site.x, site.y, 14);
+    const placed = placeDirectBuilding(TYPE.TENT, site.x, site.y);
+    assert.equal(placed.ok, true, placed.reason || "frontier tent should be placeable");
+    const tent = placed.entity;
+    assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER).length, 0, "the legacy realm starts without villagers in this fixture");
+    assert.equal(hasOverlandRoute(tent, keep), true, "the frontier site reaches a stocked legacy keep around a sealed courtyard");
+    state.tick = 12;
+    updateConstruction();
+    assert.ok(state.city.logistics.jobs.some(job => job.kind === "construction" && job.to?.id === tent.id && job.good === "planks"), "construction requests a real plank delivery");
+    let sawBuilder = false;
+    for (let step = 0; step < 60 && tent.construction.stage < 3; step++) {
+        const need = getStageNeed(tent);
+        if (need) tent.construction.delivered[need.good] = need.quantity;
+        updateConstruction();
+        if (state.entities.some(entity => !entity.dead && entity.type === TYPE.VILLAGER && entity.workplace === tent)) sawBuilder = true;
+    }
+    assert.equal(sawBuilder, true, "a frontier resident becomes the site builder instead of waiting forever");
+    assert.equal(tent.construction.stage, 3, "the frontier tent finishes all construction stages");
+    assert.ok(Number(tent.construction.completedTick) > 0, "completion tick is recorded");
+    const builders = state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER && entity.workplace === tent);
+    assert.equal(builders.length, 1, "exactly one local builder is spawned for the site");
+    assert.equal(builders[0].home.x, home.x, "the new resident keeps the nearby frontier home as household anchor");
 });
 
 test("frontier provinces join the existing world map and diplomacy ledger", () => {
@@ -406,4 +457,116 @@ test("frontier provinces join the existing world map and diplomacy ledger", () =
     const annual = updateWorldMap();
     assert.equal(worldMap.lastFrontierPolityYear, 6, "the annual world-map tick advances frontier polities");
     assert.ok(annual.totals.frontierProvinces >= snapshot.frontierProvinces.length);
+});
+
+
+test("frontier forest and stone nodes support deterministic survey, felling, gathering, planting and persistence", () => {
+    setupFrontier();
+    generateResourceGeography(424242);
+    const forest = { x: 176, y: 80 };
+    let forestNode = null;
+    search: for (let y = 64; y < 96; y += 1) {
+        for (let x = 160; x < 192; x += 1) {
+            const node = getFrontierResourceNodeAt(x, y);
+            if (node?.forestCapacity >= 24 && node.forestStock >= node.forestCapacity * 0.65) {
+                forest.x = x; forest.y = y; forestNode = node;
+                break search;
+            }
+        }
+    }
+    assert.ok(forestNode, "the frontier scan finds a real wooded chunk tile");
+    assert.equal(forestNode.frontier, true);
+    assert.equal(getResourceNodeAt(forest.x, forest.y)?.frontier, true, "player queries reach frontier nodes");
+    assert.deepEqual(getForestStockAt(forest.x, forest.y), {
+        x: forest.x, y: forest.y, forestStock: forestNode.forestStock,
+        forestCapacity: forestNode.forestCapacity, frontier: true,
+    });
+
+    const full = getResourceNodeAt(forest.x, forest.y);
+    assert.equal(full.forestCapacity, forestNode.forestCapacity);
+    assert.equal(full.forestStock, forestNode.forestStock);
+    assert.equal(full.forestStand?.forest, true, "frontier node carries the shared living stand");
+    assert.ok(Array.isArray(full.forestSpecies) && full.forestSpecies.length >= 2);
+    assert.ok(full.forestGoods.includes("timber"));
+    assert.ok(full.forestFauna.length >= 1);
+    assert.ok(full.forestWorkFactor > 0 && full.forestWorkFactor <= 1);
+    assert.equal(full.stoneStock, forestNode.stoneStock);
+    assert.equal(full.stoneCapacity, forestNode.stoneCapacity);
+
+    const products = forestProductsAt(forest.x, forest.y, 150);
+    assert.ok(products?.goods?.length, "frontier gathering reads the shared stand without legacy pixel maps");
+    assert.ok(products.goods.some(good => good.category === "wood"), "a wooded frontier tile offers wood");
+
+    const chunk = ensureRegionalChunk(Math.floor(forest.x / 32), Math.floor(forest.y / 32));
+    const densityBefore = chunk.forest;
+    const timberBefore = chunk.resources.timber;
+    const harvested = harvestForest(forest.x, forest.y, 6);
+    assert.equal(harvested, 6, "harvest removes the requested timber on frontier tiles");
+    assert.ok(chunk.forest < densityBefore, "regional forest stock records the local harvest");
+    assert.ok(chunk.resources.timber < timberBefore, "regional timber stock follows the harvest");
+    const afterHarvest = getResourceNodeAt(forest.x, forest.y);
+    assert.equal(afterHarvest.forestStock, forestNode.forestStock - 6, "next query sees exactly the reduced stock");
+
+    const save = normalizeRegionalSnapshot(state.regional);
+    const savedForest = save.chunks[chunk.cx + "," + chunk.cy].forest;
+    const savedTimber = save.chunks[chunk.cx + "," + chunk.cy].resources.timber;
+    restoreRegionalState(JSON.parse(JSON.stringify(save)));
+    assert.equal(getResourceNodeAt(forest.x, forest.y).forestStock, afterHarvest.forestStock, "harvest survives a regional save round-trip");
+    assert.equal(state.regional.chunks[chunk.cx + "," + chunk.cy].forest, savedForest);
+    assert.equal(state.regional.chunks[chunk.cx + "," + chunk.cy].resources.timber, savedTimber);
+
+    assert.equal(treeFellingAvailability(forest.x, forest.y).ok, true, "the survey offers felling on a wooded frontier parcel");
+    const parcel = treeVegetationParcelAt(forest.x, forest.y);
+    assert.ok(parcel.individuals.length >= 2, "the parcel names the frontier stand's trees");
+    assert.equal(parcel.actions.fell.ok, true, "the survey fell action is usable");
+    assert.equal(parcel.actions.gather.ok, true, "the survey gather action is usable");
+    const fell = fellTreeAt(forest.x, forest.y);
+    assert.equal(fell.ok, true, fell.reason || "frontier tree felling succeeds");
+    assert.ok(fell.taken >= 2, "felling yields timber from the regional stand");
+    assert.ok(state.resources.wood > 9000, "felled timber reaches the royal stock");
+    assert.equal(state.treeVegetation.tiles[forest.x + ":" + forest.y].felled.length, 1, "the stump is recorded on the frontier tile");
+
+    const gathered = gatherForestProducts(forest.x, forest.y, { dayOfYear: 150, year: 2 });
+    assert.equal(gathered.ok, true, gathered.reason || "frontier foraging succeeds");
+    assert.ok(gathered.goods.length >= 1 && gathered.goods.some(good => good.amount > 0));
+    const secondGather = gatherForestProducts(forest.x, forest.y, { dayOfYear: 150, year: 2 });
+    assert.equal(secondGather.ok, false, "the daily gather cooldown applies on frontier tiles too");
+    assert.match(secondGather.reason, /already gathered/i);
+
+    const stockAfterFell = getResourceNodeAt(forest.x, forest.y).forestStock;
+    const planted = plantForestAt(forest.x, forest.y, 4);
+    assert.equal(planted, 4, "planting restores the local frontier stand");
+    assert.equal(getResourceNodeAt(forest.x, forest.y).forestStock, stockAfterFell + 4);
+    assert.ok(chunk.forest > densityBefore - 12 && chunk.forest <= chunk.forestCapacity, "the chunk density stays bounded");
+
+    // Deterministic high-ground frontier quarry tile for seed 424242.
+    const stone = getFrontierResourceNodeAt(200, -2040);
+    assert.ok(stone && stone.stoneCapacity >= 8 && stone.stoneStock >= 4, "the frontier exposes stone-bearing high ground");
+    const stoneChunk = ensureRegionalChunk(Math.floor(stone.x / 32), Math.floor(stone.y / 32));
+    const stoneDensityBefore = stoneChunk.resources.stone;
+    const stoneTaken = extractStone(stone.x, stone.y, 3);
+    assert.equal(stoneTaken, 3, "stone extraction works on frontier tiles");
+    assert.ok(stoneChunk.resources.stone < stoneDensityBefore, "regional stone stock records the extraction");
+    assert.equal(getFrontierResourceNodeAt(stone.x, stone.y).stoneStock, stone.stoneStock - 3);
+});
+
+test("frontier building placement checks the nearest stocking warehouse first", () => {
+    setupFrontier();
+    state.isPaused = false;
+    state.resources = { wood: 9000, stone: 9000, gold: 9000, food: 9000 };
+    spawnEntity(80, 80, TYPE.KEEP);
+    initializeCityForRealm({ seedWarehouse: true });
+    // Put an unreachable materialised keep in deep sea before the legacy keep.
+    // An unsorted placement check would try this far store first; the nearest
+    // reachable store must be checked first so placement stays cheap.
+    state.entities.unshift({
+        id: "fr-sea-keep", type: TYPE.KEEP, x: DEEP_SEA_TILE.x, y: DEEP_SEA_TILE.y,
+        hp: 100, construction: null, materialized: true, isBuilding: () => true, isKing: false,
+    });
+    const site = SITES.mid;
+    revealFrontierArea(site.x, site.y, 14);
+    clearRouteCache();
+    const placed = placeDirectBuilding(TYPE.TENT, site.x, site.y);
+    assert.equal(placed.ok, true, placed.reason || "frontier tent should be placeable");
+    assert.equal(routeCacheStats().routes, 1, "placement must stop after the nearest reachable warehouse route");
 });

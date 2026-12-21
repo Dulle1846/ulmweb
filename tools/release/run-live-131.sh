@@ -1,6 +1,6 @@
 #!/bin/bash
 # Versioned 3.131.0 live-capture runner. Captures all live streaming, playtest,
-# lifecycle and frontier proofs for both hosts sequentially.
+# lifecycle, frontier and full Prompt 6 frontier-loop proofs for both hosts sequentially.
 # Usage: bash tools/release/run-live-131.sh <40-hex-runtime-commit>
 # Optional environment overrides used by parallel host runners:
 #   KAC_LIVE_HOSTS (space separated canonical/mirror), KAC_LIVE_LOG, KAC_LIVE_STATUS,
@@ -50,6 +50,9 @@ for SIDE in $HOST_LIST; do
         run_step "lifecycle-$SIDE" "$LIFE_DIR/proof.json" node tests/browser/chunk-persistence-lifecycle.mjs || break
     FRONTIER_BASE_URL="$HOST" FRONTIER_COMMIT="$COMMIT" FRONTIER_VERSION="$VERSION" FRONTIER_OUT="$FRONT_DIR" \
         run_step "frontier-$SIDE" "$FRONT_DIR/frontier-player-proof.json" node tests/browser/frontier-player-proof.mjs || break
+    LOOP_DIR="$FRONT_DIR/prompt6-loop"
+    FRONTIER_BASE_URL="$HOST" FRONTIER_COMMIT="$COMMIT" FRONTIER_VERSION="$VERSION" FRONTIER_OUT="$LOOP_DIR" \
+        run_step "prompt6-loop-$SIDE" "$LOOP_DIR/frontier-prompt6-loop.json" node tests/browser/frontier-prompt6-loop.mjs || break
 done
 if [ ! -s "$STATUS" ]; then echo "ALL_DONE" > "$STATUS"; fi
 say "STATUS $(cat "$STATUS")"

@@ -9,7 +9,7 @@ import {
     evacuateBuildingInventory, setWarehouseProfile, getWarehouseProfile, depositGood, withdrawGood, getWarehouseSpace,
     addLocalOutput, consumeFromWarehouse, getLocalWarehouseStock, getGoodsAudit, getPhysicalStock, getAvailableOutput,
     getPhysicalStockMap, openGoodsBookForNewRealm, warmLogisticsRoutes, clearRouteCache, routeCacheStats,
-    normalizeLegacyWarehouseCapacity, recordResourceMovement, MAX_LOGISTICS_JOBS, MAX_CARRIERS, JOB_PRIORITIES
+    normalizeLegacyWarehouseCapacity, recordResourceMovement, getCitySummary, getCityBuildSummary, MAX_LOGISTICS_JOBS, MAX_CARRIERS, JOB_PRIORITIES
 } from "../../js/systems/logistics.js";
 import { payForCard } from "../../js/systems/resources.js";
 import { executeTrade, getTradePartners } from "../../js/systems/market.js";
@@ -1206,4 +1206,38 @@ test("warehouse running totals follow direct writes and a save round-trip", () =
     const restored = state.entities.find(entity => entity.id === store.id);
     assert.equal(getWarehouseSpace(restored), 53, "the restored store rebuilds the same total");
     assertPhysicalBooks();
+});
+
+test("build panel summary matches the full city summary without the per-good stock table", () => {
+    setup();
+    const keep = place(TYPE.KEEP, 80, 80);
+    depositGood(keep, "logs", 6, 80, 80);
+    const store = place(TYPE.WAREHOUSE, 84, 80);
+    depositGood(store, "planks", 4, 84, 80);
+    place(TYPE.COTTAGE, 88, 80);
+    const full = getCitySummary();
+    const light = getCityBuildSummary();
+    assert.equal(light.activeJobs, full.activeJobs);
+    assert.equal(light.carriers, full.carriers);
+    assert.equal(light.blockedJobs, full.blockedJobs);
+    assert.equal(light.construction, full.construction);
+    assert.equal(light.homes, full.homes);
+    for (const key of ["used", "capacity", "free", "reservedIn", "reservedOut"]) {
+        assert.equal(light.warehouses[key], full.warehouses[key], `warehouse ${key} matches the full snapshot`);
+    }
+    assert.deepEqual(light.warehouses.rows.map(row => row.id), full.warehouses.rows.map(row => row.id));
+    assert.equal(light.warehouses.stock, undefined, "build summary must not build the per-good stock table");
+});
+
+test("load-time route warm-up skips materialised frontier warehouses", () => {
+    setup();
+    state.entities.push({
+        id: "fr-far-seat", type: TYPE.KEEP, x: 60, y: 60, hp: 100, construction: null,
+        materialized: true, isBuilding: () => true, isKing: false,
+    });
+    place(TYPE.WORKSHOP, 64, 60);
+    clearRouteCache();
+    const warmed = warmLogisticsRoutes();
+    assert.equal(warmed, 0, "a materialised frontier keep must not warm cross-world legacy routes");
+    assert.equal(routeCacheStats().routes, 0, "no legacy origin may be paired with a materialised frontier keep at load");
 });
