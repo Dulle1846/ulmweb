@@ -1957,6 +1957,16 @@ export function updateBiomeAtlasSeason() {
     return { updated: true, season, moved, routes: routes.length };
 }
 
+// A cohort that survived the annual pass is a visible animal, not a fractional
+// leftover: reintroduced species must hold at least one breeding individual
+// until the next pass can grow or end them.
+export function settleWildlifeCohort(row) {
+    if (!row) return 0;
+    if (row.population < 0.4) row.population = 0;
+    else if (row.population < 1) row.population = 1;
+    return row.population;
+}
+
 export function updateBiomeAtlasAnnual() {
     const atlas = ensureBiomeAtlas();
     if (!atlas) return { updated: false, reason: "atlas-missing" };
@@ -2115,9 +2125,7 @@ export function updateBiomeAtlasAnnual() {
                 prey.population = Math.max(0, prey.population - demand * (prey.population / preyMass));
             }
         }
-        for (const row of region.fauna) {
-            if (row.population < 0.4) row.population = 0;
-        }
+        for (const row of region.fauna) settleWildlifeCohort(row);
         region.extractionPressure = clamp(region.extractionPressure * 0.72, 0, 1);
         region.ecologyTrend = clamp((region.vegetation - 0.5) * 0.6 + (region.soilHealth - 0.5) * 0.4 - region.extractionPressure * 0.4, -1, 1);
         region.productionCost = productionCostFor(region);

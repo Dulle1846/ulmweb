@@ -1537,7 +1537,7 @@ async function farmGold(target = 380, maxRounds = 34) {
     let rounds = 0;
     for (; rounds < maxRounds; rounds++) {
         await clearEvents();
-        const goldBefore = await page.evaluate(async () => Math.round((await import("./js/core/state.js")).state.resources.gold));
+        const goldBefore = await page.evaluate(async () => Number((await import("./js/core/state.js")).state.resources.gold) || 0);
         if (goldBefore >= target) break;
         for (const resource of ["horn", "feathers", "hides", "tallow"]) {
             const harvest = page.locator(`[data-biome-region="biome-14"] [data-command="biome-harvest"][data-biome-resource="${resource}"]`).first();

@@ -11,7 +11,7 @@ import {
     harvestBiomeResource, huntBiomeSpecies, normalizeBiomeAtlasState, reintroduceBiomeSpecies, restoreBiomeRegion,
     invalidateBiomeTileCache, restoreBiomeAtlasState, sellBiomeCraft, sellBiomeGoods, serializeBiomeAtlasState, setBiomeFocus,
     setBiomePolicy, setBiomeProtection, shouldDrawForestPoints, surveyBiomeRegion, syncBiomeDiscovery,
-    updateBiomeAtlasAnnual, updateBiomeAtlasSeason, validateBiomeAtlasSnapshot
+    updateBiomeAtlasAnnual, updateBiomeAtlasSeason, validateBiomeAtlasSnapshot, settleWildlifeCohort
 } from "../../js/systems/biome-resource-state.js";
 
 const W = 160, H = 160, RES = 2, PIX = W * RES;
@@ -690,6 +690,14 @@ test("1.2.19 protection blocks hunting, refuges soften quotas and clear-cut leav
     assert.equal(revived.ok, true);
     assert.ok(depleted.population > 0, "reintroduction must release a real cohort");
     assert.equal(state.resources.gold, 80);
+});
+
+test("a reintroduced cohort that survives the annual pass stays one visible animal", () => {
+    assert.equal(settleWildlifeCohort({ population: 0.39 }), 0);
+    assert.equal(settleWildlifeCohort({ population: 0.4 }), 1);
+    assert.equal(settleWildlifeCohort({ population: 0.7 }), 1);
+    assert.equal(settleWildlifeCohort({ population: 1 }), 1);
+    assert.equal(settleWildlifeCohort({ population: 2.35 }), 2.35);
 });
 
 test("1.2.19 caravans pay for real stock transfers and reduce import dependence", () => {
