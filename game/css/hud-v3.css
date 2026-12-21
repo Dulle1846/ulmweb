@@ -735,7 +735,7 @@
   .minimap-frame{bottom:calc(var(--hud-dock-height) + 10px);right:10px}
   #minimap{width:132px;height:132px}
   .minimap-tools{gap:6px;margin-top:6px}
-  .minimap-tool{flex:1 1 0;min-height:44px;min-width:44px;padding:6px 0;font-size:9px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .minimap-tool{flex:1 1 0;min-height:44px;min-width:44px;padding:6px 0;font-size:10px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .minimap-home{flex:0 0 44px;font-size:17px}
   .hand-dock{width:calc(100% - 20px);bottom:8px;padding:6px 8px 9px}
   .card-hand{gap:5px}
@@ -820,7 +820,7 @@
   #minimap{width:108px;height:108px}
   .minimap-heading{font-size:8px;padding:0 1px 3px}
   .minimap-tools{gap:4px;margin-top:4px}
-  .minimap-tool{flex:1 1 0;min-height:44px;min-width:44px;padding:6px 0;font-size:9px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .minimap-tool{flex:1 1 0;min-height:44px;min-width:44px;padding:6px 0;font-size:10px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .minimap-home{flex:0 0 44px;font-size:17px}
   .stage-topline{left:10px;top:10px;gap:5px;flex-wrap:wrap;max-width:calc(100% - 156px)}
   .stage-chip{font-size:7px;padding:5px 7px}
