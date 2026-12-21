@@ -2,7 +2,7 @@
 // real committed index, breaks one fact and requires a named, non-zero failure.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -830,14 +830,17 @@ test("a frontier player proof without its Prompt 6 loop capture fails", () => {
     }, /summary\.frontierPlayerProof\.canonical\.prompt6Loop is missing/);
 });
 
-test("a Prompt 6 loop tent that does not span a chunk border fails", () => {
+const HAS_COMMITTED_PROMPT6_CAPTURE = Boolean(SUMMARY.frontierPlayerProof?.canonical?.prompt6Loop
+    && existsSync(resolve(EVIDENCE, String(SUMMARY.frontierPlayerProof.canonical.capture || "").replace(/\/frontier-player-proof\.json$/, ""), "prompt6-loop/frontier-prompt6-loop.json")));
+
+test("a Prompt 6 loop tent that does not span a chunk border fails", { skip: HAS_COMMITTED_PROMPT6_CAPTURE ? false : "preview runtime staging has no live Prompt 6 capture yet" }, () => {
     check(root => {
         const dir = materializeArtifact(root, SUMMARY.frontierPlayerProof.canonical.capture.replace(/\/frontier-player-proof\.json$/, ""));
         editJson(resolve(dir, "prompt6-loop/frontier-prompt6-loop.json"), data => { data.evidence.tent.footprintChunks = ["0,6"]; });
     }, /prompt6 loop canonical tent footprint must span a chunk border/);
 });
 
-test("a Prompt 6 loop whose returned chunk did not apply the new year fails", () => {
+test("a Prompt 6 loop whose returned chunk did not apply the new year fails", { skip: HAS_COMMITTED_PROMPT6_CAPTURE ? false : "preview runtime staging has no live Prompt 6 capture yet" }, () => {
     check(root => {
         const dir = materializeArtifact(root, SUMMARY.frontierPlayerProof.canonical.capture.replace(/\/frontier-player-proof\.json$/, ""));
         editJson(resolve(dir, "prompt6-loop/frontier-prompt6-loop.json"), data => { data.evidence.unload.regionalAppliedYear = 1; });
