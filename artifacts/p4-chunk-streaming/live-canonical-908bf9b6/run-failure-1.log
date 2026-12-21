@@ -1,0 +1,83 @@
+[20:36:24] START stream-canonical
+[44.8s] realm started {"center":{"x":88,"y":88.00778155706729},"zoom":0.17639999999999997,"renderScale":0.9799999999999999,"keep":{"x":88.5,"y":88.5},"settled":true}
+[48.4s] zoom focus {"driftIn":0.02,"driftOut":0,"zoomIn":0.20545926758709127}
+[72.0s] leg east {"center":{"x":382.7845804988663,"y":88.00778155706729},"moved":295,"settled":true,"settleMs":10564,"durable":11,"blank":{"cells":256,"transparent":32,"opaque":224,"black":0,"white":0,"meanLuma":36.4}}
+[79.3s] leg north {"center":{"x":382.7845804988663,"y":-138.74958805744524},"moved":227,"settled":true,"settleMs":2976,"durable":32,"blank":{"cells":256,"transparent":60,"opaque":196,"black":0,"white":0,"meanLuma":40}}
+[87.1s] leg west {"center":{"x":-138.75736961451247,"y":-138.74958805744524},"moved":522,"settled":true,"settleMs":1658,"durable":32,"blank":{"cells":256,"transparent":151,"opaque":105,"black":0,"white":0,"meanLuma":64.3}}
+[99.1s] leg south {"center":{"x":-138.75736961451247,"y":314.76515117157976},"moved":454,"settled":true,"settleMs":1222,"durable":32,"blank":{"cells":256,"transparent":134,"opaque":122,"black":0,"white":0,"meanLuma":40.4}}
+RESULT {
+  "ok": false,
+  "failures": [
+    "low-end frame p95 must be <= 55 ms, got 66.60000000000582",
+    "low-end long tasks must be <= 50, got 55"
+  ],
+  "frames": 3650,
+  "frameP95": 66.60000000000582,
+  "frameMax": 1066.5,
+  "drawP95": 14.399999976158142,
+  "longTasks": 55,
+  "legs": [
+    {
+      "name": "east",
+      "movedTiles": 295,
+      "center": {
+        "x": 382.7845804988663,
+        "y": 88.00778155706729
+      }
+    },
+    {
+      "name": "north",
+      "movedTiles": 227,
+      "center": {
+        "x": 382.7845804988663,
+        "y": -138.74958805744524
+      }
+    },
+    {
+      "name": "west",
+      "movedTiles": 522,
+      "center": {
+        "x": -138.75736961451247,
+        "y": -138.74958805744524
+      }
+    },
+    {
+      "name": "south",
+      "movedTiles": 454,
+      "center": {
+        "x": -138.75736961451247,
+        "y": 314.76515117157976
+      }
+    }
+  ],
+  "statesSeen": [
+    "active-simulated",
+    "durable",
+    "generated",
+    "generating",
+    "loaded",
+    "loading",
+    "not-generated",
+    "partial-simulated",
+    "queued",
+    "saved",
+    "unloading"
+  ],
+  "workerJobs": 227,
+  "generated": 250,
+  "unloaded": 239,
+  "durableWrites": 239,
+  "durableHits": 25,
+  "minimap": {
+    "region": "region",
+    "places": 2,
+    "pixels": {
+      "pixels": 19600,
+      "darkUnknown": 16081,
+      "terrain": 1619,
+      "warmMarkers": 100
+    }
+  }
+}
+[20:38:58] FAIL stream-canonical exit=1
+[20:38:58] STATUS FAIL stream-canonical exit=1

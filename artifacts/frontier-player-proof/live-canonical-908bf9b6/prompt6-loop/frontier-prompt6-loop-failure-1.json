@@ -1,0 +1,103 @@
+{
+  "host": "https://kings-and-cards.pages.dev",
+  "commit": "908bf9b641b968f1804b3c9186eb90bbbcd573ab",
+  "error": "AssertionError [ERR_ASSERTION]: world-panel-travel-envoy window p95 66.59999999999854ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:222:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:575:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 42762.89999997616,
+      "durationMs": 7354,
+      "frames": 215,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 50.099999999998545,
+      "maxMs": 116.59999999999854,
+      "longTasks": 3,
+      "longTaskMaxMs": 93,
+      "longTaskEntries": [
+        {
+          "start": 3032,
+          "duration": 93
+        },
+        {
+          "start": 3309,
+          "duration": 62
+        },
+        {
+          "start": 5499,
+          "duration": 65
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:32",
+          "at": 2817
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 50388.59999996424,
+      "durationMs": 10420,
+      "frames": 414,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 66.59999999999854,
+      "maxMs": 183.40000000000146,
+      "longTasks": 10,
+      "longTaskMaxMs": 115,
+      "longTaskEntries": [
+        {
+          "start": 582,
+          "duration": 80
+        },
+        {
+          "start": 2936,
+          "duration": 61
+        },
+        {
+          "start": 3024,
+          "duration": 93
+        },
+        {
+          "start": 3118,
+          "duration": 115
+        },
+        {
+          "start": 3439,
+          "duration": 58
+        },
+        {
+          "start": 5166,
+          "duration": 52
+        },
+        {
+          "start": 6572,
+          "duration": 83
+        },
+        {
+          "start": 6661,
+          "duration": 81
+        },
+        {
+          "start": 9113,
+          "duration": 72
+        },
+        {
+          "start": 10028,
+          "duration": 85
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2798
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3520
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

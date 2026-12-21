@@ -1,0 +1,93 @@
+clicked start new game
+startup {"started":true,"ms":11037}
+detailSettledMs 342
+borderApproach {"rightTile":158.125,"materialised":0}
+action {"name":"border-walk-materialise","durationMs":6547,"frames":220,"p50Ms":33.299999999995634,"p95Ms":50,"maxMs":83.30000000000291,"longTasks":1,"longTaskMaxMs":55}
+step1-border {"camera":{"x":9306,"y":3950.5},"frontierChunks":4,"materialized":3,"matSnap":{"version":1,"materializedChunks":3,"buildings":2,"roads":3,"seats":0,"population":44,"queued":0,"lastKey":"6,3","materializedThisSession":3,"processedThisSession":4,"errors":[],"trackedChunks":3},"frontierEntities":2}
+firstMat {"key":"5,2","population":16,"forest":77.0170381,"fertility":41.48,"resources":{"timber":71.05884537676,"stone":63.019999999999996,"ore":29.97,"coal":40.85,"precious":6.19,"rare":5.09,"fish":14.571540138596,"game":52.37868,"agriculture":50.9,"water":14.0023108},"wildlife":{"red-deer":8,"wild-boar":5,"hare":7,"beaver":15},"buildings":2,"roads":3,"biome":"forest","specialty":"Hardwood"}
+clicked open management
+clicked world tab (mobile select)
+clicked travel to frontier court
+step2-travel {"camera":{"x":576.2399999999999,"y":9299.139999999998},"seat":{"buildingId":"fr-0-6-seat","x":18,"y":203,"name":"Northgate"},"courtId":"fr-0-6-seat","courtKey":"0,6","matSnap":{"version":1,"materializedChunks":4,"buildings":7,"roads":10,"seats":1,"population":69,"queued":0,"lastKey":"0,6","materializedThisSession":4,"processedThisSession":5,"errors":[],"trackedChunks":4},"roads":10}
+clicked open management
+clicked world tab (mobile select)
+clicked send frontier envoy
+step2-envoy {"province":{"id":"fr:0:0","name":"Fenwold","relation":52,"mission":{"realmId":"northmere","stage":"sent","goal":"trade","sentYear":1,"negotiatedYear":0,"score":0,"difficulty":0,"outcome":"pending"},"owner":"northmere"},"goldBefore":89.23735001263728,"goldAfter":84.89882859715591}
+clicked close panel
+action {"name":"world-panel-travel-envoy","durationMs":9623,"frames":404,"p50Ms":16.69999999999709,"p95Ms":50,"maxMs":166.6999999999971,"longTasks":10,"longTaskMaxMs":120}
+houseTile {"x":14,"y":199,"sx":105.84000000000003,"sy":448.34000000000015}
+clicked open build
+clicked housing category
+clicked housing option Tent 2 residents · comfort 35% · warmth 
+step3-house {"status":"SITE PREPARATION · SITE AT 14, 199 · CLICK ANOTHER DRY SITE","directType":60,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null},"count":64}
+action {"name":"build-house","durationMs":3734,"frames":102,"p50Ms":16.80000000000291,"p95Ms":50,"maxMs":900,"longTasks":3,"longTaskMaxMs":889}
+clicked exit build mode
+clicked open build for long road
+clicked roads category
+clicked plan long route
+roadStart {"roadStart":{"x":20,"y":203},"screen":{"sx":299,"sy":642}}
+routeStartStatus ROUTE START · 20, 203 · CLICK DESTINATION · ESC TO CANCEL
+roadDest {"roadDestination":{"x":34,"y":201,"score":4},"screen":{"sx":341,"sy":642}}
+step4-long-road {"routeStatus":"ROUTE BUILT · 20 TILES · 0 BRIDGES · 0 PASSES · 1 FOREST PATHS · CLICK NEW START · ESC TO CANCEL","newRoadTiles":["20:204","21:204","22:204","23:204","24:204","25:204","26:204","27:204","28:204","29:204","30:204","31:204","32:204","33:204","34:201","34:204","35:202","35:203","35:204","36:204"],"routePathLength":18,"routeStartC":{"x":20,"y":203},"routeDestinationC":{"x":34,"y":201,"score":4}}
+clicked exit build mode
+action {"name":"build-long-road","durationMs":8354,"frames":307,"p50Ms":33.29999999998836,"p95Ms":49.89999999999418,"maxMs":116.60000000000582,"longTasks":1,"longTaskMaxMs":99}
+clicked open build for border tent
+clicked housing category for border tent
+clicked tent option Tent 2 residents · comfort 35% · warmth 
+borderTile {"borderTile":{"x":31,"y":201,"score":-27},"screen":{"sx":299,"sy":642}}
+step5-border-tent {"status":"SITE PREPARATION · SITE AT 31, 201 · CLICK ANOTHER DRY SITE","tent":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"construction":{"stage":0,"progress":0},"polity":null},"tentFootprint":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"tilesX":[30,31,32],"tilesY":[200,201,202],"chunks":["0,6","1,6"]}}
+clicked exit build mode
+action {"name":"build-border-tent","durationMs":3732,"frames":115,"p50Ms":33.30000000000291,"p95Ms":50,"maxMs":233.39999999999418,"longTasks":2,"longTaskMaxMs":210}
+clicked survey frontier centre tile
+clicked fell frontier tree
+resource-fell {"forest":{"x":10,"y":194,"stock":36,"capacity":34,"species":5,"individuals":6,"score":12.041594578792296},"before":{"forest":63.324168,"timber":57.7198040928,"nodeStock":36,"wood":180.61024327099335,"gold":87.65423059086588,"felled":0,"fellingModel":0,"gatherHistory":0,"gatherTotal":0,"gatherStock":"{}","tileKey":null,"parcelForest":true,"individuals":6},"after":{"forest":40.22240329411765,"timber":36.00414526927059,"nodeStock":23,"wood":194.03194313535067,"gold":88.65423059086588,"felled":1,"fellingModel":1,"gatherHistory":0,"gatherTotal":0,"gatherStock":"{}","tileKey":"10:194","parcelForest":true,"individuals":5},"fellMessage":"Ash felled · +13 timber · +1 Gold timber · stump remains"}
+clicked gather frontier forest products
+resource-gather {"gatherLabel":"GATHER · 26 RIPE","after":{"forest":33.114168,"timber":29.322404092799996,"nodeStock":19,"wood":194.03194313535067,"gold":90.34103004829511,"felled":1,"fellingModel":1,"gatherHistory":1,"gatherTotal":33,"gatherStock":"{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}","tileKey":"10:194","parcelForest":true,"individuals":4},"gatherMessage":"2 Timber · 4 Linden flower · 2 Firewood · 4 Honey · 3 Resin · 3 Beeswax · 3 Berries · 2 Chanterelles · 3 Herbs · 2 Lichen · 2 Maple syrup · 3 Mulberry leaf"}
+action {"name":"frontier-resource-harvest","durationMs":5158,"frames":275,"p50Ms":16.69999999999709,"p95Ms":33.39999999999418,"maxMs":116.70000000001164,"longTasks":4,"longTaskMaxMs":113}
+clicked close panel
+clicked pause before save
+clicked settings
+clicked export save
+clicked close settings
+action {"name":"export-save","durationMs":1681,"frames":69,"p50Ms":16.69999999999709,"p95Ms":33.30000000000291,"maxMs":433.29999999998836,"longTasks":2,"longTaskMaxMs":439}
+step5-beforeReload {"year":1,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null},"tent":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"construction":{"stage":0,"progress":0},"polity":null},"courtKey":"0,6","court":{"key":"0,6","region":"fr:0:0","version":1,"appliedYear":1,"syncedYear":1,"cx":0,"cy":6,"regionId":"fr:0:0","polityId":"fr:0:0","seatId":"fr-0-6-seat","seatName":"Fenwold Court","biome":"meadow","specialty":"Hardwood","site":{"x":18,"y":203},"forest":63.324168,"forestCapacity":93.87,"soil":49.53,"fertility":49.53,"water":7.5291787999999995,"resources":{"timber":57.7198040928,"stone":49.5,"ore":10.059999999999999,"coal":47.71,"precious":2.05,"rare":2.9,"fish":9.036938647347501,"game":43.08164,"agriculture":55.97,"water":7.5291787999999995},"wildlife":{"red-deer":11,"wild-boar":17,"hare":6,"aurochs":7},"hazards":{"drought":0,"flood":0,"fire":0,"disease":0},"population":15,"prosperity":64.31146517893632,"buildings":[{"id":"fr-0-6-seat","type":0,"x":18,"y":203,"role":"seat"},{"id":"fr-0-6-house","type":1,"x":22,"y":203,"role":"house"},{"id":"fr-0-6-house-2","type":1,"x":14,"y":203,"role":"house-2"},{"id":"fr-0-6-store","type":62,"x":18,"y":207,"role":"store"},{"id":"fr-0-6-works","type":63,"x":18,"y":199,"role":"works"}],"roads":[{"x":20,"y":203,"type":"gravel"},{"x":21,"y":203,"type":"gravel"},{"x":16,"y":203,"type":"gravel"},{"x":15,"y":203,"type":"gravel"},{"x":18,"y":205,"type":"gravel"},{"x":18,"y":201,"type":"gravel"},{"x":18,"y":200,"type":"gravel"}],"liveBuildings":5,"liveRoads":7,"liveSeats":1,"livePopulation":25},"roads":36,"villagers":23,"treeFelled":1,"gather":{"history":1,"total":33,"stock":"{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}"}}
+reloadMs 6643
+clicked start settings
+importStatus Realm imported · 9:26:15 PM
+importLoad {"durationMs":14441,"timings":{"prepareMs":17.2,"resetMs":7.7,"worldDataMs":1479.2,"hydrologyMs":209,"biomeMapMs":74.5,"resourceMs":4019.6,"forestMs":0.2,"specialMs":9.4,"atlasMs":187.3,"exploreMs":21,"prerenderMs":1580.8,"restoreMs":7801.3,"warmMs":2899.5,"terrainWarmMs":123.2,"uiMs":0}}
+step5-reload {"year":1,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null},"tent":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"construction":{"stage":0,"progress":0},"polity":null},"roads":36,"seats":2,"court":{"appliedYear":1,"forest":63.32,"timber":57.72,"liveBuildings":5,"liveRoads":7},"courtCount":1,"villagers":23,"treeFelled":1,"gather":{"history":1,"total":33,"stock":"{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}"},"roadCountBefore":36,"roadCountAfter":36,"resource":{"forest":33.114168,"timber":29.322404092799996,"nodeStock":19,"wood":194.45361175013903,"gold":90.34103004829511,"felled":1,"fellingModel":1,"gatherHistory":1,"gatherTotal":33,"gatherStock":"{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}","tileKey":"10:194","parcelForest":true,"individuals":4}}
+unload-probe 0 {"state":"partial-simulated","liveBuildings":5,"syncedYear":1,"camera":{"x":-1906.8766093462655,"y":1881.8024409938166},"zoom":0.17639999999999997,"snap":{"version":1,"materializedChunks":16,"buildings":27,"roads":40,"seats":1,"population":285,"queued":2,"lastKey":"-7,7","materializedThisSession":9,"processedThisSession":10,"errors":[],"trackedChunks":16}}
+unload-probe 1 {"state":"durable","liveBuildings":7,"syncedYear":1,"camera":{"x":-3634.8766093462655,"y":1881.8024409938166},"zoom":0.17639999999999997,"snap":{"version":1,"materializedChunks":20,"buildings":31,"roads":67,"seats":1,"population":306,"queued":5,"lastKey":"-7,8","materializedThisSession":10,"processedThisSession":15,"errors":[],"trackedChunks":20}}
+step6-unloaded {"evicted":true,"camera":{"x":-3634.8766093462655,"y":1881.8024409938166},"zoom":0.17639999999999997,"chunkState":"durable","unloaded":{"syncedYear":1,"liveBuildings":7,"liveRoads":19,"livePopulation":29},"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":0,"progress":0},"polity":null},"tent":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"construction":{"stage":0,"progress":0},"polity":null}}
+action {"name":"unload-pan","durationMs":16380,"frames":589,"p50Ms":33.20000000000073,"p95Ms":50,"maxMs":166.59999999999854,"longTasks":6,"longTaskMaxMs":160}
+clicked 4x speed
+speedAfterClick 4
+yearPlayback-progress {"i":10,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":161}}
+yearPlayback-progress {"i":20,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":199}}
+yearPlayback-progress {"i":30,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":224}}
+yearPlayback-progress {"i":40,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":254}}
+yearPlayback-progress {"i":50,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":279}}
+yearPlayback-progress {"i":60,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":307}}
+yearPlayback-progress {"i":70,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":345}}
+yearPlayback-progress {"i":80,"after":{"year":1,"paused":false,"speed":4,"dayOfYear":383}}
+clicked 1x speed
+yearPlayback {"before":{"year":1,"dayOfYear":127,"paused":false,"speed":1},"after":{"year":2,"paused":false,"speed":1,"dayOfYear":1},"attempts":85}
+step6-afterYear-initial {"year":2,"dayOfYear":1,"playback":{"before":{"year":1,"dayOfYear":127,"paused":false,"speed":1},"after":{"year":2,"paused":false,"speed":1,"dayOfYear":1},"attempts":85},"staged":[{"id":"ec29ky-1s","stage":3,"completedTick":241,"reason":"COMPLETED","delivered":{}},{"id":"ec29ky-1t","stage":3,"completedTick":240,"reason":"COMPLETED","delivered":{}}]}
+step6-afterYear {"year":2,"dayOfYear":2,"playback":{"before":{"year":1,"dayOfYear":127,"paused":false,"speed":1},"after":{"year":2,"paused":false,"speed":1,"dayOfYear":1},"attempts":85},"stages":[{"id":"ec29ky-1s","stage":3,"completedTick":241,"reason":"COMPLETED","delivered":{}},{"id":"ec29ky-1t","stage":3,"completedTick":240,"reason":"COMPLETED","delivered":{}}],"unloaded":{"appliedYear":1,"syncedYear":1,"liveBuildings":7,"liveRoads":19},"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":3,"progress":0},"polity":null},"tent":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"construction":{"stage":3,"progress":0},"polity":null},"villagers":25,"court":{"forest":33.114168,"timber":29.322404092799996,"stone":49.5,"wildlife":{"red-deer":11,"wild-boar":17,"hare":6,"aurochs":7},"population":15,"prosperity":64.31146517893632,"appliedYear":1,"syncedYear":1,"materializedBuildings":5,"materializedRoads":7}}
+clicked open management
+clicked world tab (mobile select)
+clicked travel back to court
+step7-returned {"year":2,"house":{"id":"ec29ky-1s","type":60,"x":14,"y":199,"construction":{"stage":3,"progress":0},"polity":null},"tent":{"id":"ec29ky-1t","type":60,"x":31,"y":201,"construction":{"stage":3,"progress":0},"polity":null},"returned":{"appliedYear":2,"syncedYear":2,"liveBuildings":7,"buildings":5,"roads":7},"courtCount":1,"borderChunk":{"appliedYear":1,"syncedYear":1,"liveBuildings":0,"liveRoads":8},"returnedRouteLength":18,"frontierResidents":[{"id":"ec29ky-2g","x":23.627400659469952,"y":209.1940015093376,"job":"hauler","workplace":"fr-0-6-store"},{"id":"ec29ky-2h","x":17.614453262199554,"y":205.0484512522428,"job":"sawyer","workplace":"fr-0-6-works"}],"resource":{"forest":38.594107813680004,"timber":31.687463558500127,"nodeStock":22,"wood":221.50490919422742,"gold":134.40688346769915,"felled":1,"fellingModel":1,"gatherHistory":1,"gatherTotal":33,"gatherStock":"{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}","tileKey":"10:194","parcelForest":true,"individuals":5},"court":{"forest":38.594107813680004,"timber":31.687463558500127,"stone":49.54,"wildlife":{"red-deer":11,"wild-boar":17,"hare":6,"aurochs":7},"population":17,"prosperity":65.24844865417872,"appliedYear":2,"syncedYear":2,"materializedBuildings":5,"materializedRoads":7},"matSnap":{"version":1,"materializedChunks":25,"buildings":31,"roads":67,"seats":1,"population":308,"queued":0,"lastKey":"0,6","materializedThisSession":11,"processedThisSession":24,"errors":[],"trackedChunks":36}}
+clicked open management
+clicked world tab (mobile select)
+clicked negotiate envoy
+step7-negotiated {"province":{"id":"fr:0:0","name":"Fenwold","mission":{"realmId":"northmere","stage":"negotiated","goal":"trade","sentYear":2,"negotiatedYear":2,"score":68,"difficulty":46,"outcome":"accepted"},"treaty":"none"}}
+clicked world tab (mobile select)
+clicked ratify envoy
+step7-ratified {"province":{"id":"fr:0:0","treaty":"trade","mission":null,"tradeVolume":8,"alignedRealmId":"northmere","history":[{"year":1,"kind":"frontier-envoy","summary":"Envoy sent to the frontier court of Fenwold to negotiate a trade pact."},{"year":2,"kind":"frontier-envoy","summary":"Frontier negotiation with Fenwold scored 68/46: accepted."},{"year":2,"kind":"frontier-treaty","summary":"The crown sealed a trade pact with the frontier court of Fenwold."}]}}
+clicked world tab (mobile select)
+clicked open frontier route
+step7-route {"routes":1,"routesBefore":0,"province":{"tradeVolume":10,"history":[{"year":2,"kind":"frontier-envoy","summary":"Frontier negotiation with Fenwold scored 68/46: accepted."},{"year":2,"kind":"frontier-treaty","summary":"The crown sealed a trade pact with the frontier court of Fenwold."},{"year":2,"kind":"frontier-route","summary":"Frontier trade route opened from Northgate to Fenwold for stone."}]},"worldHistory":[{"year":2,"tick":416,"kind":"frontier-route","realmId":"northmere","summary":"Frontier trade route opened from Northgate to Fenwold for stone."},{"year":2,"tick":416,"kind":"route-opened","realmId":"northmere","summary":"Import route opened from Northgate to Northern Marches for stone"},{"year":2,"tick":413,"kind":"frontier-treaty","realmId":"northmere","summary":"The crown sealed a trade pact with the frontier court of Fenwold."},{"year":2,"tick":410,"kind":"frontier-envoy","realmId":"northmere","summary":"Frontier negotiation with Fenwold scored 68/46: accepted."}]}
+clicked close panel
+action {"name":"return-and-diplomacy","durationMs":18005,"frames":836,"p50Ms":16.70000000001164,"p95Ms":33.5,"maxMs":166.60000000000582,"longTasks":13,"longTaskMaxMs":181}
+PASS frontier-prompt6-loop {"out":"/workspace/chats/a019768b488b9aafe97c7e18/artifacts/frontier-player-proof/live-canonical-908bf9b6/prompt6-loop","actions":[{"name":"border-walk-materialise","p95Ms":50,"longTasks":1},{"name":"world-panel-travel-envoy","p95Ms":50,"longTasks":10},{"name":"build-house","p95Ms":50,"longTasks":3},{"name":"build-long-road","p95Ms":49.89999999999418,"longTasks":1},{"name":"build-border-tent","p95Ms":50,"longTasks":2},{"name":"frontier-resource-harvest","p95Ms":33.39999999999418,"longTasks":4},{"name":"export-save","p95Ms":33.30000000000291,"longTasks":2},{"name":"unload-pan","p95Ms":50,"longTasks":6},{"name":"return-and-diplomacy","p95Ms":33.5,"longTasks":13}],"errors":0,"consoleErrors":0}

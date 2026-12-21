@@ -1,0 +1,352 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-21T21:21:08.472Z",
+  "host": "https://kings-and-cards.pages.dev",
+  "commit": "908bf9b641b968f1804b3c9186eb90bbbcd573ab",
+  "version": "3.131.0",
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "softwareCanvas": true,
+  "settings": {
+    "renderScale": 0.7,
+    "frameLimit": 60,
+    "forestPerformance": true,
+    "forestMapView": "symbolic"
+  },
+  "budget": {
+    "p95Ms": 55,
+    "longTasks": 50
+  },
+  "seed": 20261122,
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 41975.59999996424,
+      "durationMs": 6535,
+      "frames": 222,
+      "p50Ms": 33.299999999995634,
+      "p95Ms": 50,
+      "maxMs": 83.39999999999418,
+      "longTasks": 2,
+      "longTaskMaxMs": 58,
+      "longTaskEntries": [
+        {
+          "start": 2221,
+          "duration": 58
+        },
+        {
+          "start": 2298,
+          "duration": 56
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:24",
+          "at": 1997
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 48777.89999997616,
+      "durationMs": 9630,
+      "frames": 415,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50,
+      "maxMs": 166.70000000000437,
+      "longTasks": 7,
+      "longTaskMaxMs": 115,
+      "longTaskEntries": [
+        {
+          "start": 515,
+          "duration": 53
+        },
+        {
+          "start": 2839,
+          "duration": 51
+        },
+        {
+          "start": 2910,
+          "duration": 70
+        },
+        {
+          "start": 2980,
+          "duration": 115
+        },
+        {
+          "start": 6108,
+          "duration": 52
+        },
+        {
+          "start": 8397,
+          "duration": 77
+        },
+        {
+          "start": 9290,
+          "duration": 50
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2692
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3322
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 59686.89999997616,
+      "durationMs": 2952,
+      "frames": 81,
+      "p50Ms": 16.700000000004366,
+      "p95Ms": 50,
+      "maxMs": 900,
+      "longTasks": 3,
+      "longTaskMaxMs": 838,
+      "longTaskEntries": [
+        {
+          "start": 351,
+          "duration": 92
+        },
+        {
+          "start": 1576,
+          "duration": 53
+        },
+        {
+          "start": 1630,
+          "duration": 838
+        }
+      ],
+      "marks": [
+        {
+          "name": "house-clicked",
+          "at": 2499
+        }
+      ]
+    },
+    {
+      "name": "build-road",
+      "startedAt": 63817.19999998808,
+      "durationMs": 3331,
+      "frames": 112,
+      "p50Ms": 33.20000000001164,
+      "p95Ms": 50.10000000000582,
+      "maxMs": 199.99999999999272,
+      "longTasks": 1,
+      "longTaskMaxMs": 160,
+      "longTaskEntries": [
+        {
+          "start": 1599,
+          "duration": 160
+        }
+      ],
+      "marks": [
+        {
+          "name": "road-clicked",
+          "at": 2235
+        }
+      ]
+    },
+    {
+      "name": "export-save",
+      "startedAt": 67771.89999997616,
+      "durationMs": 2309,
+      "frames": 70,
+      "p50Ms": 16.70000000001164,
+      "p95Ms": 50,
+      "maxMs": 433.3000000000029,
+      "longTasks": 2,
+      "longTaskMaxMs": 422,
+      "longTaskEntries": [
+        {
+          "start": 389,
+          "duration": 194
+        },
+        {
+          "start": 907,
+          "duration": 422
+        }
+      ],
+      "marks": []
+    },
+    {
+      "name": "unload-pan",
+      "startedAt": 24109.899999976158,
+      "durationMs": 9870,
+      "frames": 378,
+      "p50Ms": 16.700000000000728,
+      "p95Ms": 50,
+      "maxMs": 166.6999999999971,
+      "longTasks": 5,
+      "longTaskMaxMs": 162,
+      "longTaskEntries": [
+        {
+          "start": 6029,
+          "duration": 162
+        },
+        {
+          "start": 6204,
+          "duration": 151
+        },
+        {
+          "start": 8119,
+          "duration": 103
+        },
+        {
+          "start": 8915,
+          "duration": 59
+        },
+        {
+          "start": 9737,
+          "duration": 84
+        }
+      ],
+      "marks": []
+    },
+    {
+      "name": "return-and-diplomacy",
+      "startedAt": 203517.30000001192,
+      "durationMs": 17306,
+      "frames": 800,
+      "p50Ms": 16.699999999982538,
+      "p95Ms": 33.40000000002328,
+      "maxMs": 650,
+      "longTasks": 13,
+      "longTaskMaxMs": 640,
+      "longTaskEntries": [
+        {
+          "start": 2883,
+          "duration": 52
+        },
+        {
+          "start": 2935,
+          "duration": 149
+        },
+        {
+          "start": 6358,
+          "duration": 53
+        },
+        {
+          "start": 6411,
+          "duration": 51
+        },
+        {
+          "start": 8548,
+          "duration": 65
+        },
+        {
+          "start": 9634,
+          "duration": 57
+        },
+        {
+          "start": 11617,
+          "duration": 58
+        },
+        {
+          "start": 11676,
+          "duration": 640
+        },
+        {
+          "start": 12473,
+          "duration": 86
+        },
+        {
+          "start": 15681,
+          "duration": 120
+        },
+        {
+          "start": 16713,
+          "duration": 64
+        },
+        {
+          "start": 16904,
+          "duration": 81
+        },
+        {
+          "start": 16985,
+          "duration": 64
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-return",
+          "at": 2707
+        },
+        {
+          "name": "return-clicked",
+          "at": 3353
+        },
+        {
+          "name": "world-panel-diplomacy",
+          "at": 8315
+        }
+      ]
+    }
+  ],
+  "importLoad": {
+    "durationMs": 14885,
+    "timings": {
+      "prepareMs": 29.3,
+      "resetMs": 20.5,
+      "worldDataMs": 1579.8,
+      "hydrologyMs": 248.3,
+      "biomeMapMs": 93.1,
+      "resourceMs": 4118.6,
+      "forestMs": 0,
+      "specialMs": 7.5,
+      "atlasMs": 244.8,
+      "exploreMs": 9.8,
+      "prerenderMs": 1495.7,
+      "restoreMs": 7990.8,
+      "warmMs": 2915.5,
+      "terrainWarmMs": 98,
+      "uiMs": 0
+    }
+  },
+  "evidence": {
+    "courtId": "fr-0-6-seat",
+    "courtKey": "0,6",
+    "house": {
+      "id": "ec29ky-1s",
+      "x": 14,
+      "y": 199
+    },
+    "roadTile": {
+      "x": 16,
+      "y": 199
+    },
+    "envoyProvince": "fr:0:0",
+    "provinceTreaty": "trade",
+    "provinceTradeVolume": 10,
+    "routesBefore": 0,
+    "routesAfter": 1,
+    "routes": 1,
+    "materializedChunks": 21,
+    "year": 2,
+    "playback": {
+      "before": {
+        "year": 1,
+        "dayOfYear": 100,
+        "paused": false,
+        "speed": 1
+      },
+      "after": {
+        "year": 2,
+        "paused": false,
+        "speed": 1,
+        "dayOfYear": 0
+      },
+      "attempts": 99
+    }
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
