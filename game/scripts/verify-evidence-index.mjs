@@ -16,6 +16,15 @@ const DOCS = process.env.EVIDENCE_DOCS
     ? resolve(process.env.EVIDENCE_DOCS)
     : resolve(ROOT, "game/docs/CAMPAIGN_VERIFICATION.md");
 const BUDGET = { p95Ms: 55, longTasks: 50 };
+const FRONTIER_ACTIONS = [
+    "border-walk-materialise",
+    "world-panel-travel-envoy",
+    "build-house",
+    "build-road",
+    "export-save",
+    "unload-pan",
+    "return-and-diplomacy",
+];
 const LIVE_HOSTS = Object.freeze({
     canonical: "https://kings-and-cards.pages.dev",
     mirror: "https://dulle1846.github.io/ulmweb",
@@ -67,7 +76,7 @@ function shippedProofPaths(manifest) {
     return paths;
 }
 
-const DOC_CLAIM_MARKER = /<!--\s*evidence-claims:3\.130\.0\s*\n([\s\S]*?)-->/g;
+const DOC_CLAIM_MARKER = /<!--\s*evidence-claims:3\.131\.0\s*\n([\s\S]*?)-->/g;
 
 function readJson(path, label) {
     if (!existsSync(path)) {
@@ -1638,6 +1647,7 @@ if (summary) {
         validateLiveP3Proofs(summary);
         validateLivePhonePanProofs(summary);
         validateLiveP4Proofs(summary);
+        validateFrontierPlayerProof(summary);
         validateLiveP4Playtests(summary);
         validateChunkPersistenceLifecycle(summary);
     }
@@ -2411,6 +2421,122 @@ function validateLiveP4Playtests(summary) {
     }
 }
 
+// The living-frontier proof is a real low-end mobile player session on both
+// hosts: border walk with real keys, visible world-map travel, house and road
+// placement through the build UI, save export/reload/import, chunk unload by
+// panning, a year through the visible 4x control, return travel, envoy,
+// ratification and a frontier trade route. Import is a full realm load and is
+// timed separately; only gameplay action windows are compared to the budget.
+function validateFrontierPlayerProof(summary) {
+    const label = "summary.frontierPlayerProof";
+    const block = summary.frontierPlayerProof;
+    if (!block || typeof block !== "object") {
+        fail(`${label} is missing`);
+        return;
+    }
+    if (String(block.version || "") !== String(summary.version || "")) fail(`${label}.version does not match summary.version`);
+    if (String(block.measuredHostCommit || "").toLowerCase() !== String(summary.measuredHostCommit || "").toLowerCase()) {
+        fail(`${label}.measuredHostCommit does not match summary.measuredHostCommit`);
+    }
+    const sides = [
+        ["canonical", "https://kings-and-cards.pages.dev"],
+        ["mirror", "https://dulle1846.github.io"],
+    ];
+    const captures = {};
+    for (const [side, origin] of sides) {
+        const entry = block[side];
+        const where = `${label}.${side}`;
+        if (!entry || typeof entry !== "object") {
+            fail(`${where} is missing`);
+            continue;
+        }
+        if (entry.baseUrl !== origin) fail(`${where}.baseUrl must be ${origin}`);
+        const rel = String(entry.capture || "");
+        if (!/^artifacts\/frontier-player-proof\/live-(canonical|mirror)-[0-9a-f]{7,}\/frontier-player-proof\.json$/.test(rel)) {
+            fail(`${where}.capture must name a committed live proof under artifacts/frontier-player-proof/live-<side>-<commit>/frontier-player-proof.json`);
+            continue;
+        }
+        if (!rel.includes(`/live-${side}-`)) fail(`${where}.capture directory must belong to the ${side} host side`);
+        const proof = readJson(resolve(ROOT, rel), `${where} live proof`);
+        if (!proof) continue;
+        captures[side] = proof;
+        const pwhere = `frontier proof ${side}`;
+        if (String(proof.version || "") !== String(summary.version || "")) fail(`${pwhere} version does not match summary.version`);
+        if (String(proof.commit || "").toLowerCase() !== String(summary.measuredHostCommit || "").toLowerCase()) {
+            fail(`${pwhere} commit does not match summary.measuredHostCommit`);
+        }
+        if (proof.host !== origin) fail(`${pwhere} host must be ${origin}`);
+        if (Number(proof.seed) !== 20261122) fail(`${pwhere} seed must be 20261122`);
+        if (!proof.viewport || Number(proof.viewport.width) !== 600 || Number(proof.viewport.height) !== 900) fail(`${pwhere} must run at 600x900 CSS viewport`);
+        if (Number(proof.dpr) !== 2) fail(`${pwhere} must run at DPR 2`);
+        if (Number(proof.cpuThrottle) !== 4) fail(`${pwhere} must run at 4x CPU throttle`);
+        if (proof.softwareCanvas !== true) fail(`${pwhere} must use the software canvas`);
+        const budget = proof.budget || {};
+        if (!(Number(budget.p95Ms) > 0 && Number(budget.p95Ms) <= 55)) fail(`${pwhere} p95 budget must not exceed the 55 ms low-end budget`);
+        if (!(Number(budget.longTasks) > 0 && Number(budget.longTasks) <= 50)) fail(`${pwhere} long-task budget must not exceed the 50 long-task low-end budget`);
+        const actions = Array.isArray(proof.actions) ? proof.actions : [];
+        if (actions.length !== FRONTIER_ACTIONS.length) fail(`${pwhere} must record exactly ${FRONTIER_ACTIONS.length} gameplay action windows`);
+        const seen = new Set();
+        actions.forEach((action, index) => {
+            const expected = FRONTIER_ACTIONS[index];
+            const awhere = `${pwhere} action ${action?.name || index}`;
+            if (action?.name !== expected) { fail(`${pwhere} action ${index + 1} must be ${expected}, found ${action?.name}`); return; }
+            if (seen.has(action.name)) fail(`${pwhere} repeats action ${action.name}`);
+            seen.add(action.name);
+            if (/import|reload|startup/i.test(String(action.name))) fail(`${pwhere} counted the full realm load ${action.name} as a gameplay window`);
+            if (!(Number(action.frames) >= 30)) fail(`${awhere} captured too few frames (${action.frames})`);
+            if (!(action.p95Ms !== null && action.p95Ms !== undefined && Number.isFinite(Number(action.p95Ms)) && Number(action.p95Ms) >= 0 && Number(action.p95Ms) <= Number(budget.p95Ms) && Number(action.p95Ms) <= 55)) {
+                fail(`${awhere} window p95 ${action.p95Ms}ms exceeds the ${budget.p95Ms}ms low-end budget`);
+            }
+            if (!(Number.isFinite(Number(action.longTasks)) && Number(action.longTasks) >= 0 && Number(action.longTasks) <= Number(budget.longTasks) && Number(action.longTasks) <= 50)) {
+                fail(`${awhere} window has ${action.longTasks} long tasks (budget ${budget.longTasks})`);
+            }
+            if (!(Number.isFinite(Number(action.longTaskMaxMs)) && Number(action.longTaskMaxMs) >= 0)) fail(`${awhere} is missing its longest task duration`);
+        });
+        for (const name of FRONTIER_ACTIONS) if (!seen.has(name)) fail(`${pwhere} is missing action ${name}`);
+        const importLoad = proof.importLoad || {};
+        if (!(Number(importLoad.durationMs) >= 1000)) fail(`${pwhere} importLoad.durationMs is missing`);
+        const timings = importLoad.timings || {};
+        if (!(Number(timings.restoreMs) > 0 && Number(timings.warmMs) > 0)) fail(`${pwhere} importLoad timings must record restoreMs and warmMs`);
+        const evidence = proof.evidence || {};
+        if (!/^\d+,-?\d+$/.test(String(evidence.courtKey || ""))) fail(`${pwhere} evidence.courtKey is missing`);
+        if (!String(evidence.courtId || "").startsWith("fr-")) fail(`${pwhere} evidence.courtId must name a materialised frontier court seat`);
+        const house = evidence.house || {};
+        if (!house.id) fail(`${pwhere} evidence.house.id is missing`);
+        if (!(Number.isFinite(Number(house.x)) && Number.isFinite(Number(house.y)))) fail(`${pwhere} evidence.house coordinates are missing`);
+        else if (Number(house.x) >= 0 && Number(house.y) >= 0 && Number(house.x) < 176 && Number(house.y) < 176) fail(`${pwhere} evidence.house must sit on frontier land outside the legacy rectangle`);
+        const road = evidence.roadTile || {};
+        if (!(Number.isFinite(Number(road.x)) && Number.isFinite(Number(road.y)))) fail(`${pwhere} evidence.roadTile is missing`);
+        else if (Number(road.x) >= 0 && Number(road.y) >= 0 && Number(road.x) < 176 && Number(road.y) < 176) fail(`${pwhere} evidence.roadTile must sit outside the legacy rectangle`);
+        if (!String(evidence.envoyProvince || "").startsWith("fr:")) fail(`${pwhere} evidence.envoyProvince is missing`);
+        if (!(typeof evidence.provinceTreaty === "string" && evidence.provinceTreaty.length > 0)) fail(`${pwhere} evidence.provinceTreaty must record the ratified treaty`);
+        if (!(Number(evidence.routesAfter) > Number(evidence.routesBefore) && Number(evidence.routesBefore) >= 0)) fail(`${pwhere} evidence must show a frontier trade route opened`);
+        if (!(Number(evidence.materializedChunks) >= 1)) fail(`${pwhere} evidence.materializedChunks is missing`);
+        if (!(Number(evidence.year) >= 2)) fail(`${pwhere} evidence.year must show a year passed through playback`);
+        const playback = evidence.playback || {};
+        if (!(Number(playback.attempts) >= 1 && Number(playback.after?.year) > Number(playback.before?.year))) fail(`${pwhere} evidence.playback must record a year advanced through the visible speed control`);
+        if (!Array.isArray(proof.pageErrors) || proof.pageErrors.length !== 0) fail(`${pwhere} recorded page errors`);
+        if (!Array.isArray(proof.consoleErrors) || proof.consoleErrors.length !== 0) fail(`${pwhere} recorded console errors`);
+    }
+    if (captures.canonical && captures.mirror) {
+        const keys = ["courtId", "courtKey", "house", "roadTile", "envoyProvince", "provinceTreaty", "routesBefore", "routesAfter", "year"];
+        // The house entity id is allocated from the live entity counter, which
+        // can differ by a few materialised entities between two independent
+        // host sessions. The player evidence is the house site itself: both
+        // hosts must have placed the player's house on the same frontier tile.
+        const comparable = (key, value) => (key === "house" && value && typeof value === "object"
+            ? { x: value.x, y: value.y }
+            : value);
+        for (const key of keys) {
+            const canonicalValue = comparable(key, captures.canonical.evidence?.[key]);
+            const mirrorValue = comparable(key, captures.mirror.evidence?.[key]);
+            if (JSON.stringify(canonicalValue) !== JSON.stringify(mirrorValue)) {
+                fail(`${label} canonical and mirror frontier proofs disagree on evidence.${key}`);
+            }
+        }
+    }
+}
+
 // The three release documents must carry the same machine-readable evidence
 // claims. Every role commit is checked in real git history, and every commit
 // named as sharing the runtime tree must have its tree hashes in the artifact
@@ -2448,7 +2574,7 @@ function validateDocumentationClaims(summary) {
         texts.push(text);
         const matches = [...text.matchAll(DOC_CLAIM_MARKER)];
         if (matches.length !== 1) {
-            fail(`${label} ${basename(path)} must contain exactly one evidence-claims:3.130.0 block (found ${matches.length})`);
+            fail(`${label} ${basename(path)} must contain exactly one evidence-claims:3.131.0 block (found ${matches.length})`);
             claims.push(null);
             continue;
         }
@@ -2528,8 +2654,8 @@ function validateDocumentationClaims(summary) {
     }
     if (roleShas.sourceFixCommit) {
         const sourceChanges = changedPaths(roleShas.sourceFixCommit) || [];
-        if (!sourceChanges.includes("game/js/world/world-envelope.js")) {
-            fail(`${label} sourceFixCommit ${roleShas.sourceFixCommit} did not change game/js/world/world-envelope.js`);
+        if (!sourceChanges.some(file => file.startsWith("game/js/"))) {
+            fail(`${label} sourceFixCommit ${roleShas.sourceFixCommit} did not change a shipped game/js source file`);
         }
         if (roleShas.runtimeCommit && !git(["merge-base", "--is-ancestor", roleShas.sourceFixCommit, roleShas.runtimeCommit]).ok) {
             fail(`${label} sourceFixCommit ${roleShas.sourceFixCommit} is not an ancestor of runtimeCommit ${roleShas.runtimeCommit}`);
@@ -2636,9 +2762,9 @@ function validateDocumentationClaims(summary) {
         }
     }
     const sectionMarkers = [
-        "### Live verification (3.130.0)",
-        "## 3.130.0 living frontier integration and 3.130.0 live verification",
-        "## 3.130.0 live verification",
+        "### Live verification (3.131.0)",
+        "## 3.131.0 playable frontier and 3.131.0 live verification",
+        "## 3.131.0 live verification",
     ];
     const allowedProseCommits = new Set();
     for (const value of Object.values(roleShas)) if (value) allowedProseCommits.add(value);
@@ -2647,16 +2773,16 @@ function validateDocumentationClaims(summary) {
         const text = texts[index];
         const markerIndex = text.indexOf(sectionMarkers[index]);
         if (markerIndex < 0) {
-            fail(`${label} ${basename(docs[index])} is missing the current 3.130.0 verification section`);
+            fail(`${label} ${basename(docs[index])} is missing the current 3.131.0 verification section`);
             continue;
         }
         let section = text.slice(markerIndex);
         const nextHeading = section.slice(sectionMarkers[index].length).search(/\n## /);
         if (nextHeading >= 0) section = section.slice(0, sectionMarkers[index].length + nextHeading);
-        if (!section.includes("evidence-claims:3.130.0")) {
-            fail(`${label} ${basename(docs[index])} evidence-claims block must sit in the current 3.130.0 verification section`);
+        if (!section.includes("evidence-claims:3.131.0")) {
+            fail(`${label} ${basename(docs[index])} evidence-claims block must sit in the current 3.131.0 verification section`);
         }
-        const prose = section.replace(/<!--\s*evidence-claims:3\.130\.0\s*\n[\s\S]*?-->/g, "");
+        const prose = section.replace(/<!--\s*evidence-claims:3\.131\.0\s*\n[\s\S]*?-->/g, "");
         const roleProsePatterns = {
             sourceFixCommit: /source-fix commit is\s+`?([0-9a-f]{40})`?/i,
             runtimeCommit: /runtime commit is\s+`?([0-9a-f]{40})`?/i,

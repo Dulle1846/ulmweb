@@ -74,12 +74,12 @@ function editClaimBlocks(dir, mutate) {
     for (const [name] of CLAIM_DOC_SOURCES) {
         const file = resolve(dir, name);
         const text = readFileSync(file, "utf8");
-        const pattern = /<!--\s*evidence-claims:3\.130\.0\s*\n([\s\S]*?)-->/;
+        const pattern = /<!--\s*evidence-claims:3\.131\.0\s*\n([\s\S]*?)-->/;
         const match = text.match(pattern);
         assert.ok(match, `${name} must carry an evidence-claims block`);
         const block = JSON.parse(match[1]);
         mutate(block);
-        writeFileSync(file, text.replace(pattern, `<!-- evidence-claims:3.130.0\n${JSON.stringify(block, null, 2)}\n-->`));
+        writeFileSync(file, text.replace(pattern, `<!-- evidence-claims:3.131.0\n${JSON.stringify(block, null, 2)}\n-->`));
     }
     return CLAIM_DOC_SOURCES.map(([name]) => resolve(dir, name)).join(",");
 }
@@ -685,11 +685,60 @@ test("a 0.02 raw field drift below the old rounding threshold fails the reload p
     }
 });
 
+test("a missing frontier player proof block fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { delete data.frontierPlayerProof; });
+    }, /summary\.frontierPlayerProof is missing/);
+});
+
+test("a frontier player proof action above the low-end p95 budget fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, SUMMARY.frontierPlayerProof.canonical.capture.replace(/\/frontier-player-proof\.json$/, ""));
+        editJson(resolve(dir, "frontier-player-proof.json"), data => { data.actions[0].p95Ms = 60; });
+    }, /frontier proof canonical action border-walk-materialise window p95 60ms exceeds the 55ms low-end budget/);
+});
+
+test("a frontier player proof action above the low-end long-task budget fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, SUMMARY.frontierPlayerProof.canonical.capture.replace(/\/frontier-player-proof\.json$/, ""));
+        editJson(resolve(dir, "frontier-player-proof.json"), data => { data.actions[1].longTasks = 51; });
+    }, /frontier proof canonical action world-panel-travel-envoy window has 51 long tasks \(budget 50\)/);
+});
+
+test("a frontier proof capture from the other host side fails", () => {
+    check(root => {
+        const file = resolve(root, "artifacts/player-session-final/summary.json");
+        editJson(file, data => { data.frontierPlayerProof.canonical.capture = data.frontierPlayerProof.mirror.capture; });
+    }, /summary\.frontierPlayerProof\.canonical\.capture directory must belong to the canonical host side/);
+});
+
+test("a frontier proof that counts the full realm import as a gameplay window fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, SUMMARY.frontierPlayerProof.canonical.capture.replace(/\/frontier-player-proof\.json$/, ""));
+        editJson(resolve(dir, "frontier-player-proof.json"), data => { data.actions[4].name = "import-save"; });
+    }, /frontier proof canonical action 5 must be export-save, found import-save/);
+});
+
+test("a frontier proof without its separately timed import load fails", () => {
+    check(root => {
+        const dir = materializeArtifact(root, SUMMARY.frontierPlayerProof.canonical.capture.replace(/\/frontier-player-proof\.json$/, ""));
+        editJson(resolve(dir, "frontier-player-proof.json"), data => { delete data.importLoad; });
+    }, /frontier proof canonical importLoad\.durationMs is missing/);
+});
+
+test("canonical and mirror frontier proofs that disagree on player evidence fail", () => {
+    check(root => {
+        const dir = materializeArtifact(root, SUMMARY.frontierPlayerProof.canonical.capture.replace(/\/frontier-player-proof\.json$/, ""));
+        editJson(resolve(dir, "frontier-player-proof.json"), data => { data.evidence.house.x = 999; });
+    }, /summary\.frontierPlayerProof canonical and mirror frontier proofs disagree on evidence\.house/);
+});
+
 test("a documentation shared-tree claim that is missing from the runtime-equivalence artifact fails", () => {
     const root = makeRoot();
     try {
         const summary = JSON.parse(readFileSync(resolve(root, "artifacts/player-session-final/summary.json"), "utf8"));
-        const claimMatch = /<!--\s*evidence-claims:3\.130\.0\s*\n([\s\S]*?)-->/.exec(readFileSync(resolve(REPO, "game/CHANGELOG.md"), "utf8"));
+        const claimMatch = /<!--\s*evidence-claims:3\.131\.0\s*\n([\s\S]*?)-->/.exec(readFileSync(resolve(REPO, "game/CHANGELOG.md"), "utf8"));
         const sourceFix = claimMatch ? JSON.parse(claimMatch[1]).sourceFixCommit : null;
         assert.ok(sourceFix, "the changelog evidence block must name the source-fix commit");
         const docs = copyClaimDocs(root);
@@ -702,7 +751,7 @@ test("a documentation shared-tree claim that is missing from the runtime-equival
         assert.ok(summary.runtimeEquivalence);
         const cleanDocs = copyClaimDocs(root);
         const claimText = readFileSync(resolve(cleanDocs, "CHANGELOG.md"), "utf8");
-        const blockMatch = /<!--\s*evidence-claims:3\.130\.0\s*\n([\s\S]*?)-->/.exec(claimText);
+        const blockMatch = /<!--\s*evidence-claims:3\.131\.0\s*\n([\s\S]*?)-->/.exec(claimText);
         assert.ok(blockMatch);
         const block = JSON.parse(blockMatch[1]);
         for (const name of ["CHANGELOG.md", "CAMPAIGN_VERIFICATION.md", "CHUNK_STREAMING.md"]) {
