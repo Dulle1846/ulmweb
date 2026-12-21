@@ -2907,31 +2907,29 @@ legacy-only tabletop plate gate. The dedicated low-end mobile player proof
 `tests/browser/frontier-player-proof.mjs` records the full flow on both hosts
 and keeps the full realm import as a separately timed `importLoad` phase.
 
-Commits for 3.131.0: the source-fix commit is `13d0b67cbc1fc17fdf27ddbe939afed34cbf4561` (first runtime commit with the playable frontier systems and low-end fixes); the runtime commit is `e26c89eea4e0444639fc4016f2b81d335f101f8a` (the last commit that changed a shipped file: the committed-tree spec-coverage anchor after the settle fix); the measured app commit for this rerun is `e26c89eea4e0444639fc4016f2b81d335f101f8a`, the commit both hosts served for every live capture and the six low-end sessions; the lifecycle proof served commit is `e26c89eea4e0444639fc4016f2b81d335f101f8a`; the evidence commit `78062fcb46c2b948eb30a39a15c0ccacc3f47836` first added the live captures, the six session runs, the runtime-equivalence artifact and the full 3.131.0 summary. The shared runtime claim covers exactly the commits `e26c89eea4e0444639fc4016f2b81d335f101f8a`, `78062fcb46c2b948eb30a39a15c0ccacc3f47836`, `557f1ab682006105b01e9f25c526d26bf83f46b4` and `3609981608d76e1b8303dbf56901e032ea6cdf44`. These commits share one runtime tree. The runtime-equivalence artifact records the real git tree hashes for every shared commit, verified against git history, HEAD and the served package. Both hosts returned package `3.131.0` at commit `e26c89eea4e0444639fc4016f2b81d335f101f8a`. Spec audit: regenerated for the 3.131.0 playable frontier section. Full suite and strict `npm run verify:evidence` pass on the closing proof-register commit.
+Commits for 3.131.0: the source-fix commit is `13d0b67cbc1fc17fdf27ddbe939afed34cbf4561` (first runtime commit with the playable frontier systems and low-end fixes); the runtime commit is `c0038f33c9ab405ed2214916f511a30c194285b8` (the last commit before this closing register that changed a shipped runtime file; its regenerated spec-coverage package anchors the new runtime tree); the measured app commit for this rerun is `c0038f33c9ab405ed2214916f511a30c194285b8`, the commit both hosts served for every live capture and the six low-end sessions; the lifecycle proof served commit is `c0038f33c9ab405ed2214916f511a30c194285b8`; the evidence commit `e987baf05aa144a0098176d2fb5124902ecb4f59` first added the live captures, the six session runs, the runtime-equivalence artifact and the full 3.131.0 summary. The shared runtime claim covers exactly the commits `c0038f33c9ab405ed2214916f511a30c194285b8` and `e987baf05aa144a0098176d2fb5124902ecb4f59`. They share one runtime tree. The runtime-equivalence artifact records the real git tree hashes for both commits, verified against git history, HEAD and the served package; the volatile audit metadata in `js/generated/spec-coverage.js` is normalized out of the runtime content hash and the game/js tree fingerprint. Both hosts returned package `3.131.0` at commit `c0038f33c9ab405ed2214916f511a30c194285b8`. Spec audit: regenerated on the evidence commit tree `e987baf05aa144a0098176d2fb5124902ecb4f59` and shipped in this closing proof register, so `game/docs/spec-coverage.json`, `game/docs/SPEC_COVERAGE_AUDIT.md`, `game/js/generated/spec-coverage.js` and `artifacts/player-session-final/summary.json` carry the same evidence commit `e987baf05aa144a0098176d2fb5124902ecb4f59` with current `generatedAt` and `baseCommitDate`. Full suite and strict `npm run verify:evidence` pass on the closing proof-register commit.
 
-Live verification evidence: both hosts passed the streaming, five-scenario playtest, chunk-lifecycle and frontier player proofs with zero page or console errors. The six canonical low-end sessions stayed inside the 55 ms p95 / 50 long-task budget: action p95 33.4–50 ms with 10–18 long tasks, explore p95 33.5–50.1 ms with 1–5 long tasks, and 0 idle long tasks. The frontier player proof at 600x900 CSS px, DPR 2, 4x CPU throttle and software canvas materialised frontier chunk `0,6` with court `fr-0-6-seat`, recorded player house `ec29ky-1u` at 14,199 and road at 16,199, advanced through year 2 in 74 playback attempts, opened a frontier route (0 to 1) and ratified the `trade` treaty from province `fr:0:0`. Canonical frontier action windows averaged 47.6 ms p95 with at most 10 long tasks (border-walk-materialise 50.1 ms/1 LT, world-panel-travel-envoy 50 ms/6 LT, build-house 50 ms/2 LT, build-road 50 ms/2 LT, export-save 50 ms/2 LT, unload-pan 50 ms/1 LT, return-and-diplomacy 33.4 ms/10 LT); mirror windows averaged 47.6 ms p95 with at most 25 long tasks. The separately timed full realm import took 24 s (restore 7354 ms, warm 13167.9 ms). Full suite: **2299 / 2299** tests pass.
+Live verification evidence: both hosts passed the streaming, five-scenario playtest, chunk-lifecycle and frontier player proofs with zero page or console errors. The six canonical low-end sessions stayed inside the 55 ms p95 / 50 long-task budget: action p95 33.4–50 ms with 15–29 long tasks, explore p95 50–50.1 ms with 1–4 long tasks, and 0 idle long tasks. The frontier player proof at 600x900 CSS px, DPR 2, 4x CPU throttle and software canvas materialised frontier chunk `0,6` with court `fr-0-6-seat`, recorded player house `ec29ky-1u` at 14,199 and road at 16,199, advanced through year 2 in 93 playback attempts, opened a frontier route (0 to 1) and ratified the `trade` treaty from province `fr:0:0`. Canonical frontier action windows averaged 50 ms p95 with at most 22 long tasks (border-walk-materialise 50.1 ms/1 LT, world-panel-travel-envoy 50 ms/5 LT, build-house 50 ms/2 LT, build-road 50 ms/1 LT, export-save 49.9 ms/2 LT, unload-pan 50 ms/6 LT, return-and-diplomacy 50 ms/22 LT); mirror windows averaged 47.6 ms p95 with at most 14 long tasks. The separately timed full realm import took 22 s (restore 6975.2 ms, warm 11835.9 ms). Full suite: **2302 / 2302** tests pass.
 
 <!-- evidence-claims:3.131.0
 {
   "version": "3.131.0",
   "sourceFixCommit": "13d0b67cbc1fc17fdf27ddbe939afed34cbf4561",
-  "runtimeCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
+  "runtimeCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
   "proofFixCommits": [
-    "78062fcb46c2b948eb30a39a15c0ccacc3f47836"
+    "e987baf05aa144a0098176d2fb5124902ecb4f59"
   ],
   "previousMeasuredAppCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
   "previousEvidenceCommit": "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced",
   "priorProofRegisterCommits": [
     "df43b52fb24165073d84d370fd59f9cdbb294a7f"
   ],
-  "measuredAppCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
-  "lifecycleMeasuredCommit": "e26c89eea4e0444639fc4016f2b81d335f101f8a",
-  "evidenceCommit": "78062fcb46c2b948eb30a39a15c0ccacc3f47836",
+  "measuredAppCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
+  "lifecycleMeasuredCommit": "c0038f33c9ab405ed2214916f511a30c194285b8",
+  "evidenceCommit": "e987baf05aa144a0098176d2fb5124902ecb4f59",
   "sharedRuntimeCommits": [
-    "e26c89eea4e0444639fc4016f2b81d335f101f8a",
-    "78062fcb46c2b948eb30a39a15c0ccacc3f47836",
-    "557f1ab682006105b01e9f25c526d26bf83f46b4",
-    "3609981608d76e1b8303dbf56901e032ea6cdf44"
+    "c0038f33c9ab405ed2214916f511a30c194285b8",
+    "e987baf05aa144a0098176d2fb5124902ecb4f59"
   ],
   "closingProofRegisterHead": true
 }

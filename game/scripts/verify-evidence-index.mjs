@@ -1650,7 +1650,6 @@ function validateChunkPersistenceLifecycle(summary) {
 }
 
 const summary = readJson(SUMMARY, "evidence summary");
-let stagingActive = false;
 if (summary) {
     for (const key of ["runtimeCodeCommit", "measuredHostCommit", "measuredAppCommit", "evidenceCommit"]) {
         if (!/^[0-9a-f]{40}$/i.test(String(summary[key] || ""))) fail(`summary.${key} must be a full commit hash`);
@@ -1661,34 +1660,22 @@ if (summary) {
     if (summary.sameRuntime !== true) fail("summary.sameRuntime must be true");
     if (!Array.isArray(summary.runs) || summary.runs.length === 0) fail("summary.runs must be a non-empty array");
 
-    // Temporary live-capture staging gate: the first push of a new runtime must
-    // deploy before its live host proofs can be captured. During that one
-    // bootstrap step the index keeps the previous live proof blocks. The final
-    // evidence commit removes this marker and restores every strict validation.
-    const staging = summary.liveCaptureStaging;
-    stagingActive = Boolean(ROOT === SCRIPT_ROOT && staging
-        && staging.version === "3.131.0" && staging.tree === "frontier-playable-3.131.0"
-        && readJson(resolve(ROOT, "game/package.json"), "game package")?.version === "3.131.0");
-    if (stagingActive) {
-        console.log("Evidence index staging: live host capture validations will run on the final evidence commit.");
-    } else {
-        // The active live blocks are validated against the served commit; old
-        // release blocks are validated under their own explicit version/commit.
-        validateRuntimeEquivalence(summary);
-        validateLiveTerrainLock(summary);
-        validateHistoricalLiveSharpness(summary);
-        validateLiveP3Proofs(summary);
-        validateLivePhonePanProofs(summary);
-        validateLiveP4Proofs(summary);
-        validateFrontierPlayerProof(summary);
-        validateLiveP4Playtests(summary);
-        validateChunkPersistenceLifecycle(summary);
-    }
+    // The active live blocks are validated against the served commit; old
+    // release blocks are validated under their own explicit version/commit.
+    validateRuntimeEquivalence(summary);
+    validateLiveTerrainLock(summary);
+    validateHistoricalLiveSharpness(summary);
+    validateLiveP3Proofs(summary);
+    validateLivePhonePanProofs(summary);
+    validateLiveP4Proofs(summary);
+    validateFrontierPlayerProof(summary);
+    validateLiveP4Playtests(summary);
+    validateChunkPersistenceLifecycle(summary);
 
     // The evidence commit is the single commit that adds this release's live
     // artifact set. summary.evidenceCommit and summary.auditRecordCommit must
     // both name it, and the spec audit must be regenerated on that same tree.
-    if (!stagingActive) {
+    {
         const evidenceCommit = String(summary.evidenceCommit || "").toLowerCase();
         const auditRecordCommit = String(summary.auditRecordCommit || "").toLowerCase();
         if (!/^[0-9a-f]{40}$/.test(evidenceCommit)) fail("summary.evidenceCommit must be a full commit hash");
@@ -2661,10 +2648,6 @@ function validateFrontierPlayerProof(summary) {
 // and match HEAD and the live proof commit. This keeps a prose-only correction
 // from drifting away from the repository and the artifact.
 function validateDocumentationClaims(summary) {
-    if (stagingActive) {
-        console.log("Evidence index staging: documentation claims will run on the final evidence commit.");
-        return;
-    }
     const label = "documentation claims";
     const defaultDocs = [
         resolve(SCRIPT_ROOT, "game/CHANGELOG.md"),
@@ -2878,6 +2861,7 @@ function validateDocumentationClaims(summary) {
                 || file === "game/scripts/verify-evidence-index.mjs"
                 || file === "game/docs/spec-coverage.json"
                 || file === "game/js/generated/spec-coverage.js"
+                || file.startsWith("tools/release/")
                 || file === ".github/workflows/deploy-kings-cards-after-tests.yml"
                 || file.startsWith("game/tests/");
             const specAuditMetadata = file === "game/js/generated/spec-coverage.js";

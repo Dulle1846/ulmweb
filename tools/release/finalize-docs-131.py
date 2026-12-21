@@ -75,7 +75,7 @@ commit_para = (
     f"the lifecycle proof served commit is `{R4}`; the evidence commit `{E1}` first added the live captures, the six session runs, the runtime-equivalence artifact and the full 3.131.0 summary. "
     f"The shared runtime claim covers exactly the commits `{R4}` and `{E1}`. They share one runtime tree. "
     "The runtime-equivalence artifact records the real git tree hashes for both commits, verified against git history, HEAD and the served package; the volatile audit metadata in `js/generated/spec-coverage.js` is normalized out of the runtime content hash and the game/js tree fingerprint. "
-    f"Both hosts returned package `3.131.0` at commit `{R4}`. Spec audit: regenerated on the evidence commit tree `{E1}` and shipped in this closing proof register, so `spec-coverage.json`, `SPEC_COVERAGE_AUDIT.md`, `js/generated/spec-coverage.js` and `summary.json` carry the same evidence commit `{E1}` with current `generatedAt` and `baseCommitDate`. "
+    f"Both hosts returned package `3.131.0` at commit `{R4}`. Spec audit: regenerated on the evidence commit tree `{E1}` and shipped in this closing proof register, so `game/docs/spec-coverage.json`, `game/docs/SPEC_COVERAGE_AUDIT.md`, `game/js/generated/spec-coverage.js` and `artifacts/player-session-final/summary.json` carry the same evidence commit `{E1}` with current `generatedAt` and `baseCommitDate`. "
     "Full suite and strict `npm run verify:evidence` pass on the closing proof-register commit."
 )
 evidence_para = (
