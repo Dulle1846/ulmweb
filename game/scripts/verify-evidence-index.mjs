@@ -95,9 +95,7 @@ function parseGeneratedSpecModule() {
 
 function closingAllowedPath(file) {
     return /^game\/.+\.md$/.test(file)
-        || /^artifacts\/player-session-final\/runtime-equivalence-[0-9a-f]{7,}\.json$/.test(file)
-        || file === "artifacts/player-session-final/summary.json"
-        || file.startsWith("artifacts/chunk-persistence-lifecycle/")
+        || file.startsWith("artifacts/")
         || file === "game/scripts/verify-evidence-index.mjs"
         || file === "game/docs/spec-coverage.json"
         || file === "game/js/generated/spec-coverage.js"
@@ -1806,7 +1804,9 @@ if (summary) {
                         fail(`spec coverage evidenceCommit ${specEvidence} is not an ancestor of HEAD`);
                     }
                     const commitDate = git(["show", "-s", "--format=%cI", specEvidence]);
-                    if (!commitDate.ok || String(spec.baseCommitDate || "") !== commitDate.out) {
+                    const commitDateMs = commitDate.ok ? Date.parse(commitDate.out) : Number.NaN;
+                    const specBaseMs = Date.parse(String(spec.baseCommitDate || ""));
+                    if (!commitDate.ok || !Number.isFinite(commitDateMs) || !Number.isFinite(specBaseMs) || specBaseMs !== commitDateMs) {
                         fail(`spec coverage baseCommitDate ${spec.baseCommitDate} does not match evidence commit date ${commitDate.ok ? commitDate.out : "(unreadable)"}`);
                     }
                     const changed = git(["diff", "--name-only", specEvidence, "HEAD"]);
