@@ -95,12 +95,15 @@ function parseGeneratedSpecModule() {
 
 function closingAllowedPath(file) {
     return /^game\/.+\.md$/.test(file)
-        || file.startsWith("artifacts/")
+        || /^artifacts\/player-session-final\/runtime-equivalence-[0-9a-f]{7,}\.json$/.test(file)
+        || file === "artifacts/player-session-final/summary.json"
+        || /^artifacts\/(p4-chunk-streaming|p4-playtest|chunk-persistence-lifecycle|frontier-player-proof)\/live-(canonical|mirror)-[0-9a-f]{7,}\//.test(file)
         || file === "game/scripts/verify-evidence-index.mjs"
         || file === "game/docs/spec-coverage.json"
         || file === "game/js/generated/spec-coverage.js"
         || file.startsWith("tools/release/")
-        || file.startsWith(".github/workflows/")
+        || file === ".github/workflows/deploy-kings-cards-after-tests.yml"
+        || file === ".github/workflows/game-browser-e2e.yml"
         || file.startsWith("game/tests/");
 }
 

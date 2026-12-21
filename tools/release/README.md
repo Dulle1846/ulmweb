@@ -11,10 +11,13 @@ replace the former git-ignored copies under `game/artifacts/p4-tools/`.
   evidence commit and accepted by the first-attempt browser matrix.
 - **measured app commit** and **lifecycle measured commit**: `R`, the commit
   both hosts served during every live capture and low-end session.
-- **evidence commit** (`E`): the commit that first adds this release's live
-  captures, six low-end sessions, `runtime-equivalence-<R8>.json` and the
-  refreshed summary. `summary.evidenceCommit`, `summary.auditRecordCommit`,
-  the spec-coverage metadata and all three release documents name `E`.
+- **evidence commit** (`E`): the commit that first adds this release's six
+  low-end sessions, `runtime-equivalence-<R8>.json` and the refreshed summary.
+  `summary.evidenceCommit`, `summary.auditRecordCommit`, the spec-coverage
+  metadata and all three release documents name `E`. The new live capture
+  directories are gitignored under `/artifacts/*`; the closing proof-register
+  chain force-adds them so clean checkouts contain every proof file (this
+  release's captures were force-added by closing commit `f83c2884`, after `E`).
 - **spec audit anchor**: the evidence commit tree `E`. `npm run spec:audit`
   runs on the clean `E` tree, stamps `evidenceCommit = E`, current `generatedAt`
   and `baseCommitDate = E` commit date, and the closing proof register commits
@@ -23,7 +26,8 @@ replace the former git-ignored copies under `game/artifacts/p4-tools/`.
 - **closing proof register** (`C`): updates the three release documents, the
   refreshed runtime-equivalence artifact with `E` in `sharedRuntimeCommits`,
   `summary.json` roles, the generated spec audit outputs, the evidence gate
-  and its fixtures. It changes no gameplay runtime behaviour.
+  and its fixtures, and force-adds any gitignored live capture directories.
+  It changes no gameplay runtime behaviour.
 
 `js/generated/spec-coverage.js` records the audit of the runtime. Its volatile
 audit metadata (`releaseCommit`, `evidenceCommit`, `generatedAt`,
@@ -47,7 +51,9 @@ All commands run from the repository root unless noted.
    ```
 
 2. After both hosts serve `R` (`version.json` commit equals `R`), capture the
-   live proofs. Run the hosts in parallel with separate logs/status files:
+   live proofs. Run the two hosts one after the other (sequentially), not in
+   parallel: parallel Chromium captures contend for CPU and can fail the timing
+   and stream proofs. Use separate logs/status files:
 
    ```sh
    KAC_LIVE_HOSTS=canonical KAC_LIVE_LOG=/tmp/live-canon.log KAC_LIVE_STATUS=/tmp/live-canon-status \

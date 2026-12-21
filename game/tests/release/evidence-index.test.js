@@ -205,6 +205,20 @@ test("stale spec metadata generatedAt fails", () => {
     }
 });
 
+test("stale spec metadata baseCommitDate fails", () => {
+    const root = makeRoot();
+    try {
+        copyGameForSpec(root);
+        const specPath = resolve(root, "game/docs/spec-coverage.json");
+        editJson(specPath, data => { data.baseCommitDate = "2020-01-01T00:00:00Z"; });
+        const result = run(root);
+        assert.notEqual(result.status, 0, "stale spec baseCommitDate must fail");
+        assert.match(result.stderr, /spec coverage baseCommitDate \S+ does not match evidence commit date/);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
 test("a documentation evidenceCommit that differs from the summary fails", () => {
     const root = makeRoot();
     try {

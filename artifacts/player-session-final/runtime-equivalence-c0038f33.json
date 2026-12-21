@@ -678,6 +678,6 @@
   "specCoverage": {
     "path": "js/generated/spec-coverage.js",
     "normalizedSha256": "fbd7bd2c80e6b3225e4654d62db8958b0eda415a0630d0dd93920ae57e1e7d45",
-    "note": "The build injects releaseCommit into js/generated/spec-coverage.js and the closing proof register refreshes its audit metadata; every other byte matches the source runtime."
+    "note": "The build injects releaseCommit into js/generated/spec-coverage.js and the closing proof register refreshes its audit metadata; every other byte matches the source runtime. The normalized runtime tree is shared across the deployed closing proof-register commits, including 1d3660a4, and this closing refresh."
   }
 }
