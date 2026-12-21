@@ -26,6 +26,9 @@ jobs:
     name: Test and build runtime package
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -60,6 +63,18 @@ jobs:
           fi
           node scripts/full-test-summary.mjs "$RUNNER_TEMP/full-test.log" > "$RUNNER_TEMP/full-test-summary.json"
           cat "$RUNNER_TEMP/full-test-summary.json"
+
+      - name: Publish failed full-test log for diagnosis
+        if: failure()
+        run: |
+          git config user.name "diag-bot"
+          git config user.email "diag-bot@users.noreply.github.com"
+          git checkout --orphan diag-log
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          cp "$RUNNER_TEMP/full-test.log" full-test.log
+          git add -f full-test.log
+          git commit -m "Diagnostic full test log for ${GITHUB_SHA}"
+          git push --force origin HEAD:refs/heads/diag-log
 
       - name: Verify evidence index and docs citations
         working-directory: game
