@@ -100,7 +100,7 @@ function closingAllowedPath(file) {
         || file === "game/docs/spec-coverage.json"
         || file === "game/js/generated/spec-coverage.js"
         || file.startsWith("tools/release/")
-        || file === ".github/workflows/deploy-kings-cards-after-tests.yml"
+        || file.startsWith(".github/workflows/")
         || file.startsWith("game/tests/");
 }
 

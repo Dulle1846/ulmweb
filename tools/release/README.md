@@ -72,6 +72,10 @@ All commands run from the repository root unless noted.
    # The summary commit stamp is filled in by sync-summary-audit.mjs after E exists;
    # use any placeholder for the first build, then commit all new artifacts as E.
    node tools/release/build-summary-131.mjs <R> <R> <suiteTests>
+   # Live capture directories are gitignored under /artifacts/*, so force-add the
+   # new per-release directories or clean checkouts will miss every proof file.
+   git add -f artifacts/p4-chunk-streaming/live-*-<R8> artifacts/p4-playtest/live-*-<R8> \
+     artifacts/chunk-persistence-lifecycle/live-*-<R8> artifacts/frontier-player-proof/live-*-<R8>
    git add artifacts game/docs/spec-coverage.json
    git commit -m "Add 3.131.0 live captures, runtime equivalence and low-end sessions for the re-anchored runtime"
    # Record the new evidence commit hash for the next step.
