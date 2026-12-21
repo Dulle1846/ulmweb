@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """Fill 3.131.0 evidence prose and claims in the three release docs.
 
-Usage: tools/release/finalize-docs-131.py <evidenceCommit> <runtimeCommit> <sourceFixCommit> <runtimeShort8> <suiteTests>
+Usage: tools/release/finalize-docs-131.py <evidenceCommit> <runtimeCommit> <sourceFixCommit> <runtimeShort8> <suiteTests> [measuredCommit]
 The evidence commit is the commit that added this release's live artifacts.
 The spec audit is regenerated on that evidence commit tree, so the same commit
 is the spec-coverage evidence anchor and the summary/docs evidence commit.
+When [measuredCommit] is given it is the served capture commit, and the runtime
+commit remains the last commit that changed a shipped runtime file.
 """
 import json, re, sys
 from pathlib import Path
 
-if len(sys.argv) != 6:
-    raise SystemExit("usage: finalize-docs-131.py <evidenceCommit> <runtimeCommit> <sourceFixCommit> <runtimeShort8> <suiteTests>")
+if len(sys.argv) not in (6, 7):
+    raise SystemExit("usage: finalize-docs-131.py <evidenceCommit> <runtimeCommit> <sourceFixCommit> <runtimeShort8> <suiteTests> [measuredCommit]")
 E1, R4, R1 = (a.lower() for a in sys.argv[1:4])
 SHORT = sys.argv[4]
 SUITE = int(sys.argv[5])
+M4 = sys.argv[6].lower() if len(sys.argv) == 7 else R4
+SHARED = list(dict.fromkeys([R4, M4, E1]))
+SHARED_TEXT = ", ".join(f"`{sha}`" for sha in SHARED[:-1]) + f" and `{SHARED[-1]}`"
 REPO = Path(__file__).resolve().parents[2]
 GAME = REPO / "game"
 summary = json.loads((REPO / "artifacts/player-session-final/summary.json").read_text())
@@ -67,21 +72,21 @@ roles = {
     "previousMeasuredAppCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
     "previousEvidenceCommit": "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced",
     "priorProofRegisterCommits": ["df43b52fb24165073d84d370fd59f9cdbb294a7f"],
-    "measuredAppCommit": R4,
-    "lifecycleMeasuredCommit": R4,
+    "measuredAppCommit": M4,
+    "lifecycleMeasuredCommit": M4,
     "evidenceCommit": E1,
-    "sharedRuntimeCommits": [R4, E1],
+    "sharedRuntimeCommits": SHARED,
     "closingProofRegisterHead": True,
 }
 block = "<!-- evidence-claims:3.131.0\n" + json.dumps(roles, indent=2) + "\n-->"
 commit_para = (
     f"Commits for 3.131.0: the source-fix commit is `{R1}` (first runtime commit with the playable frontier systems and low-end fixes); "
     f"the runtime commit is `{R4}` (the last commit before this closing register that changed a shipped runtime file; its regenerated spec-coverage package anchors the new runtime tree); "
-    f"the measured app commit for this rerun is `{R4}`, the commit both hosts served for every live capture and the six low-end sessions; "
-    f"the lifecycle proof served commit is `{R4}`; the evidence commit `{E1}` first added the six session runs, the runtime-equivalence artifact and the full 3.131.0 summary, and the closing proof-register chain force-adds the gitignored live capture directories for both hosts so clean checkouts contain every referenced proof; `tools/release/README.md` records the same force-add step for future releases. "
-    f"The shared runtime claim covers exactly the commits `{R4}` and `{E1}`. They share one runtime tree. "
-    "The runtime-equivalence artifact records the real git tree hashes for both commits, verified against git history, HEAD and the served package; the volatile audit metadata in `js/generated/spec-coverage.js` is normalized out of the runtime content hash and the game/js tree fingerprint. "
-    f"Both hosts returned package `3.131.0` at commit `{R4}`. Spec audit: regenerated on the evidence commit tree `{E1}` and shipped in this closing proof register, so `game/docs/spec-coverage.json`, `game/docs/SPEC_COVERAGE_AUDIT.md`, `game/js/generated/spec-coverage.js` and `artifacts/player-session-final/summary.json` carry the same evidence commit `{E1}` with current `generatedAt` and `baseCommitDate`. "
+    f"the measured app commit for this rerun is `{M4}`, the commit both hosts served for every live capture and the six low-end sessions; "
+    f"the lifecycle proof served commit is `{M4}`; the evidence commit `{E1}` first added the six session runs, the runtime-equivalence artifact and the full 3.131.0 summary, and the closing proof-register chain force-adds the gitignored live capture directories for both hosts so clean checkouts contain every referenced proof; `tools/release/README.md` records the same force-add step for future releases. "
+    f"The shared runtime claim covers exactly the commits {SHARED_TEXT}. They share one runtime tree. "
+    "The runtime-equivalence artifact records the real git tree hashes for every shared commit, verified against git history, HEAD and the served package; the volatile audit metadata in `js/generated/spec-coverage.js` is normalized out of the runtime content hash and the game/js tree fingerprint. "
+    f"Both hosts returned package `3.131.0` at commit `{M4}`. Spec audit: regenerated on the evidence commit tree `{E1}` and shipped in this closing proof register, so `game/docs/spec-coverage.json`, `game/docs/SPEC_COVERAGE_AUDIT.md`, `game/js/generated/spec-coverage.js` and `artifacts/player-session-final/summary.json` carry the same evidence commit `{E1}` with current `generatedAt` and `baseCommitDate`. "
     "The deploy workflow fetches 96 commits of evidence ancestry so every role named in the claims block exists in CI shallow checkouts. "
     "Full suite and strict `npm run verify:evidence` pass on the closing proof-register commit."
 )
