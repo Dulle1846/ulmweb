@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "kind": "runtime-asset-equivalence",
-  "generatedAt": "2026-12-22T21:06:26.946Z",
+  "generatedAt": "2026-12-22T21:56:55.329Z",
   "version": "3.131.0",
   "captureCommit": "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
   "runtimeCodeCommit": "1d756310e265c2120979e15d0d04939b635a8b5e",
   "liveCommit": "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
-  "servedVersionCommit": "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
+  "servedVersionCommit": "b7f2417b682d7f00166b46103881d08800693a84",
   "runtimeHash": "a8d4b80cef0bdc05f9e3dcfcd859200c19bedbf415e89f92345da10496bbd196",
   "runtimeHashAlgorithm": "SHA-256 of sorted '<path>\\0<sha256(file)>\\n' lines for the 594 served runtime files; /version.json is verified separately. The volatile audit metadata lines (releaseCommit, evidenceCommit, generatedAt, baseCommitDate, sourceState, sourceHash) in js/generated/spec-coverage.js are removed before hashing; the generated gameplay module around them must match byte for byte.",
   "runtimeFileCount": 594,
@@ -616,8 +616,8 @@
     ],
     "sharedCommits": [
       "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
-      "1d756310e265c2120979e15d0d04939b635a8b5e",
-      "74974669d63cb0bd7b16e58d4688f5384cb2b8b6"
+      "74974669d63cb0bd7b16e58d4688f5384cb2b8b6",
+      "1d756310e265c2120979e15d0d04939b635a8b5e"
     ],
     "commits": {
       "ca5838f55c8a9a55c59ae2e3370e269a6d37d291": {
@@ -626,13 +626,13 @@
         "game/js": "ab402a1bffc152a2dba0ef698f59b1f5b218c577",
         "game/assets": "4ceeaca209edfe6de4f90b6591164756db522d8d"
       },
-      "1d756310e265c2120979e15d0d04939b635a8b5e": {
+      "74974669d63cb0bd7b16e58d4688f5384cb2b8b6": {
         "game/index.html": "1355d57b6f7711e7084ab35f30149eeb484354cf",
         "game/css": "31584937491bdb006ba3c3755efdb5d527d35bb9",
         "game/js": "ab402a1bffc152a2dba0ef698f59b1f5b218c577",
         "game/assets": "4ceeaca209edfe6de4f90b6591164756db522d8d"
       },
-      "74974669d63cb0bd7b16e58d4688f5384cb2b8b6": {
+      "1d756310e265c2120979e15d0d04939b635a8b5e": {
         "game/index.html": "1355d57b6f7711e7084ab35f30149eeb484354cf",
         "game/css": "31584937491bdb006ba3c3755efdb5d527d35bb9",
         "game/js": "ab402a1bffc152a2dba0ef698f59b1f5b218c577",
@@ -646,13 +646,13 @@
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
       "commit": "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
-      "servedVersionCommit": "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
+      "servedVersionCommit": "b7f2417b682d7f00166b46103881d08800693a84",
       "version": "3.131.0",
       "filesChecked": 595,
       "filesMatched": 595,
       "missing": 0,
       "mismatched": 0,
-      "servedVersionJsonSha256": "590099b9a25b0afc2b1dc0817ccaec7a35f387e5edda7d4a9ab0a3693375e96a",
+      "servedVersionJsonSha256": "0bcb917feaba29ca68dcb202c619173e74e054298bdf30f1bf315c41cfb84b7f",
       "normalizedRuntimeFileCount": 594,
       "normalizedRuntimeHash": "a8d4b80cef0bdc05f9e3dcfcd859200c19bedbf415e89f92345da10496bbd196",
       "normalizedManifestMatches": true
@@ -660,13 +660,13 @@
     "mirror": {
       "host": "https://dulle1846.github.io/ulmweb",
       "commit": "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
-      "servedVersionCommit": "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
+      "servedVersionCommit": "b7f2417b682d7f00166b46103881d08800693a84",
       "version": "3.131.0",
       "filesChecked": 595,
       "filesMatched": 595,
       "missing": 0,
       "mismatched": 0,
-      "servedVersionJsonSha256": "590099b9a25b0afc2b1dc0817ccaec7a35f387e5edda7d4a9ab0a3693375e96a",
+      "servedVersionJsonSha256": "0bcb917feaba29ca68dcb202c619173e74e054298bdf30f1bf315c41cfb84b7f",
       "normalizedRuntimeFileCount": 594,
       "normalizedRuntimeHash": "a8d4b80cef0bdc05f9e3dcfcd859200c19bedbf415e89f92345da10496bbd196",
       "normalizedManifestMatches": true

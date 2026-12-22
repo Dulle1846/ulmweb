@@ -98,6 +98,8 @@ commit_para = (
 )
 evidence_para = (
     "Live verification evidence: both hosts passed the streaming, five-scenario playtest, chunk-lifecycle and frontier player proofs with zero page or console errors. "
+    f"Retained retry failure JSONs record earlier attempts that were rerun: `artifacts/frontier-player-proof/live-canonical-{SHORT}/frontier-player-proof-failure.json` and `artifacts/frontier-player-proof/live-mirror-{SHORT}/frontier-player-proof-failure.json` measured `export-save` at 66.7 ms p95, and `artifacts/frontier-player-proof/live-canonical-{SHORT}/prompt6-loop/frontier-prompt6-loop-failure.json` measured `build-long-road` at 66.7 ms p95; the mirror chunk-lifecycle proof also passed on retry. "
+    "Every final passing run stayed inside the 55 ms p95 / 50 long-task budget, and the retries did not change the runtime. "
     f"The six canonical low-end sessions stayed inside the 55 ms p95 / 50 long-task budget: action p95 {fmt(min(ap95))}–{fmt(max(ap95))} ms with {min(alt)}–{max(alt)} long tasks, "
     f"explore p95 {fmt(min(ep95))}–{fmt(max(ep95))} ms with {min(elt)}–{max(elt)} long tasks, and 0 idle long tasks. "
     f"The frontier player proof at 600x900 CSS px, DPR 2, 4x CPU throttle and software canvas materialised frontier chunk `{ev['courtKey']}` with court `{ev['courtId']}`, "

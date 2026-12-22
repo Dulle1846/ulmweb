@@ -5,29 +5,34 @@ replace the former git-ignored copies under `game/artifacts/p4-tools/`.
 
 ## Role definitions
 
-- **runtime commit** (`R`): the last commit before the closing proof register
-  that changed a shipped runtime file. For this re-anchor it ships the newly
-  regenerated spec-coverage package. Its gameplay runtime tree is shared by the
-  evidence commit and accepted by the first-attempt browser matrix.
-- **measured app commit** and **lifecycle measured commit**: `R`, the commit
-  both hosts served during every live capture and low-end session.
-- **evidence commit** (`E`): the commit that first adds this release's six
-  low-end sessions, `runtime-equivalence-<R8>.json` and the refreshed summary.
+- **runtime commit** (`RT`): `1d756310e265c2120979e15d0d04939b635a8b5e`, the
+  last commit before the closing proof register that changed a shipped runtime
+  file. It ships the regenerated spec-coverage package. Its gameplay runtime
+  tree is shared by the measured app commit, the evidence commit and the
+  closing proof register.
+- **measured app commit** (`R`) and **lifecycle measured commit**:
+  `ca5838f55c8a9a55c59ae2e3370e269a6d37d291`, the runtime-equivalent preview
+  anchor that both hosts served during every live capture and low-end session.
+- **evidence commit** (`E`): `74974669d63cb0bd7b16e58d4688f5384cb2b8b6`, the
+  commit that first adds this rerun's six low-end sessions,
+  `runtime-equivalence-<R8>.json` and the refreshed summary.
   `summary.evidenceCommit`, `summary.auditRecordCommit`, the spec-coverage
   metadata and all three release documents name `E`. The new live capture
-  directories are gitignored under `/artifacts/*`; the closing proof-register
-  chain force-adds them so clean checkouts contain every proof file (this
-  release's captures were force-added by closing commit `f83c2884`, after `E`).
+  directories are gitignored under `/artifacts/*`; this rerun's captures were
+  force-added by the evidence commit `E`, so clean checkouts contain every
+  proof file.
 - **spec audit anchor**: the evidence commit tree `E`. `npm run spec:audit`
   runs on the clean `E` tree, stamps `evidenceCommit = E`, current `generatedAt`
   and `baseCommitDate = E` commit date, and the closing proof register commits
   the generated `docs/spec-coverage.json`, `docs/SPEC_COVERAGE_AUDIT.md` and
   `js/generated/spec-coverage.js`.
-- **closing proof register** (`C`): updates the three release documents, the
-  refreshed runtime-equivalence artifact with `E` in `sharedRuntimeCommits`,
-  `summary.json` roles, the generated spec audit outputs, the evidence gate
-  and its fixtures, and force-adds any gitignored live capture directories.
-  It changes no gameplay runtime behaviour.
+- **closing proof register** (`C`): `b7f2417b682d7f00166b46103881d08800693a84`
+  updates the three release documents, the refreshed runtime-equivalence
+  artifact with `E` in `sharedRuntimeCommits`, `summary.json` roles and the
+  generated spec audit outputs. A later documentation-correction closing commit
+  refreshes the same documents and artifact with the same evidence commit,
+  measured app commit and runtime commit. Neither closing commit changes
+  gameplay runtime behaviour or the captured proof results.
 
 `js/generated/spec-coverage.js` records the audit of the runtime. Its volatile
 audit metadata (`releaseCommit`, `evidenceCommit`, `generatedAt`,
@@ -89,13 +94,15 @@ All commands run from the repository root unless noted.
 
 5. Regenerate the spec audit on the clean `E` tree, then refresh the
    runtime-equivalence artifact with `E` in its shared commit list and stamp the
-   final roles. The hosts still serve `R` while this runs.
+   final roles. The hosts still serve `R` while this runs. When the served
+   measured commit differs from the runtime commit, set
+   `KAC_RUNTIME_CODE_COMMIT=<RT>` for the runtime-equivalence build.
 
    ```sh
    cd game && npm run spec:audit && cd ..
-   node tools/release/build-runtime-equivalence.mjs <R> 3.131.0 artifacts/player-session-final/runtime-equivalence-<R8>.json <E>
+   KAC_RUNTIME_CODE_COMMIT=<RT> node tools/release/build-runtime-equivalence.mjs <R> 3.131.0 artifacts/player-session-final/runtime-equivalence-<R8>.json <E>
    node tools/release/sync-summary-audit.mjs <E> <suiteTests>
-   python3 tools/release/finalize-docs-131.py <E> <R> 13d0b67cbc1fc17fdf27ddbe939afed34cbf4561 <R8> <suiteTests>
+   python3 tools/release/finalize-docs-131.py <E> <RT> 517bfb699b6795bc5879ef81ad5037b6a36e15db <R8> <suiteTests> <R>
    ```
 
 6. Run the full local suite and the strict evidence gate, then commit the
@@ -112,5 +119,5 @@ All commands run from the repository root unless noted.
    verify `/version.json` and all 595 files on both hosts:
 
    ```sh
-   node tools/release/build-runtime-equivalence.mjs <C> 3.131.0 /tmp/runtime-equivalence-final.json <R> <E>
+   KAC_RUNTIME_CODE_COMMIT=<RT> node tools/release/build-runtime-equivalence.mjs <C> 3.131.0 /tmp/runtime-equivalence-final.json <R> <E> <RT>
    ```
