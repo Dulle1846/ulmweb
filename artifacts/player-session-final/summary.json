@@ -4076,5 +4076,10 @@
       "capture": "artifacts/frontier-player-proof/live-mirror-908bf9b6/frontier-player-proof.json",
       "prompt6Loop": "artifacts/frontier-player-proof/live-mirror-908bf9b6/prompt6-loop/frontier-prompt6-loop.json"
     }
+  },
+  "liveCaptureStaging": {
+    "version": "3.131.0",
+    "tree": "frontier-prompt6-3.131.0",
+    "startedAt": "2026-12-21T23:55:00.000Z"
   }
 }

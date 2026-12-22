@@ -187,6 +187,8 @@ function normalizeMaterialized(input, cx, cy) {
         liveBuildings: Math.max(0, Math.min(10000, Math.floor(finite(input.liveBuildings, 0)))),
         liveRoads: Math.max(0, Math.min(100000, Math.floor(finite(input.liveRoads, 0)))),
         liveSeats: Math.max(0, Math.min(100, Math.floor(finite(input.liveSeats, 0)))),
+        liveResidents: Math.max(0, Math.min(100, Math.floor(finite(input.liveResidents, 0)))),
+        residentRoster: input.residentRoster === true,
         livePopulation: Math.max(0, Math.min(100000, Math.round(finite(input.livePopulation, 0)))),
     };
 }

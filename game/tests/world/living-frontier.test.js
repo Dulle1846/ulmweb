@@ -12,8 +12,9 @@ import { clearRouteCache, hasOverlandRoute, initializeCityForRealm, routeCacheSt
 import { canPlaceBuilding, cancelConstruction, getStageNeed, placeDirectBuilding, updateConstruction } from "../../js/systems/construction.js";
 import { spawnEntity } from "../../js/world/entities.js";
 import {
-    chunkBaseline, ensureRegionalChunk, normalizeRegionalSnapshot, restoreRegionalState,
+    chunkBaseline, ensureRegionalChunk, materializeRegionalChunk, normalizeRegionalSnapshot, restoreRegionalState,
 } from "../../js/systems/regional-simulation.js";
+import { FRONTIER_RESIDENT_CAP, materializeFrontierChunk } from "../../js/systems/frontier-materialization.js";
 import {
     extractStone, generateResourceGeography, getForestStockAt, getFrontierResourceNodeAt,
     getResourceNodeAt, harvestForest, plantForestAt,
@@ -331,7 +332,7 @@ test("buildings and settlement seats work in newly generated frontier regions", 
     assert.equal(restoredSeat.y, far.y);
 });
 
-test("frontier construction reaches a stocked legacy keep and recruits a local builder", () => {
+test("frontier construction waits without real residents and uses materialised population as builders", () => {
     setupFrontier();
     state.seasonIndex = 0;
     state.isPaused = false;
@@ -345,8 +346,7 @@ test("frontier construction reaches a stocked legacy keep and recruits a local b
     spawnEntity(80, 78, TYPE.KEEP);
     initializeCityForRealm({ seedWarehouse: true });
     const site = SITES.mid;
-    const home = spawnEntity(site.x + 4, site.y, TYPE.HOUSE);
-    assert.ok(keep && home, "test keeps and the frontier home must spawn");
+    assert.ok(keep, "the test keep must spawn");
     revealFrontierArea(site.x, site.y, 14);
     const placed = placeDirectBuilding(TYPE.TENT, site.x, site.y);
     assert.equal(placed.ok, true, placed.reason || "frontier tent should be placeable");
@@ -356,19 +356,45 @@ test("frontier construction reaches a stocked legacy keep and recruits a local b
     state.tick = 12;
     updateConstruction();
     assert.ok(state.city.logistics.jobs.some(job => job.kind === "construction" && job.to?.id === tent.id && job.good === "planks"), "construction requests a real plank delivery");
+    // A placed site alone never creates a free settler: with nobody in working
+    // range, even fully delivered material leaves it waiting for builders.
+    for (let step = 0; step < 8; step++) {
+        const need = getStageNeed(tent);
+        if (need) tent.construction.delivered[need.good] = need.quantity;
+        updateConstruction();
+    }
+    assert.equal(tent.construction.stage, 0, "frontier construction must wait without real residents");
+    assert.equal(tent.construction.reason, "WAITING FOR BUILDERS");
+    assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER).length, 0, "placing a frontier site never spawns a free villager");
+    // Materialising the chunk turns its recorded regional population into
+    // persistent live residents; one of those existing people becomes builder.
+    const rec = ensureRegionalChunk(5, 2, state.year);
+    rec.lastYear = state.year;
+    const regionalPopulation = rec.population;
+    materializeFrontierChunk(5, 2);
+    const residents = state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+        String(entity.id).startsWith("fr-5-2-resident-"));
+    if (regionalPopulation > 0) {
+        assert.ok(residents.length > 0, "materialised population lives as real units");
+    }
+    assert.equal(residents.length, Math.min(FRONTIER_RESIDENT_CAP, regionalPopulation), "live residents are bounded by the recorded regional population");
+    assert.equal(residents.every(entity => entity.materialized === true && entity.civicOrigin === "frontier-resident"), true);
+    const villagerCount = state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER).length;
     let sawBuilder = false;
-    for (let step = 0; step < 60 && tent.construction.stage < 3; step++) {
+    for (let step = 0; step < 120 && tent.construction.stage < 3; step++) {
         const need = getStageNeed(tent);
         if (need) tent.construction.delivered[need.good] = need.quantity;
         updateConstruction();
         if (state.entities.some(entity => !entity.dead && entity.type === TYPE.VILLAGER && entity.workplace === tent)) sawBuilder = true;
     }
-    assert.equal(sawBuilder, true, "a frontier resident becomes the site builder instead of waiting forever");
+    assert.equal(sawBuilder, true, "an existing frontier resident becomes the site builder");
     assert.equal(tent.construction.stage, 3, "the frontier tent finishes all construction stages");
     assert.ok(Number(tent.construction.completedTick) > 0, "completion tick is recorded");
     const builders = state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER && entity.workplace === tent);
-    assert.equal(builders.length, 1, "exactly one local builder is spawned for the site");
-    assert.equal(builders[0].home.x, home.x, "the new resident keeps the nearby frontier home as household anchor");
+    assert.equal(builders.length, 1, "exactly one existing resident builds the site");
+    assert.ok(String(builders[0].id).startsWith("fr-5-2-resident-"), "the builder is a materialised resident, not a free site spawn");
+    assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER).length, villagerCount, "construction creates or loses no villagers");
+    assert.ok(materializeRegionalChunk(5, 2), "the regional chunk remains readable");
 });
 
 test("frontier provinces join the existing world map and diplomacy ledger", () => {

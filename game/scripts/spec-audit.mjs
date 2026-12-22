@@ -1427,10 +1427,11 @@ const SYSTEM_SPECS = [
     }),
     section("P7", "Playable Frontier — materialised settlements, persistent player works and court diplomacy", [
         {
-            id: "7.1", label: "Visible caught-up frontier chunks materialise into ordinary persisted seats, buildings, roads, villagers and readings with deterministic ids",
+            id: "7.1", label: "Visible caught-up frontier chunks materialise into ordinary persisted seats, buildings, roads, villagers and readings with deterministic ids; only recorded regional population becomes residents, and a placed site never creates a free settler",
             evidence: [
                 { file: "js/systems/frontier-materialization.js", symbol: "materializeFrontierChunk", role: "materialisation" },
                 { file: "js/systems/frontier-materialization.js", symbol: "ensureMaterializedEntity", role: "idempotent-entities" },
+                { file: "js/systems/frontier-materialization.js", symbol: "ensureFrontierResidents", role: "persistent-resident-roster" },
                 { file: "js/systems/frontier-materialization.js", symbol: "buildMaterializedRecord", role: "ledger-marker" },
                 { file: "js/systems/world-map.js", symbol: "frontierProvinces", role: "polity-owner" }
             ],

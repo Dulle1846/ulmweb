@@ -29,12 +29,15 @@ export function canSpawnEntity(type, count = 1) {
         (!MOBILE_TYPES.has(type) || mobile + requested <= MAX_MOBILE_ENTITIES);
 }
 
-export function spawnEntity(tx, ty, type) {
+export function spawnEntity(tx, ty, type, options = {}) {
     if(!canSpawnEntity(type))return null;
     const entity = new Entity(tx, ty, type);
     const serial = Number.isSafeInteger(state.nextEntityId) && state.nextEntityId > 0 ? state.nextEntityId : 1;
     state.nextEntityId = serial + 1;
-    entity.id = "e" + (Number(state.worldSeed) || 1).toString(36) + "-" + serial.toString(36);
+    // A deterministic caller (frontier materialisation) can hand in a stable
+    // identity so a save, unload and re-entry resolve to the same unit.
+    const requestedId = options && typeof options.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(options.id) ? options.id : "";
+    entity.id = requestedId || ("e" + (Number(state.worldSeed) || 1).toString(36) + "-" + serial.toString(36));
     if (type === TYPE.VILLAGER) { entity.personId = entity.id; ensurePersonProfile(entity); }
 
     if (entity.isUnit()) {

@@ -232,7 +232,12 @@ const readState = async extra => page.evaluate(async extra => {
         entities: state.entities.filter(entity => !entity.dead).map(entity => ({
             id: entity.id, type: entity.type, x: entity.x, y: entity.y,
             construction: entity.construction ? { stage: entity.construction.stage, progress: entity.construction.progress } : null,
-            polity: entity.materializedPolity || null
+            polity: entity.materializedPolity || null,
+            materializedRole: entity.materializedRole || null,
+            materializedChunk: entity.materializedChunk || null,
+            civicOrigin: entity.civicOrigin || null,
+            job: entity.job || null, workplace: entity.workplace?.id || null,
+            home: entity.home ? { x: entity.home.x, y: entity.home.y } : null
         })),
         roads: Object.keys(state.roads?.tiles || {}).sort(),
         seats: (state.settlements?.seats || []).map(seat => ({ buildingId: seat.buildingId, x: seat.x, y: seat.y, owner: seat.ownerId, name: seat.name })),
@@ -344,9 +349,22 @@ async function advanceYearViaPlayback() {
         if (i % 10 === 9) console.log("yearPlayback-progress", JSON.stringify({ i: i + 1, after }));
         if (after.paused) await click(page.locator("#pause-btn"), "resume after paused dialog");
     }
-    await dismissModals(4);
-    if (after.paused) await click(page.locator("#pause-btn"), "resume after year passage");
-    await click(page.locator("#speed-1"), "1x speed");
+    // A year-end event can open a dialog just after the rollover is observed;
+    // dismiss it and retry the visible speed control like a player would.
+    let speedOneClicked = false;
+    let lastClickError = null;
+    for (let attempt = 0; attempt < 6 && !speedOneClicked; attempt++) {
+        await dismissModals(6);
+        await wait(250);
+        if (after.paused) await click(page.locator("#pause-btn"), "resume after year passage");
+        try {
+            await page.locator("#speed-1").click({ timeout: 5000 });
+            speedOneClicked = true;
+        } catch (error) { lastClickError = error; }
+    }
+    assert.ok(speedOneClicked, "visible 1x speed control did not accept a click after year passage: " + (lastClickError?.message || "unknown"));
+    await wait(140);
+    console.log("clicked 1x speed");
     after = await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
         return { year: state.year, paused: state.isPaused, speed: state.gameSpeed, dayOfYear: state.dayOfYear };
@@ -365,6 +383,7 @@ let courtProvince = "";
 let house = null;
 let roadTile = null;
 let courtChunk = null;
+let residentEvidence = null;
 
 try {
     await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
@@ -489,6 +508,17 @@ try {
     courtProvince = travelProvince;
     assert.equal(courtChunk.polityId || courtChunk.region, courtProvince, "travel button province does not own the reached court chunk");
     console.log("step2-travel", JSON.stringify({ camera: state.camera, seat: courtSeat, courtId, courtKey, matSnap: state.matSnap, roads: state.roads.length }));
+    const residentsBeforeBuild = state.entities.filter(entity => entity.type === 20 && entity.materializedRole === "resident" && entity.materializedChunk === courtKey);
+    console.log("step2-residents", JSON.stringify({ courtKey, population: courtChunk.population, liveResidents: courtChunk.liveResidents, residents: residentsBeforeBuild.map(entity => ({ id: entity.id, x: entity.x, y: entity.y, home: entity.home })) }));
+    assert.ok(residentsBeforeBuild.length > 0, "materialised court has no persistent residents before any player site is placed");
+    assert.ok(residentsBeforeBuild.length <= Math.min(2, Number(courtChunk.population)), "live court residents exceed the recorded regional population");
+    residentEvidence = {
+        courtKey,
+        population: courtChunk.population,
+        liveResidents: courtChunk.liveResidents ?? null,
+        beforeBuild: residentsBeforeBuild.map(entity => entity.id).sort(),
+        villagersBeforeBuild: state.entities.filter(entity => !entity.dead && entity.type === 20).map(entity => entity.id).sort()
+    };
     await openWorldPanel();
     let envoyBtn = page.locator('[data-command="world-frontier-envoy"]:not([disabled])').first();
     if (!(await envoyBtn.count())) {
@@ -559,14 +589,34 @@ try {
     await houseOption.waitFor({ state: "visible", timeout: 10000 });
     const optionText = (await houseOption.innerText()).replace(/\s+/g, " ");
     await click(houseOption, "housing option " + optionText.slice(0, 40));
-    const beforeIds = new Set((await readState()).entities.map(entity => entity.id));
+    const beforePlacementState = await readState();
+    const beforeIds = new Set(beforePlacementState.entities.map(entity => entity.id));
     await page.mouse.click(tile.sx, tile.sy);
     await wait(700);
     await markAction("house-clicked");
     state = await readState();
     house = state.entities.find(entity => !beforeIds.has(entity.id)) || null;
-    console.log("step3-house", JSON.stringify({ status: await page.locator("#placement-status").innerText().catch(() => ""), directType: await page.evaluate(async () => (await import("./js/core/state.js")).state.directBuildType), house, count: state.entities.length }));
+    const beforeBuildVillagerRows = beforePlacementState.entities.filter(entity => entity.type === 20);
+    const beforeBuildVillagerIds = new Set(beforeBuildVillagerRows.map(entity => entity.id));
+    const villagersAfterBuild = state.entities.filter(entity => entity.type === 20);
+    const addedVillagers = villagersAfterBuild.filter(entity => !beforeBuildVillagerIds.has(entity.id));
+    const residentsAfterBuild = state.entities.filter(entity => entity.type === 20 && entity.materializedRole === "resident" && entity.materializedChunk === courtKey).map(entity => entity.id).sort();
+    const nonResidentsBefore = beforeBuildVillagerRows.filter(entity => entity.materializedRole !== "resident").map(entity => entity.id).sort();
+    const nonResidentsAfter = villagersAfterBuild.filter(entity => entity.materializedRole !== "resident").map(entity => entity.id).sort();
+    console.log("step3-house", JSON.stringify({ status: await page.locator("#placement-status").innerText().catch(() => ""), directType: await page.evaluate(async () => (await import("./js/core/state.js")).state.directBuildType), house, count: state.entities.length, villagers: villagersAfterBuild.length, addedVillagers: addedVillagers.map(entity => ({ id: entity.id, role: entity.materializedRole, chunk: entity.materializedChunk, origin: entity.civicOrigin })), residents: residentsAfterBuild }));
     assert.ok(house, "visible build placement did not create a frontier house");
+    // Revealing ground can materialise a neighbouring chunk's recorded
+    // residents; a placed site itself creates no villager and no free builder.
+    assert.ok(addedVillagers.every(entity => entity.materializedRole === "resident" && entity.civicOrigin === "frontier-resident" && /^fr--?\d+--?\d+-resident-\d+$/.test(entity.id)), "placing a frontier house created a free or non-resident settler: " + JSON.stringify(addedVillagers));
+    assert.ok(addedVillagers.every(entity => entity.materializedChunk !== courtKey), "placing a frontier house recreated a court resident");
+    assert.deepEqual(nonResidentsAfter, nonResidentsBefore, "placing a frontier house changed non-resident villagers");
+    for (const row of beforeBuildVillagerRows) {
+        assert.equal(villagersAfterBuild.filter(entity => entity.id === row.id).length, 1, "an existing villager was lost or duplicated by house placement: " + row.id);
+    }
+    assert.deepEqual(residentsAfterBuild, residentEvidence.beforeBuild, "placing a frontier house changed the persistent court resident cohort");
+    residentEvidence.afterBuild = residentsAfterBuild;
+    residentEvidence.villagersAfterBuild = villagersAfterBuild.map(entity => entity.id).sort();
+    residentEvidence.addedOnPlacement = addedVillagers.map(entity => ({ id: entity.id, role: entity.materializedRole, chunk: entity.materializedChunk, origin: entity.civicOrigin }));
     await endAction("build-house");
     await page.screenshot({ path: resolve(OUT, "frontier-house.png"), animations: "disabled" }).catch(() => {});
 
@@ -798,6 +848,7 @@ try {
             courtId,
             courtKey,
             house: { id: house.id, x: house.x, y: house.y },
+            residents: residentEvidence,
             roadTile: { x: roadTile.x, y: roadTile.y },
             envoyProvince,
             provinceTreaty: province?.treaty || null,

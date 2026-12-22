@@ -17,11 +17,14 @@ places. No second engine or parallel political state was added.
   a completed keep or town hall outside the old map registers a real
   settlement seat with the same founding grant and save round-trip. Placement
   checks the nearest stocked warehouse first, so a frontier site tries the
-  local court store before the distant legacy capital, and a frontier resident
-  is recruited as the site builder when the heartland workforce cannot reach
-  the site. A planned cross-chunk road is laid through the real road builder,
-  keeps its tiles and bridges in the road ledger and is restored after
-  reload.
+  local court store before the distant legacy capital. Outside the start
+  region a site never creates a free settler: `assignBuilder` only uses real
+  villagers already within reach, and without one the site waits at WAITING
+  FOR BUILDERS. Frontier materialisation brings recorded regional population
+  into the world as persistent residents, so a populated chunk provides the
+  builders for its sites and an empty chunk provides none. A planned
+  cross-chunk road is laid through the real road builder, keeps its tiles and
+  bridges in the road ledger and is restored after reload.
 - **Roads and transport** (`js/systems/road-network.js`,
   `js/systems/roads.js`, `js/simulation/chunk-navigation.js`): roads can be
   planned and built over global chunk routes. The builder emits connected
@@ -91,6 +94,15 @@ button jumps to them:
   or a market; other populated dry chunks host smaller hamlets tied to their
   specialty. Roads connect the buildings on dry tiles and join the existing
   road ledger; villagers are ordinary entities and persist with the realm.
+- Each materialised chunk brings `min(2, recorded population)` real
+  residents into the world from its recorded regional population
+  (`FRONTIER_RESIDENT_CAP = 2`). Their deterministic ids
+  (`fr-<cx>-<cy>-resident-<i>`), `materializedRole: "resident"`,
+  `materializedChunk`, `civicOrigin: "frontier-resident"`, person profiles
+  and home at a materialised house or seat persist with the realm. The
+  regional ledger keeps a `residentRoster` flag and live count, clamps
+  `population` to at least the live residents, and backfills older
+  materialised saves once. A placed frontier site creates no unit at all.
 - The regional record keeps an additive `materialized` marker (biome,
   specialty, site, forest, soil, fertility, water, resources, wildlife,
   hazards, population, prosperity, buildings, roads and live counts). Schema 19
@@ -201,9 +213,12 @@ cross-chunk paths and far building blocks, frontier building placement and far
 settlement seats, nearest-store route preflight, direct chunk routing for long
 frontier paths, frontier resource nodes, and frontier polity discovery,
 missions, trade, conflicts, world-map snapshots and validation. `game/tests/world/frontier-materialization.test.js`
-(7 tests) covers deterministic materialisation, idempotent reload/re-entry,
+(10 tests) covers deterministic materialisation, idempotent reload/re-entry,
 unload folding of player works, year re-application on return, court selection
-with dry sites, deterministic trade/treaty flow and snapshot round-trip.
+with dry sites, deterministic trade/treaty flow, snapshot round-trip and the
+resident roster: recorded population becomes persistent residents without
+duplicates or loss across save/unload, an empty chunk or placed site creates
+no free settler, and older materialised saves backfill residents once.
 `game/tests/browser/frontier-player-proof.mjs` and
 `game/tests/browser/frontier-prompt6-loop.mjs` record the low-end mobile
 player proofs for both hosts under `artifacts/frontier-player-proof/`.

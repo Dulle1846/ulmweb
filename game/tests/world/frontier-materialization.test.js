@@ -13,11 +13,12 @@ import {
 import { initializeCityForRealm } from "../../js/systems/logistics.js";
 import { spawnEntity } from "../../js/world/entities.js";
 import { isOperational } from "../../js/systems/construction.js";
-import { chunkBaseline, getRegionalChunk, normalizeRegionalSnapshot, restoreRegionalState, serializeRegionalState, validateRegionalSnapshot } from "../../js/systems/regional-simulation.js";
+import { chunkBaseline, ensureRegionalChunk, getRegionalChunk, normalizeRegionalSnapshot, restoreRegionalState, serializeRegionalState, validateRegionalSnapshot } from "../../js/systems/regional-simulation.js";
 import {
-    advanceFrontierMaterialization, frontierMaterializationSnapshot, materializeFrontierChunk,
+    advanceFrontierMaterialization, FRONTIER_RESIDENT_CAP, frontierMaterializationSnapshot, materializeFrontierChunk,
     queueFrontierMaterialization, resetFrontierMaterializationQueue, syncFrontierChunkToRegional,
 } from "../../js/systems/frontier-materialization.js";
+import { getStageNeed, placeDirectBuilding, updateConstruction } from "../../js/systems/construction.js";
 import { getFrontierResourceNodeAt, getResourceSiteAt } from "../../js/systems/resource-geography.js";
 import { getSettlementSeats } from "../../js/systems/settlement-owners.js";
 import {
@@ -315,4 +316,128 @@ test("full ordinary save round-trip keeps the materialised settlement, roads and
     const savedRoadKeys = Object.keys(roads.tiles);
     assert.ok(savedRoadKeys.every(key => state.roads.tiles[key]), "saved frontier roads are still present");
     assert.equal(validateRegionalSnapshot(JSON.parse(JSON.stringify(regional))), true);
+});
+
+test("materialised residents come from recorded population and never duplicate or vanish across save and unload", () => {
+    setupRealm();
+    const map = ensureWorldMap();
+    const { cx, cy } = findDryChunk();
+    revealFrontierArea(cx * CHUNK_SIZE + 16, cy * CHUNK_SIZE + 16, 24);
+    const province = ensureFrontierProvinceForChunk(map, cx, cy, state.year);
+    province.powerCenter.x = cx * CHUNK_SIZE + 16;
+    province.powerCenter.y = cy * CHUNK_SIZE + 16;
+    const rec = ensureRegionalChunk(cx, cy, state.year);
+    rec.lastYear = state.year;
+    rec.population = Math.max(6, rec.population);
+    const result = materializeFrontierChunk(cx, cy);
+    const residents = state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+        entity.materializedRole === "resident" && entity.materializedChunk === chunkId(cx, cy));
+    assert.equal(residents.length, FRONTIER_RESIDENT_CAP, "the live roster is capped at the real residents per chunk");
+    assert.equal(rec.materialized.liveResidents, FRONTIER_RESIDENT_CAP, "the materialised record counts the live residents");
+    assert.ok(residents.every(entity => String(entity.id).startsWith("fr-" + cx + "-" + cy + "-resident-")), "resident ids are deterministic chunk identities");
+    assert.equal(new Set(residents.map(entity => entity.id)).size, FRONTIER_RESIDENT_CAP, "resident identities are unique");
+    for (const resident of residents) {
+        assert.ok(resident.person && resident.personId === resident.id, "each resident keeps a persistent person profile");
+        assert.ok(Math.abs(resident.home.x - cx * CHUNK_SIZE) <= CHUNK_SIZE && Math.abs(resident.home.y - cy * CHUNK_SIZE) <= CHUNK_SIZE, "the resident is anchored to a completed building inside the chunk");
+        assert.ok(result.buildings.some(row => row.x === resident.home.x && row.y === resident.home.y), "the household anchor is a real materialised building");
+    }
+    const countBefore = state.entities.length;
+    state.year += 1;
+    materializeFrontierChunk(cx, cy);
+    assert.equal(state.entities.length, countBefore, "a later year re-uses the same residents without adding a second unit");
+    // Unload folds the live roster into the regional ledger; re-entry matches
+    // every resident by its deterministic id.
+    syncFrontierChunkToRegional(cx, cy);
+    assert.equal(getRegionalChunk(cx, cy).materialized.liveResidents, FRONTIER_RESIDENT_CAP);
+    materializeFrontierChunk(cx, cy, { force: true });
+    assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+        entity.materializedRole === "resident").length, FRONTIER_RESIDENT_CAP, "forced re-materialisation never duplicates a resident");
+    // Ordinary save/restore keeps the units and their ids.
+    const regional = serializeRegionalState();
+    const owners = serializeSettlementOwners();
+    const entities = JSON.parse(JSON.stringify(state.entities));
+    const roads = JSON.parse(JSON.stringify(state.roads));
+    const savedMap = JSON.parse(JSON.stringify(map));
+    const savedIds = residents.map(entity => entity.id).sort();
+    setupRealm();
+    restoreRegionalState(JSON.parse(JSON.stringify(regional)));
+    restoreSettlementOwners(JSON.parse(JSON.stringify(owners)));
+    state.entities = entities;
+    state.buildingCollisionVersion = 0;
+    state.roads = roads;
+    state.worldMap = savedMap;
+    const restoredIds = state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+        entity.materializedRole === "resident").map(entity => entity.id).sort();
+    assert.deepEqual(restoredIds, savedIds, "every saved resident survives reload once");
+    materializeFrontierChunk(cx, cy);
+    assert.equal(state.entities.length, entities.length, "revisiting the saved chunk adds no resident");
+});
+
+test("an empty regional chunk creates no residents and a placed frontier site creates no free settler", () => {
+    setupRealm();
+    state.isPaused = false;
+    state.seasonIndex = 0;
+    state.resources = { wood: 9000, stone: 9000, gold: 9000, food: 9000 };
+    const { cx, cy } = findDryChunk();
+    revealFrontierArea(cx * CHUNK_SIZE + 16, cy * CHUNK_SIZE + 16, 24);
+    const rec = ensureRegionalChunk(cx, cy, state.year);
+    rec.lastYear = state.year;
+    rec.population = 0;
+    const result = materializeFrontierChunk(cx, cy);
+    assert.equal(state.entities.filter(entity => entity.type === TYPE.VILLAGER).length, 0, "zero recorded population means zero live residents");
+    assert.equal(result.liveResidents, 0);
+    const site = result.site || { x: cx * CHUNK_SIZE + 16, y: cy * CHUNK_SIZE + 16 };
+    // A stocked keep supplies the opening share so placement is not rejected
+    // for a missing delivery route; the site itself creates no villagers.
+    const keep = spawnEntity(site.x, site.y, TYPE.KEEP);
+    assert.ok(keep, "the supplying keep must spawn on the dry site");
+    initializeCityForRealm({ seedWarehouse: true });
+    // Pick a dry, unoccupied tile near the materialised centre for the site.
+    let placed = null;
+    const reasons = new Set();
+    for (let radius = 0; radius <= 12 && !placed; radius++) {
+        for (let oy = -radius; oy <= radius && !placed; oy++) for (let ox = -radius; ox <= radius && !placed; ox++) {
+            if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
+            const candidate = placeDirectBuilding(TYPE.TENT, site.x + ox, site.y + oy);
+            if (candidate.ok) placed = candidate;
+            else reasons.add(candidate.reason || "unknown");
+        }
+    }
+    assert.ok(placed, "a frontier tent can still be placed on a free tile: " + [...reasons].join(", "));
+    const tent = placed.entity;
+    state.tick = 12;
+    for (let step = 0; step < 12; step++) {
+        const need = getStageNeed(tent);
+        if (need) tent.construction.delivered[need.good] = need.quantity;
+        updateConstruction();
+    }
+    assert.equal(tent.construction.stage, 0, "construction does not progress without real population");
+    assert.equal(tent.construction.reason, "WAITING FOR BUILDERS");
+    assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER).length, 0, "placing the site spawned no free settler");
+    assert.equal(rec.materialized.liveResidents, 0);
+});
+
+test("an older materialised chunk without residents backfills its recorded population once", () => {
+    setupRealm();
+    const { cx, cy } = findDryChunk();
+    revealFrontierArea(cx * CHUNK_SIZE + 16, cy * CHUNK_SIZE + 16, 24);
+    const rec = ensureRegionalChunk(cx, cy, state.year);
+    rec.lastYear = state.year;
+    rec.population = 9;
+    materializeFrontierChunk(cx, cy);
+    const before = state.entities.filter(entity => entity.type === TYPE.VILLAGER && entity.materializedChunk === chunkId(cx, cy)).length;
+    assert.equal(before, FRONTIER_RESIDENT_CAP);
+    // Simulate a save written before residents were materialised: the marker
+    // stays, but its live units are gone.
+    state.entities = state.entities.filter(entity => !(entity.type === TYPE.VILLAGER && entity.materializedChunk === chunkId(cx, cy)));
+    rec.materialized.liveResidents = 0;
+    rec.materialized.residentRoster = false;
+    resetFrontierMaterializationQueue();
+    assert.equal(queueFrontierMaterialization(cx, cy), true, "a resident-less materialised old save is queued for backfill");
+    materializeFrontierChunk(cx, cy);
+    const restored = state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER && entity.materializedChunk === chunkId(cx, cy));
+    assert.equal(restored.length, FRONTIER_RESIDENT_CAP, "the old save receives its recorded residents once");
+    assert.equal(new Set(restored.map(entity => entity.id)).size, FRONTIER_RESIDENT_CAP);
+    resetFrontierMaterializationQueue();
+    assert.equal(queueFrontierMaterialization(cx, cy), false, "a ready resident roster is not materialised twice");
 });

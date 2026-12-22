@@ -25,6 +25,10 @@ export const FRONTIER_MATERIALIZATION_VERSION = 1;
 const QUEUE_LIMIT = 64;
 const MAX_BUILDINGS_PER_CHUNK = 8;
 const MAX_ROADS_PER_CHUNK = 32;
+// Live villagers drawn from a chunk's recorded regional population. They are
+// real, saved units, capped so a wide viewport never floods the mobile cap or
+// the low-end frame budget while still giving a new court two builders.
+export const FRONTIER_RESIDENT_CAP = 2;
 
 const queue = [];
 const queued = new Set();
@@ -164,8 +168,126 @@ function buildMaterializedRecord(rec, cx, cy, province, buildingRows, roadRows, 
         liveBuildings: buildingRows.length,
         liveRoads: roadRows.length,
         liveSeats: seatId ? 1 : 0,
+        liveResidents: chunkResidentCount(cx, cy),
+        residentRoster: true,
         livePopulation: Math.max(0, Math.round(rec.population)),
     };
+}
+
+function chunkResidentCount(cx, cy) {
+    const key = chunkId(cx, cy);
+    let count = 0;
+    for (const entity of state.entities) {
+        if (!entity || entity.dead || entity.type !== TYPE.VILLAGER) continue;
+        if (entity.materializedRole === "resident" && entity.materializedChunk === key) count += 1;
+    }
+    return count;
+}
+
+// The population in the regional ledger is the authority. Materialisation
+// turns a bounded number of those existing residents into ordinary villagers
+// with deterministic ids, so a site finds a real builder without ever creating
+// a person just because a foundation was placed. Re-entry and save/load find
+// the same ids and never add a second unit.
+const RESIDENT_OFFSETS = [];
+for (let oy = -6; oy <= 6; oy++) for (let ox = -6; ox <= 6; ox++) {
+    if (ox === 0 && oy === 0) continue;
+    RESIDENT_OFFSETS.push([ox, oy, ox * ox + oy * oy]);
+}
+RESIDENT_OFFSETS.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+
+function frontierResidentSpots(job, homes, needed) {
+    const { x, y, build } = job;
+    const bases = homes.length
+        ? homes.map(home => ({ x: Math.floor(Number(home.x)), y: Math.floor(Number(home.y)) }))
+        : [{ x: Math.floor(Number(build.origin?.x ?? x * CHUNK_SIZE + 16)), y: Math.floor(Number(build.origin?.y ?? y * CHUNK_SIZE + 16)) }];
+    if (build.origin && bases.length && (bases[0].x !== Math.floor(build.origin.x) || bases[0].y !== Math.floor(build.origin.y))) {
+        bases.push({ x: Math.floor(build.origin.x), y: Math.floor(build.origin.y) });
+    }
+    const spots = [];
+    const used = new Set();
+    const accept = candidate => {
+        if (spots.length >= needed) return true;
+        const tx = candidate.x, ty = candidate.y;
+        if (!insideChunk(tx, ty, x, y)) return false;
+        const key = tx + ":" + ty;
+        if (used.has(key)) return false;
+        used.add(key);
+        if (buildingOverlaps(tx, ty, TYPE.VILLAGER)) return false;
+        if (state.entities.some(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+            Math.floor(entity.x) === tx && Math.floor(entity.y) === ty)) return false;
+        if (!dryTile(tx, ty)) return false;
+        spots.push({ x: tx, y: ty });
+        return spots.length >= needed;
+    };
+    if (homes.length) {
+        for (const base of bases) {
+            for (const [ox, oy] of RESIDENT_OFFSETS) {
+                if (accept({ x: base.x + ox, y: base.y + oy })) return spots;
+            }
+        }
+    }
+    // A sparse chunk can have its centre under water while dry land lies
+    // elsewhere. The shared deterministic candidate list finds it in bounded
+    // steps; the roster is marked applied even if no dry tile exists.
+    const originX = Math.floor(Number(build.origin?.x ?? x * CHUNK_SIZE + 16));
+    const originY = Math.floor(Number(build.origin?.y ?? y * CHUNK_SIZE + 16));
+    for (const candidate of dryTileCandidates(x, y, originX, originY)) {
+        if (accept(candidate)) return spots;
+    }
+    return spots;
+}
+
+function spawnFrontierResident(job, index, home, spot) {
+    const { x, y, rec, province } = job;
+    const id = "fr-" + x + "-" + y + "-resident-" + index;
+    if (state.entities.some(entity => entity.id === id)) return null;
+    const villager = spawnEntity(spot.x, spot.y, TYPE.VILLAGER, { id });
+    if (!villager) return null;
+    villager.materialized = true;
+    villager.materializedRole = "resident";
+    villager.materializedChunk = chunkId(x, y);
+    villager.materializedPolity = province?.id || rec.regionId;
+    villager.civicOrigin = "frontier-resident";
+    if (home) {
+        villager.home = { x: home.x, y: home.y };
+        villager.anchor = { x: home.x, y: home.y };
+        villager.householdId = "house:" + home.x + ":" + home.y;
+    } else {
+        villager.home = { x: spot.x, y: spot.y };
+        villager.anchor = { x: spot.x, y: spot.y };
+    }
+    villager.lastAgedYear = Math.max(1, Math.floor(finite(state.year, 1)));
+    return villager;
+}
+
+function ensureFrontierResidents(job) {
+    const target = Math.min(FRONTIER_RESIDENT_CAP, Math.max(0, Math.floor(finite(job.rec.population, 0))));
+    if (target <= 0) return chunkResidentCount(job.x, job.y);
+    const homes = [];
+    for (const row of job.build.buildingRows) {
+        if (row.role !== "house" && row.role !== "house-2" && row.role !== "seat") continue;
+        const home = state.entities.find(entity => !entity.dead && entity.id === row.id);
+        if (home) homes.push(home);
+    }
+    const missing = [];
+    for (let index = 0; index < target; index++) {
+        const id = "fr-" + job.x + "-" + job.y + "-resident-" + index;
+        if (state.entities.some(entity => entity.id === id)) continue;
+        missing.push({ index, home: homes.length ? homes[index % homes.length] : null });
+    }
+    if (!missing.length || !canSpawnEntity(TYPE.VILLAGER)) return chunkResidentCount(job.x, job.y);
+    // One shared dry-spot search per materialisation instead of four terrain
+    // scans, so a low-end frame stays inside its budget when a court appears.
+    const spots = frontierResidentSpots(job, homes, missing.length);
+    if (spots.length) {
+        for (let i = 0; i < missing.length; i++) {
+            const entry = missing[i];
+            const spot = spots[Math.min(i, spots.length - 1)];
+            if (!spawnFrontierResident(job, entry.index, entry.home, spot)) break;
+        }
+    }
+    return chunkResidentCount(job.x, job.y);
 }
 
 // Prepare one caught-up frontier chunk and finish it in small stages. Each
@@ -174,8 +296,17 @@ function buildMaterializedRecord(rec, cx, cy, province, buildingRows, roadRows, 
 // buildings, roads and persisted record. A low-end pan therefore never pays
 // the whole settlement cost in a single frame, and a frontier chunk still
 // settles during a walk across the border.
+// Older saves may carry a materialised chunk from before residents were
+// materialised. It is caught up once so its recorded population becomes real
+// units; a chunk whose roster flag is already set stays skipped even when its
+// land holds fewer walkable tiles than people.
+function residentRosterReady(rec) {
+    return rec?.materialized?.residentRoster === true;
+}
+
 function alreadyMaterialized(x, y) {
-    return state.regional?.chunks && state.regional.chunks[chunkId(x, y)]?.materialized?.appliedYear >= Math.max(1, Math.floor(finite(state.year, 1)));
+    const rec = state.regional?.chunks ? state.regional.chunks[chunkId(x, y)] : null;
+    return Boolean(rec?.materialized) && rec.materialized.appliedYear >= Math.max(1, Math.floor(finite(state.year, 1))) && residentRosterReady(rec);
 }
 
 function prepareFrontierJob(x, y, force = false) {
@@ -327,6 +458,7 @@ function completeFrontierJob(job) {
         province.materializedChunk = chunkId(x, y);
         province.materializedYear = Math.max(1, Math.floor(finite(state.year, 1)));
     }
+    build.liveResidents = ensureFrontierResidents(job);
     rec.materialized = buildMaterializedRecord(rec, x, y, province, build.buildingRows, build.roadRows, build.seatId, build.seatName);
     // Count what is really standing in the chunk, including player-built
     // houses, sites and extra roads that are not part of the regional plan.
@@ -334,7 +466,7 @@ function completeFrontierJob(job) {
     lastMaterializedKey = chunkId(x, y);
     materializedThisSession += 1;
     if (build.buildingRows.length > 0 || build.roadRows.length > 0) {
-        addLog("FRONTIER SETTLEMENT MATERIALISED · " + chunkId(x, y).toUpperCase() + " · " + build.buildingRows.length + " BUILDINGS · " + build.roadRows.length + " ROAD TILES", "#9fc5e8", "frontier");
+        addLog("FRONTIER SETTLEMENT MATERIALISED · " + chunkId(x, y).toUpperCase() + " · " + build.buildingRows.length + " BUILDINGS · " + build.roadRows.length + " ROAD TILES · " + (build.liveResidents || 0) + " RESIDENTS", "#9fc5e8", "frontier");
     }
     job.result = rec.materialized;
     job.stage = 7;
@@ -424,12 +556,18 @@ export function syncFrontierChunkToRegional(cx, cy) {
     }
     const year = Math.max(1, Math.floor(finite(state.year, 1)));
     rec.lastYear = Math.max(rec.lastYear, year);
+    const liveResidents = chunkResidentCount(x, y);
+    // Living, saved residents are part of the chunk population; the abstract
+    // yearly pass may never erase them from the ledger.
+    rec.population = Math.max(rec.population, liveResidents);
     if (rec.materialized) {
         rec.materialized.syncedYear = year;
         rec.materialized.liveBuildings = buildings;
         rec.materialized.liveRoads = roads;
         rec.materialized.liveSeats = seats;
-        rec.materialized.livePopulation = Math.max(rec.materialized.livePopulation || 0, rec.population + buildings * 2);
+        rec.materialized.liveResidents = liveResidents;
+        rec.materialized.population = Math.max(rec.materialized.population || 0, rec.population);
+        rec.materialized.livePopulation = Math.max(rec.materialized.livePopulation || 0, rec.population + buildings * 2, liveResidents);
     }
     return rec;
 }
@@ -441,7 +579,8 @@ export function queueFrontierMaterialization(cx, cy) {
     if (!frontierExploredAt(x * CHUNK_SIZE + CHUNK_SIZE / 2, y * CHUNK_SIZE + CHUNK_SIZE / 2) && !state.frontier?.chunks?.has(chunkId(x, y))) return false;
     const key = chunkId(x, y);
     if (queued.has(key) || queue.length >= QUEUE_LIMIT) return false;
-    if (state.regional?.chunks?.[key]?.materialized?.appliedYear >= Math.max(1, Math.floor(finite(state.year, 1)))) return false;
+    const existing = state.regional?.chunks?.[key];
+    if (existing?.materialized?.appliedYear >= Math.max(1, Math.floor(finite(state.year, 1))) && residentRosterReady(existing)) return false;
     queued.add(key);
     queue.push({ cx: x, cy: y, key });
     return true;

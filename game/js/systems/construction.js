@@ -15,7 +15,6 @@ import { getResourceSiteAt } from "./resource-geography.js";
 import { geologyConstructionAt, geologyIndustryEffects } from "./geology.js";
 import { waterSettlementScoreAt } from "./water.js";
 import { transitionGameplayAt } from "../world/transition-biomes.js";
-import { frontierEnabled } from "../world/frontier.js";
 import { getWorkforceSnapshot } from "./economy.js";
 import { getResearchModifiers } from "./research.js";
 import { getCivicModifiers } from "./civic.js";
@@ -283,52 +282,9 @@ function assignBuilder(site) {
         villager.routineTimer = 1;
         return 1;
     }
-    return assignFrontierResidentBuilder(site);
-}
-
-// Materialised frontier courts have residents in their regional ledger but no
-// legacy villager entities within 40 tiles of the old realm. Without a local
-// hand, every new frontier site delivered its planks and then waited forever
-// for builders. A nearby completed house lends one resident as the site's
-// builder; the resident stays in the world as a normal villager afterwards.
-function assignFrontierResidentBuilder(site) {
-    if (!frontierEnabled()) return 0;
-    const legacy = (Number(site.x) || 0) >= 0 && (Number(site.y) || 0) >= 0 &&
-        (Number(site.x) || 0) < (Number(state.worldW) || 0) && (Number(site.y) || 0) < (Number(state.worldH) || 0);
-    if (legacy) return 0;
-    const homes = state.entities
-        .filter(entity => !entity.dead && entity !== site && entity.isBuilding() &&
-            !(entity.construction && entity.construction.stage < 3) && distanceTo(entity, site) <= 28)
-        .sort((a, b) => {
-            const roleA = a.materializedRole === "house" || a.materializedRole === "house-2" ? 0 : (a.materializedRole === "seat" ? 1 : 2);
-            const roleB = b.materializedRole === "house" || b.materializedRole === "house-2" ? 0 : (b.materializedRole === "seat" ? 1 : 2);
-            return roleA - roleB || distanceTo(a, site) - distanceTo(b, site) || String(a.id).localeCompare(String(b.id));
-        });
-    const home = homes[0] || null;
-    const centerX = Math.floor(Number(site.x) || 0), centerY = Math.floor(Number(site.y) || 0);
-    let spot = null;
-    for (let radius = 1; radius <= 6 && !spot; radius++) {
-        for (let oy = -radius; oy <= radius && !spot; oy++) {
-            for (let ox = -radius; ox <= radius; ox++) {
-                if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
-                const tx = centerX + ox, ty = centerY + oy;
-                if (!isWalkable(tx + 0.5, ty + 0.5)) continue;
-                if (state.entities.some(entity => !entity.dead && entity.type === TYPE.VILLAGER && Math.floor(entity.x) === tx && Math.floor(entity.y) === ty)) continue;
-                spot = { x: tx, y: ty };
-                break;
-            }
-        }
-    }
-    if (!spot) return 0;
-    const villager = spawnEntity(spot.x, spot.y, TYPE.VILLAGER);
-    if (!villager) return 0;
-    if (home) villager.home = { x: home.x, y: home.y };
-    villager.workplace = site;
-    villager.job = "builder";
-    villager.anchor = { x: site.x, y: site.y };
-    villager.routinePhase = 4;
-    villager.routineTimer = 1;
-    return 1;
+    // No free settler is created for a site. Construction outside the settled
+    // realm waits until a real, persistent resident is within working range.
+    return 0;
 }
 
 function advanceStage(site) {

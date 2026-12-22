@@ -30,6 +30,11 @@ visible game controls while staying inside the low-end frame budget.
   unchanged) and folds live player buildings, roads, seats and people into the
   ledger when the chunk unloads. Returning via the visible travel button
   re-catches the chunk up to the current year and restores the player's works.
+  A chunk's recorded regional population materialises as a bounded roster of
+  real, persistent residents (`fr-<cx>-<cy>-resident-<i>`, at most two per
+  chunk) with homes, profiles and jobs; a placed frontier site creates no
+  free settler, and construction outside the start region waits for those
+  real villagers or paid immigration instead of spawning a builder.
 - **Court diplomacy and trade** (`js/systems/world-map.js`,
   `js/systems/frontier-polities.js`, `js/presentation/world-map-panel.js`):
   frontier court cards expose visible TRAVEL TO COURT, SEND ENVOY · 6G,
