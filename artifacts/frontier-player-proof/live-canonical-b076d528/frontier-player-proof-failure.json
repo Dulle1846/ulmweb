@@ -1,0 +1,149 @@
+{
+  "host": "https://kings-and-cards.pages.dev",
+  "commit": "b076d528a5c9a81fced421a4c563df88b586fb58",
+  "error": "AssertionError [ERR_ASSERTION]: build-road window p95 83.30000000000291ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-player-proof.mjs:218:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-player-proof.mjs:660:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 41212.39999997616,
+      "durationMs": 7073,
+      "frames": 241,
+      "p50Ms": 33.299999999995634,
+      "p95Ms": 50,
+      "maxMs": 116.60000000000582,
+      "longTasks": 1,
+      "longTaskMaxMs": 85,
+      "longTaskEntries": [
+        {
+          "start": 2757,
+          "duration": 85
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:28",
+          "at": 2537
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 48608.299999952316,
+      "durationMs": 9372,
+      "frames": 391,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50,
+      "maxMs": 166.6999999999971,
+      "longTasks": 8,
+      "longTaskMaxMs": 167,
+      "longTaskEntries": [
+        {
+          "start": 468,
+          "duration": 71
+        },
+        {
+          "start": 661,
+          "duration": 50
+        },
+        {
+          "start": 2897,
+          "duration": 167
+        },
+        {
+          "start": 5143,
+          "duration": 54
+        },
+        {
+          "start": 5997,
+          "duration": 97
+        },
+        {
+          "start": 8041,
+          "duration": 53
+        },
+        {
+          "start": 8151,
+          "duration": 69
+        },
+        {
+          "start": 9013,
+          "duration": 65
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2721
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3316
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 60729.89999997616,
+      "durationMs": 2789,
+      "frames": 75,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50,
+      "maxMs": 733.2999999999956,
+      "longTasks": 3,
+      "longTaskMaxMs": 722,
+      "longTaskEntries": [
+        {
+          "start": 343,
+          "duration": 100
+        },
+        {
+          "start": 1356,
+          "duration": 113
+        },
+        {
+          "start": 2011,
+          "duration": 722
+        }
+      ],
+      "marks": [
+        {
+          "name": "house-clicked",
+          "at": 2755
+        }
+      ]
+    },
+    {
+      "name": "build-road",
+      "startedAt": 65434,
+      "durationMs": 2686,
+      "frames": 84,
+      "p50Ms": 16.79999999998836,
+      "p95Ms": 83.30000000000291,
+      "maxMs": 283.3999999999942,
+      "longTasks": 3,
+      "longTaskMaxMs": 257,
+      "longTaskEntries": [
+        {
+          "start": 350,
+          "duration": 55
+        },
+        {
+          "start": 426,
+          "duration": 56
+        },
+        {
+          "start": 1271,
+          "duration": 257
+        }
+      ],
+      "marks": [
+        {
+          "name": "road-clicked",
+          "at": 1981
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

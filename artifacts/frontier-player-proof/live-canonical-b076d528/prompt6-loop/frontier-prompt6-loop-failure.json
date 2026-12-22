@@ -1,0 +1,195 @@
+{
+  "host": "https://kings-and-cards.pages.dev",
+  "commit": "b076d528a5c9a81fced421a4c563df88b586fb58",
+  "error": "AssertionError [ERR_ASSERTION]: build-border-tent window p95 83.30000000000291ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:222:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:840:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 40017.90000003576,
+      "durationMs": 8315,
+      "frames": 286,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 50,
+      "maxMs": 66.70000000000437,
+      "longTasks": 0,
+      "longTaskMaxMs": 0,
+      "longTaskEntries": [],
+      "marks": [
+        {
+          "name": "border-reached:20",
+          "at": 1768
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 48689.80000001192,
+      "durationMs": 9578,
+      "frames": 384,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50,
+      "maxMs": 783.2999999999956,
+      "longTasks": 8,
+      "longTaskMaxMs": 794,
+      "longTaskEntries": [
+        {
+          "start": 2608,
+          "duration": 53
+        },
+        {
+          "start": 2679,
+          "duration": 50
+        },
+        {
+          "start": 2729,
+          "duration": 98
+        },
+        {
+          "start": 5463,
+          "duration": 50
+        },
+        {
+          "start": 6829,
+          "duration": 794
+        },
+        {
+          "start": 7629,
+          "duration": 90
+        },
+        {
+          "start": 8441,
+          "duration": 57
+        },
+        {
+          "start": 9275,
+          "duration": 51
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2457
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3068
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 59995.700000047684,
+      "durationMs": 2061,
+      "frames": 79,
+      "p50Ms": 16.700000000004366,
+      "p95Ms": 49.89999999999418,
+      "maxMs": 166.59999999999854,
+      "longTasks": 2,
+      "longTaskMaxMs": 117,
+      "longTaskEntries": [
+        {
+          "start": 252,
+          "duration": 88
+        },
+        {
+          "start": 1266,
+          "duration": 117
+        }
+      ],
+      "marks": [
+        {
+          "name": "open-build-clicked",
+          "at": 521
+        },
+        {
+          "name": "housing-category-clicked",
+          "at": 807
+        },
+        {
+          "name": "tent-option-clicked",
+          "at": 1200
+        },
+        {
+          "name": "house-clicked",
+          "at": 2021
+        }
+      ]
+    },
+    {
+      "name": "build-long-road",
+      "startedAt": 66839.60000002384,
+      "durationMs": 7893,
+      "frames": 262,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 50,
+      "maxMs": 200,
+      "longTasks": 1,
+      "longTaskMaxMs": 184,
+      "longTaskEntries": [
+        {
+          "start": 6543,
+          "duration": 184
+        }
+      ],
+      "marks": [
+        {
+          "name": "long-road-build-open",
+          "at": 559
+        },
+        {
+          "name": "long-road-roads-category",
+          "at": 820
+        },
+        {
+          "name": "route-mode",
+          "at": 1213
+        },
+        {
+          "name": "route-start-clicked",
+          "at": 1806
+        },
+        {
+          "name": "route-destination-clicked",
+          "at": 7864
+        }
+      ]
+    },
+    {
+      "name": "build-border-tent",
+      "startedAt": 79283.70000004768,
+      "durationMs": 3426,
+      "frames": 86,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 83.30000000000291,
+      "maxMs": 266.6999999999971,
+      "longTasks": 4,
+      "longTaskMaxMs": 254,
+      "longTaskEntries": [
+        {
+          "start": 146,
+          "duration": 50
+        },
+        {
+          "start": 504,
+          "duration": 55
+        },
+        {
+          "start": 1534,
+          "duration": 106
+        },
+        {
+          "start": 2230,
+          "duration": 254
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-tent-clicked",
+          "at": 3387
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

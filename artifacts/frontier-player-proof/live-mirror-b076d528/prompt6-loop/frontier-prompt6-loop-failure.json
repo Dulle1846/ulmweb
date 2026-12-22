@@ -1,0 +1,95 @@
+{
+  "host": "https://dulle1846.github.io",
+  "commit": "b076d528a5c9a81fced421a4c563df88b586fb58",
+  "error": "AssertionError [ERR_ASSERTION]: world-panel-travel-envoy window p95 66.59999999999854ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:222:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:609:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 41322.299999952316,
+      "durationMs": 8685,
+      "frames": 291,
+      "p50Ms": 33.299999999995634,
+      "p95Ms": 50,
+      "maxMs": 99.90000000000146,
+      "longTasks": 1,
+      "longTaskMaxMs": 92,
+      "longTaskEntries": [
+        {
+          "start": 2392,
+          "duration": 92
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:24",
+          "at": 2159
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 50313.09999996424,
+      "durationMs": 10985,
+      "frames": 387,
+      "p50Ms": 16.700000000004366,
+      "p95Ms": 66.59999999999854,
+      "maxMs": 850,
+      "longTasks": 10,
+      "longTaskMaxMs": 829,
+      "longTaskEntries": [
+        {
+          "start": 536,
+          "duration": 65
+        },
+        {
+          "start": 1798,
+          "duration": 54
+        },
+        {
+          "start": 2906,
+          "duration": 59
+        },
+        {
+          "start": 2990,
+          "duration": 85
+        },
+        {
+          "start": 3075,
+          "duration": 204
+        },
+        {
+          "start": 3505,
+          "duration": 52
+        },
+        {
+          "start": 6290,
+          "duration": 76
+        },
+        {
+          "start": 6368,
+          "duration": 55
+        },
+        {
+          "start": 8847,
+          "duration": 829
+        },
+        {
+          "start": 9681,
+          "duration": 167
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2765
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3579
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}
