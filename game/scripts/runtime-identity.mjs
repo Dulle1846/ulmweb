@@ -1,9 +1,11 @@
 // Shared runtime identity helpers for the evidence gate and the versioned
 // release tooling. The packaged spec-coverage module records the audit of the
 // runtime; its volatile audit metadata (generatedAt, evidenceCommit,
-// baseCommitDate and the build-injected releaseCommit) is normalized out of the
-// runtime content hash and the game/js runtime-tree fingerprint. Every other
-// byte of every shipped runtime file stays part of the identity.
+// baseCommitDate, sourceState, sourceHash and the build-injected releaseCommit)
+// is normalized out of the runtime content hash and the game/js runtime-tree
+// fingerprint. sourceHash changes when a proof-register test file changes even
+// though no gameplay byte moves. Every other byte of every shipped runtime file
+// stays part of the identity.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
@@ -15,7 +17,7 @@ export const RUNTIME_TREE_PATHS = Object.freeze([
 ]);
 
 const SPEC_COVERAGE_MODULE = "js/generated/spec-coverage.js";
-const VOLATILE_SPEC_FIELDS = /^[ \t]*"(?:releaseCommit|evidenceCommit|generatedAt|baseCommitDate)": "[^"]*",?\r?\n/gm;
+const VOLATILE_SPEC_FIELDS = /^[ \t]*"(?:releaseCommit|evidenceCommit|generatedAt|baseCommitDate|sourceState|sourceHash)": "[^"]*",?\r?\n/gm;
 
 export function normalizeSpecCoverageText(text) {
     return Buffer.from(String(text).replace(VOLATILE_SPEC_FIELDS, ""));

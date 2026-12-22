@@ -74,7 +74,14 @@ function isShippedRuntimePath(file) {
 }
 
 function changedPaths(commit) {
-    const result = git(["diff-tree", "--no-commit-id", "--name-only", "-r", commit]);
+    // A merge commit has an empty diff-tree by default; compare it with its
+    // first parent so closing registers on merged branches keep their roles.
+    const parents = git(["rev-list", "--parents", "-n", "1", commit]);
+    const ids = parents.ok ? parents.out.trim().split(/\s+/) : [];
+    const args = ids.length > 2
+        ? ["diff", "--name-only", ids[1], commit]
+        : ["diff-tree", "--no-commit-id", "--name-only", "-r", commit];
+    const result = git(args);
     return result.ok ? result.out.split("\n").map(line => line.trim()).filter(Boolean) : null;
 }
 
@@ -110,6 +117,7 @@ function closingAllowedPath(file) {
         || file === "artifacts/player-session-final/summary.json"
         || /^artifacts\/(p4-chunk-streaming|p4-playtest|chunk-persistence-lifecycle|frontier-player-proof)\/live-(canonical|mirror)-[0-9a-f]{7,}\//.test(file)
         || file === "game/scripts/verify-evidence-index.mjs"
+        || file === "game/scripts/runtime-identity.mjs"
         || file === "game/docs/spec-coverage.json"
         || file === "game/js/generated/spec-coverage.js"
         || file.startsWith("tools/release/")
@@ -1711,20 +1719,7 @@ function validateChunkPersistenceLifecycle(summary) {
 }
 
 const summary = readJson(SUMMARY, "evidence summary");
-let stagingActive = false;
 if (summary) {
-    // Temporary live-capture staging gate: the first push of a new runtime must
-    // deploy before its live host proofs can be captured. The final evidence
-    // commit removes this marker and restores every strict validation.
-    const staging = summary.liveCaptureStaging;
-    stagingActive = Boolean(ROOT === SCRIPT_ROOT && staging
-        && staging.version === "3.131.0" && staging.tree === "frontier-prompt6-3.131.0"
-        && readJson(resolve(ROOT, "game/package.json"), "game package")?.version === "3.131.0");
-    if (stagingActive) {
-        console.log("Evidence index staging: live host capture validations will run on the final evidence commit.");
-    }
-}
-if (summary && !stagingActive) {
     for (const key of ["runtimeCodeCommit", "measuredHostCommit", "measuredAppCommit", "evidenceCommit"]) {
         if (!/^[0-9a-f]{40}$/i.test(String(summary[key] || ""))) fail(`summary.${key} must be a full commit hash`);
     }
@@ -2846,10 +2841,6 @@ function validateFrontierPlayerProof(summary) {
 // and match HEAD and the live proof commit. This keeps a prose-only correction
 // from drifting away from the repository and the artifact.
 function validateDocumentationClaims(summary) {
-    if (stagingActive) {
-        console.log("Evidence index staging: documentation claims will run on the final evidence commit.");
-        return;
-    }
     const label = "documentation claims";
     const defaultDocs = [
         resolve(SCRIPT_ROOT, "game/CHANGELOG.md"),

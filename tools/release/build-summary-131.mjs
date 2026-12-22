@@ -119,12 +119,20 @@ for (const side of ["canonical", "mirror"]) {
 }
 
 const chunkPersistenceLifecycle = { measuredHostCommit: null, servedVersion: VERSION, canonical: null, mirror: null };
+const lifecycleProofCommits = new Set();
 for (const side of ["canonical", "mirror"]) {
     const captures = `artifacts/chunk-persistence-lifecycle/live-${side}-${SHORT8}/`;
     const proof = readJson(`${captures}proof.json`);
     const proofCommit = String(proof.appCommit || "").toLowerCase();
-    if (!chunkPersistenceLifecycle.measuredHostCommit) chunkPersistenceLifecycle.measuredHostCommit = proofCommit;
-    else if (chunkPersistenceLifecycle.measuredHostCommit !== proofCommit) throw new Error(`lifecycle proof commits differ: ${chunkPersistenceLifecycle.measuredHostCommit} vs ${proofCommit}`);
+    lifecycleProofCommits.add(proofCommit);
+    if (lifecycleProofCommits.size > 1) throw new Error(`lifecycle proof commits differ: ${[...lifecycleProofCommits].join(" vs ")}`);
+    chunkPersistenceLifecycle.measuredHostCommit = proofCommit;
+    // The lifecycle proof may run on a newer served commit only when that
+    // commit is proven runtime-equivalent to the six-run measured app commit.
+    const sharedCommits = (equivalence.gitRuntimeTreeHashes?.sharedCommits || []).map(value => String(value).toLowerCase());
+    if (proofCommit !== S2 && !sharedCommits.includes(proofCommit)) {
+        throw new Error(`lifecycle proof commit ${proofCommit} is not runtime-equivalent to ${S2}`);
+    }
     const flows = proof.flows || {};
     const fault = proof.faultRecovery || {};
     const restore = value => ({

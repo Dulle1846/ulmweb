@@ -25,6 +25,7 @@ const [commitArg, versionArg, outArg, ...sharedArgs] = process.argv.slice(2);
 const commit = String(commitArg || "").toLowerCase();
 const version = String(versionArg || "");
 const runtimeCodeCommit = String(process.env.KAC_RUNTIME_CODE_COMMIT || commit).toLowerCase();
+const servedVersionCommit = String(process.env.KAC_SERVED_VERSION_COMMIT || commit).toLowerCase();
 const sharedCommits = [...new Set([commit, ...sharedArgs.map(value => String(value).toLowerCase())])];
 if (!/^[0-9a-f]{40}$/.test(commit) || !/^[0-9a-f]{40}$/.test(runtimeCodeCommit)
     || !/^\d+\.\d+\.\d+$/.test(version) || !outArg
@@ -103,9 +104,9 @@ async function checkHost(side, base, rev) {
     const versionResult = await fetchFile(`${base}/version.json?rev=${rev}`);
     if (!versionResult.ok) throw new Error(`${side} /version.json HTTP ${versionResult.status}`);
     const served = JSON.parse(versionResult.bytes.toString("utf8"));
-    if (String(served.commit || "").toLowerCase() !== commit) throw new Error(`${side} serves commit ${served.commit}, expected ${commit}`);
+    if (String(served.commit || "").toLowerCase() !== servedVersionCommit) throw new Error(`${side} serves commit ${served.commit}, expected ${servedVersionCommit}`);
     if (String(served.version) !== version) throw new Error(`${side} serves version ${served.version}, expected ${version}`);
-    if (String(served.releaseCommit || "").toLowerCase() !== commit) throw new Error(`${side} releaseCommit ${served.releaseCommit}, expected ${commit}`);
+    if (String(served.releaseCommit || "").toLowerCase() !== servedVersionCommit) throw new Error(`${side} releaseCommit ${served.releaseCommit}, expected ${servedVersionCommit}`);
     const manifestResult = await fetchFile(`${base}/release-manifest.json?rev=${rev}`);
     const normalizedManifestMatches = manifestResult.ok && sha256(manifestResult.bytes) === sha256(manifestText);
     let filesMatched = 1; // /version.json itself
@@ -134,7 +135,8 @@ async function checkHost(side, base, rev) {
     await Promise.all(Array.from({ length: 10 }, worker));
     return {
         host: base,
-        commit: String(served.commit).toLowerCase(),
+        commit,
+        servedVersionCommit: String(served.commit).toLowerCase(),
         version: String(served.version),
         filesChecked: names.length + 1,
         filesMatched,
@@ -171,8 +173,9 @@ const artifact = {
     captureCommit: commit,
     runtimeCodeCommit,
     liveCommit: commit,
+    servedVersionCommit,
     runtimeHash,
-    runtimeHashAlgorithm: `SHA-256 of sorted '<path>\\0<sha256(file)>\\n' lines for the ${names.length} served runtime files; /version.json is verified separately. The volatile audit metadata lines (releaseCommit, evidenceCommit, generatedAt, baseCommitDate) in js/generated/spec-coverage.js are removed before hashing; the generated gameplay module around them must match byte for byte.`,
+    runtimeHashAlgorithm: `SHA-256 of sorted '<path>\\0<sha256(file)>\\n' lines for the ${names.length} served runtime files; /version.json is verified separately. The volatile audit metadata lines (releaseCommit, evidenceCommit, generatedAt, baseCommitDate, sourceState, sourceHash) in js/generated/spec-coverage.js are removed before hashing; the generated gameplay module around them must match byte for byte.`,
     runtimeFileCount: names.length,
     servedPackageFileCount: names.length + 1,
     files: hashes,

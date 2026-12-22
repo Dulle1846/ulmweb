@@ -33,9 +33,16 @@ if (String(spec.evidenceCommit || "").toLowerCase() !== EVIDENCE) {
     console.error(`spec coverage evidenceCommit ${spec.evidenceCommit} does not match the final evidence commit ${EVIDENCE}; regenerate the spec audit on the evidence commit tree first`);
     process.exit(1);
 }
+const artifact = JSON.parse(readFileSync(resolve(REPO, artifactPath), "utf8"));
 const now = new Date().toISOString();
 summary.evidenceCommit = EVIDENCE;
 summary.auditRecordCommit = EVIDENCE;
+summary.runtimeEquivalence = {
+    ...(summary.runtimeEquivalence || {}),
+    runtimeHash: artifact.runtimeHash,
+    runtimeFileCount: artifact.runtimeFileCount,
+    servedPackageFileCount: artifact.servedPackageFileCount,
+};
 summary.audit = {
     ...(summary.audit || {}),
     generatedAt: now,

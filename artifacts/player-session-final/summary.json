@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedAt": "2026-12-22T16:53:58.070Z",
   "measuredAppCommit": "b076d528a5c9a81fced421a4c563df88b586fb58",
-  "evidenceCommit": "b076d528a5c9a81fced421a4c563df88b586fb58",
+  "evidenceCommit": "4260a9e1361e2eb9add92807a7b8fb41a4cf7d56",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -281,19 +281,19 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "b076d528a5c9a81fced421a4c563df88b586fb58",
+  "auditRecordCommit": "4260a9e1361e2eb9add92807a7b8fb41a4cf7d56",
   "audit": {
-    "generatedAt": "2026-12-22T16:53:58.070Z",
+    "generatedAt": "2026-12-22T16:54:29.239Z",
     "spec": {
       "total": 1907,
       "implemented": 1907,
       "open": 0,
       "sections": 57,
-      "sourceHash": "1e19dcdedf0f7fb0851a57f26c565304053afe0685eac730d3eb83b5da4ec9ca",
-      "evidenceCommit": "1cbd393a9d03ce2dd540d42aad9068c418b7c786",
+      "sourceHash": "85959e1fb249b14c76efac575b41d489c016b88f4a97fa6187a8d0681e0229f0",
+      "evidenceCommit": "4260a9e1361e2eb9add92807a7b8fb41a4cf7d56",
       "sourceState": "committed-tree",
       "result": "pass",
-      "generatedAt": "2026-12-22T14:45:43.211Z"
+      "generatedAt": "2026-12-22T16:54:04.572Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -302,14 +302,14 @@
         "longTasks": 50
       },
       "result": "pass",
-      "measuredAt": "2026-12-22T16:53:58.070Z"
+      "measuredAt": "2026-12-22T16:54:29.239Z"
     },
     "suite": {
       "tests": 2324,
       "pass": 2324,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-22T16:53:58.070Z"
+      "generatedAt": "2026-12-22T16:54:29.239Z"
     }
   },
   "version": "3.131.0",
@@ -2442,7 +2442,7 @@
     "runtimeCodeCommit": "1d756310e265c2120979e15d0d04939b635a8b5e",
     "liveCommit": "b076d528a5c9a81fced421a4c563df88b586fb58",
     "version": "3.131.0",
-    "runtimeHash": "d1fc5ffc57dfb0e5eae06298395465dde14db891fc14d6dee860561ba4c2873a",
+    "runtimeHash": "a8d4b80cef0bdc05f9e3dcfcd859200c19bedbf415e89f92345da10496bbd196",
     "runtimeHashAlgorithm": "sha256-file-manifest",
     "runtimeFileCount": 594,
     "servedPackageFileCount": 595,

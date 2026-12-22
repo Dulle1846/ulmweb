@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "kind": "runtime-asset-equivalence",
-  "generatedAt": "2026-12-22T16:02:58.982Z",
+  "generatedAt": "2026-12-22T16:54:22.979Z",
   "version": "3.131.0",
   "captureCommit": "b076d528a5c9a81fced421a4c563df88b586fb58",
   "runtimeCodeCommit": "1d756310e265c2120979e15d0d04939b635a8b5e",
   "liveCommit": "b076d528a5c9a81fced421a4c563df88b586fb58",
   "servedVersionCommit": "1d756310e265c2120979e15d0d04939b635a8b5e",
-  "runtimeHash": "d1fc5ffc57dfb0e5eae06298395465dde14db891fc14d6dee860561ba4c2873a",
-  "runtimeHashAlgorithm": "SHA-256 of sorted '<path>\\0<sha256(file)>\\n' lines for the 594 served runtime files; /version.json is verified separately. The volatile audit metadata lines (releaseCommit, evidenceCommit, generatedAt, baseCommitDate) in js/generated/spec-coverage.js are removed before hashing; the generated gameplay module around them must match byte for byte.",
+  "runtimeHash": "a8d4b80cef0bdc05f9e3dcfcd859200c19bedbf415e89f92345da10496bbd196",
+  "runtimeHashAlgorithm": "SHA-256 of sorted '<path>\\0<sha256(file)>\\n' lines for the 594 served runtime files; /version.json is verified separately. The volatile audit metadata lines (releaseCommit, evidenceCommit, generatedAt, baseCommitDate, sourceState, sourceHash) in js/generated/spec-coverage.js are removed before hashing; the generated gameplay module around them must match byte for byte.",
   "runtimeFileCount": 594,
   "servedPackageFileCount": 595,
   "files": {
@@ -57,7 +57,7 @@
     "js/core/types.js": "304632e6a9b7899dd9b2adbd46ed93586e106a00dea02a118d677053c3b0b1ff",
     "js/core/utils.js": "6b5f92ccc810fd3eb282ee73abf8a4164865d30292232324794d6a865976e303",
     "js/core/zoom-model.js": "60998ef1d42beec94d2c2df31991b13606a163ad7f8663c3b1a1408f84d8e7a4",
-    "js/generated/spec-coverage.js": "bf45b145f41d7a8ae0c14a845334a31c1032fee7fd8aed65749c3103c331eca6",
+    "js/generated/spec-coverage.js": "56728e6dfb96082cd3e1f217d0673e5b5baa5f4c38d312f8c69d1df00c68af69",
     "js/presentation/ai-chronicle-panel.js": "9de92095328dfe76bbb75ae8f21ca9f96e831625fff4b9a12aaf2b65198b1988",
     "js/presentation/biome-frontier-panel.js": "916388cf1095c06ec05c820999f49c6e3ddb55efcec459d2ce4644f676b02116",
     "js/presentation/biome-panel.js": "92ddae22f66592505df86a7cff3e079c2495960cd25a5a25291583e243b7cc08",
@@ -616,19 +616,26 @@
     ],
     "sharedCommits": [
       "b076d528a5c9a81fced421a4c563df88b586fb58",
-      "1d756310e265c2120979e15d0d04939b635a8b5e"
+      "1d756310e265c2120979e15d0d04939b635a8b5e",
+      "4260a9e1361e2eb9add92807a7b8fb41a4cf7d56"
     ],
     "commits": {
       "b076d528a5c9a81fced421a4c563df88b586fb58": {
         "game/index.html": "1355d57b6f7711e7084ab35f30149eeb484354cf",
         "game/css": "31584937491bdb006ba3c3755efdb5d527d35bb9",
-        "game/js": "a9e85f3b90a75bccc59c4909bb9dc36290d7693f",
+        "game/js": "ab402a1bffc152a2dba0ef698f59b1f5b218c577",
         "game/assets": "4ceeaca209edfe6de4f90b6591164756db522d8d"
       },
       "1d756310e265c2120979e15d0d04939b635a8b5e": {
         "game/index.html": "1355d57b6f7711e7084ab35f30149eeb484354cf",
         "game/css": "31584937491bdb006ba3c3755efdb5d527d35bb9",
-        "game/js": "a9e85f3b90a75bccc59c4909bb9dc36290d7693f",
+        "game/js": "ab402a1bffc152a2dba0ef698f59b1f5b218c577",
+        "game/assets": "4ceeaca209edfe6de4f90b6591164756db522d8d"
+      },
+      "4260a9e1361e2eb9add92807a7b8fb41a4cf7d56": {
+        "game/index.html": "1355d57b6f7711e7084ab35f30149eeb484354cf",
+        "game/css": "31584937491bdb006ba3c3755efdb5d527d35bb9",
+        "game/js": "ab402a1bffc152a2dba0ef698f59b1f5b218c577",
         "game/assets": "4ceeaca209edfe6de4f90b6591164756db522d8d"
       }
     },
@@ -647,7 +654,7 @@
       "mismatched": 0,
       "servedVersionJsonSha256": "94a0de53a0f51ef8d8b1d5f88f5074e19353e1093d8e13e3f5974c9cd6441159",
       "normalizedRuntimeFileCount": 594,
-      "normalizedRuntimeHash": "d1fc5ffc57dfb0e5eae06298395465dde14db891fc14d6dee860561ba4c2873a",
+      "normalizedRuntimeHash": "a8d4b80cef0bdc05f9e3dcfcd859200c19bedbf415e89f92345da10496bbd196",
       "normalizedManifestMatches": true
     },
     "mirror": {
@@ -661,7 +668,7 @@
       "mismatched": 0,
       "servedVersionJsonSha256": "94a0de53a0f51ef8d8b1d5f88f5074e19353e1093d8e13e3f5974c9cd6441159",
       "normalizedRuntimeFileCount": 594,
-      "normalizedRuntimeHash": "d1fc5ffc57dfb0e5eae06298395465dde14db891fc14d6dee860561ba4c2873a",
+      "normalizedRuntimeHash": "a8d4b80cef0bdc05f9e3dcfcd859200c19bedbf415e89f92345da10496bbd196",
       "normalizedManifestMatches": true
     }
   },
@@ -680,7 +687,7 @@
   },
   "specCoverage": {
     "path": "js/generated/spec-coverage.js",
-    "normalizedSha256": "bf45b145f41d7a8ae0c14a845334a31c1032fee7fd8aed65749c3103c331eca6",
+    "normalizedSha256": "56728e6dfb96082cd3e1f217d0673e5b5baa5f4c38d312f8c69d1df00c68af69",
     "note": "The build injects releaseCommit into js/generated/spec-coverage.js and the closing proof register refreshes its audit metadata; every other byte matches the source runtime."
   }
 }
