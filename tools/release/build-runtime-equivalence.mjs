@@ -24,8 +24,10 @@ const GAME = join(REPO, "game");
 const [commitArg, versionArg, outArg, ...sharedArgs] = process.argv.slice(2);
 const commit = String(commitArg || "").toLowerCase();
 const version = String(versionArg || "");
+const runtimeCodeCommit = String(process.env.KAC_RUNTIME_CODE_COMMIT || commit).toLowerCase();
 const sharedCommits = [...new Set([commit, ...sharedArgs.map(value => String(value).toLowerCase())])];
-if (!/^[0-9a-f]{40}$/.test(commit) || !/^\d+\.\d+\.\d+$/.test(version) || !outArg
+if (!/^[0-9a-f]{40}$/.test(commit) || !/^[0-9a-f]{40}$/.test(runtimeCodeCommit)
+    || !/^\d+\.\d+\.\d+$/.test(version) || !outArg
     || sharedCommits.some(value => !/^[0-9a-f]{40}$/.test(value))) {
     console.error("usage: build-runtime-equivalence.mjs <40-hex-commit> <version> <outFile> [40-hex-shared-commit ...]");
     process.exit(2);
@@ -167,7 +169,7 @@ const artifact = {
     generatedAt: new Date().toISOString(),
     version,
     captureCommit: commit,
-    runtimeCodeCommit: commit,
+    runtimeCodeCommit,
     liveCommit: commit,
     runtimeHash,
     runtimeHashAlgorithm: `SHA-256 of sorted '<path>\\0<sha256(file)>\\n' lines for the ${names.length} served runtime files; /version.json is verified separately. The volatile audit metadata lines (releaseCommit, evidenceCommit, generatedAt, baseCommitDate) in js/generated/spec-coverage.js are removed before hashing; the generated gameplay module around them must match byte for byte.`,

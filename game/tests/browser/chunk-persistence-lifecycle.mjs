@@ -1577,8 +1577,8 @@ async function readTerrainFingerprint() {
     });
 }
 
-async function legacyStateSummary() {
-    return page.evaluate(async () => {
+async function legacyStateSummary(options = {}) {
+    return page.evaluate(async (excludeMaterialized) => {
         const { state } = await import("./js/core/state.js");
         const { createSaveSnapshot } = await import("./js/core/save-runtime.js");
         const snapshot = createSaveSnapshot();
@@ -1590,11 +1590,12 @@ async function legacyStateSummary() {
             }
             return hash.toString(16);
         };
-        const buildings = state.entities.filter(entity => entity && !entity.dead && entity.isBuilding?.()).map(entity => ({
+        const kept = entity => Boolean(entity) && !entity.dead && !(excludeMaterialized && entity.materialized === true);
+        const buildings = state.entities.filter(entity => kept(entity) && entity.isBuilding?.()).map(entity => ({
             id: entity.id, type: entity.type, x: Math.floor(entity.x), y: Math.floor(entity.y),
             stage: entity.construction ? Number(entity.construction.stage) : 3,
         })).sort((a, b) => String(a.id).localeCompare(String(b.id)));
-        const units = state.entities.filter(entity => entity && !entity.dead && !entity.isBuilding?.()).map(entity => ({
+        const units = state.entities.filter(entity => kept(entity) && !entity.isBuilding?.()).map(entity => ({
             id: entity.id, type: entity.type, x: Math.round(Number(entity.x) * 10) / 10, y: Math.round(Number(entity.y) * 10) / 10,
         })).sort((a, b) => String(a.id).localeCompare(String(b.id)));
         const world = snapshot.world || {};
@@ -1615,7 +1616,7 @@ async function legacyStateSummary() {
             resourcesHash: hashText(JSON.stringify(snapshot.resources)),
             craftedItems: snapshot.craftedItems,
             craftedHash: hashText(JSON.stringify(snapshot.craftedItems)),
-            inventoryHash: hashText(JSON.stringify((snapshot.entities || []).filter(entity => entity && !entity.dead).map(entity => [entity.id, entity.inventory ?? null]))),
+            inventoryHash: hashText(JSON.stringify((snapshot.entities || []).filter(kept).map(entity => [entity.id, entity.inventory ?? null]))),
             settlementsHash: hashText(JSON.stringify(snapshot.settlements)),
             buildings, units,
             world: snapshot.world ? {
@@ -1630,7 +1631,7 @@ async function legacyStateSummary() {
                 chunkKeys: (snapshot.world.chunkIndex || []).map(entry => `${entry.cx},${entry.cy}`),
             } : null,
         };
-    });
+    }, Boolean(options.excludeMaterialized));
 }
 
 // ── road helpers ───────────────────────────────────────────────
@@ -3402,7 +3403,9 @@ try {
     const mainPage = page;
     await pauseRealm();
     await clearEvents();
-    const legacyReference = await legacyStateSummary();
+    // The finite-world fixture drops materialised frontier entities below, so
+    // its reference snapshot must drop them too.
+    const legacyReference = await legacyStateSummary({ excludeMaterialized: true });
     const legacyBeforeTerrain = await readTerrainFingerprint();
     const legacySource = await page.evaluate(async () => (await import("./js/core/save-runtime.js")).createSaveSnapshot());
     const legacyFixture = JSON.parse(JSON.stringify(legacySource));

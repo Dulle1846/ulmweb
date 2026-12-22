@@ -36,6 +36,7 @@ delete summary.liveCaptureStaging;
 
 const spec = readJson("game/docs/spec-coverage.json");
 const equivalence = readJson(`artifacts/player-session-final/runtime-equivalence-${SHORT}.json`);
+const RUNTIME = String(equivalence.runtimeCodeCommit || S2).toLowerCase();
 
 const runs = [];
 for (let index = 1; index <= 6; index++) {
@@ -354,7 +355,7 @@ summary.generatedAt = now;
 summary.version = VERSION;
 summary.measuredAppCommit = S2;
 summary.measuredHostCommit = S2;
-summary.runtimeCodeCommit = S2;
+summary.runtimeCodeCommit = RUNTIME;
 summary.evidenceCommit = S1;
 summary.auditRecordCommit = S1;
 summary.sameRuntime = true;
@@ -371,7 +372,7 @@ summary.audit = {
 };
 summary.runtimeEquivalence = {
     captureCommit: S2,
-    runtimeCodeCommit: S2,
+    runtimeCodeCommit: RUNTIME,
     liveCommit: S2,
     version: VERSION,
     runtimeHash: equivalence.runtimeHash,
