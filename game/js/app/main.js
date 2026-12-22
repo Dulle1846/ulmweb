@@ -1998,7 +1998,10 @@ function bindMenu(){
     // key realm actions (road surveys, biome works) save at once.
     for(const type of ["pointerdown","keydown","wheel","touchstart"]) window.addEventListener(type,notePlayerActivity,{capture:true,passive:true});
     setChunkAutosaveHandler(({dirtyKeys}={})=>{ if(Array.isArray(dirtyKeys)&&dirtyKeys.length)requestIdleAutoSave(); });
-    window.addEventListener("kac:road-survey",()=>requestAutoSave());
+    // Annual road wear runs inside the annual maintenance tasks. Request the
+    // autosave on the next task so the save never re-enters annual maintenance
+    // from the annual task that dispatched the survey.
+    window.addEventListener("kac:road-survey",()=>window.setTimeout(()=>requestAutoSave(),0));
     window.addEventListener("kac:special-biome-change",()=>requestAutoSave());
     // Leaving the page or hiding the tab saves unsaved progress through the
     // same authority and lets the chunk queue flush before the tab sleeps.

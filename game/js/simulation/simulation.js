@@ -413,8 +413,13 @@ export function finishAnnualMaintenanceForSave() {
         return true;
     }
     if (!annualPending) return false;
-    runAnnualTasks(annualPending, true);
-    completeAnnualMaintenance(annualPending, false);
+    const annual = annualPending;
+    runAnnualTasks(annual, true);
+    // A save listener fired by an annual task can finish this same annual pass
+    // before the outer call returns. Do not complete the already-cleared year
+    // a second time.
+    if (annualPending !== annual) return true;
+    completeAnnualMaintenance(annual, false);
     return true;
 }
 
