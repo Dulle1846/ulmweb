@@ -440,6 +440,7 @@ export function updateFriendlyMovement(deltaSeconds) {
     }
 
     units.forEach(unit => {
+        if (frontierResidentAsleep(unit)) return;
         const threat = buckets ? findThreat(unit, buckets, bucketSize) : null;
         if (threat) {
             handleFlee(unit, threat, deltaSeconds, keep);
@@ -477,6 +478,27 @@ function findThreat(unit, buckets, bucketSize) {
         }
     }
     return closest;
+}
+
+// Materialised frontier residents are real, persistent units, but only the
+// ones near the camera need live walking, pathfinding and terrain sampling.
+// Remote frontier chunks stay frozen here while their records, jobs and
+// construction sites keep simulating; otherwise a long exploration pan leaves
+// dozens of distant residents sampling terrain every frame and spends the
+// whole low-end frame budget.
+function frontierResidentAsleep(unit) {
+    if (unit?.materializedRole !== "resident" || !unit.materializedChunk) return false;
+    const camera = state.camera, canvas = state.canvas;
+    const zoom = Number(state.zoom);
+    if (!camera || !canvas || !(zoom > 0) || !(Number(canvas.width) > 0) || !(Number(canvas.height) > 0)) return false;
+    const tile = 48 * zoom;
+    const margin = 8;
+    const minX = Number(camera.x) / tile - margin;
+    const minY = Number(camera.y) / tile - margin;
+    const maxX = (Number(camera.x) + Number(canvas.width)) / tile + margin;
+    const maxY = (Number(camera.y) + Number(canvas.height)) / tile + margin;
+    if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) return false;
+    return unit.x < minX || unit.x > maxX || unit.y < minY || unit.y > maxY;
 }
 
 function handleFlee(unit, threat, dt, keep=null) {

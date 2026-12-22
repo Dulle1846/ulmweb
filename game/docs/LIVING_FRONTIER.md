@@ -105,7 +105,10 @@ button jumps to them:
   `population` to at least the live residents, and backfills older saves once.
   A resident who dies is never resurrected: later population growth fills the
   roster with the next deterministic index. A placed frontier site creates no
-  unit at all.
+  unit at all. Remote residents outside the camera's neighbourhood keep their
+  identities, homes, jobs and construction work but skip live movement,
+  pathfinding and terrain sampling, so a long exploration pan does not spend
+  the frame budget on dozens of off-screen walkers.
 - The regional record keeps an additive `materialized` marker (biome,
   specialty, site, forest, soil, fertility, water, resources, wildlife,
   hazards, population, prosperity, buildings, roads and live counts). Schema 19

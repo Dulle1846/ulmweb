@@ -36,7 +36,11 @@ visible game controls while staying inside the low-end frame budget.
   free settler, and construction outside the start region waits for those
   real villagers or paid immigration instead of spawning a builder. Dead
   residents are never resurrected after a reload; later population fills the
-  roster with the next deterministic index.
+  roster with the next deterministic index. Remote residents outside the
+  camera's neighbourhood keep their identities, homes, jobs and construction
+  work but skip live movement, pathfinding and terrain sampling, so a long
+  exploration pan does not spend the frame budget on dozens of off-screen
+  walkers.
 - **Court diplomacy and trade** (`js/systems/world-map.js`,
   `js/systems/frontier-polities.js`, `js/presentation/world-map-panel.js`):
   frontier court cards expose visible TRAVEL TO COURT, SEND ENVOY · 6G,
