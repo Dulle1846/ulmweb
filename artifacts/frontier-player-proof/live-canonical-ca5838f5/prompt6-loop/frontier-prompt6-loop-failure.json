@@ -1,0 +1,201 @@
+{
+  "host": "https://kings-and-cards.pages.dev",
+  "commit": "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
+  "error": "AssertionError [ERR_ASSERTION]: build-long-road window p95 66.69999999999709ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:222:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:762:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 43101.80000001192,
+      "durationMs": 8656,
+      "frames": 313,
+      "p50Ms": 33.19999999999709,
+      "p95Ms": 50,
+      "maxMs": 100,
+      "longTasks": 2,
+      "longTaskMaxMs": 80,
+      "longTaskEntries": [
+        {
+          "start": 2374,
+          "duration": 80
+        },
+        {
+          "start": 7984,
+          "duration": 69
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:24",
+          "at": 2115
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 52092.90000003576,
+      "durationMs": 12486,
+      "frames": 476,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50,
+      "maxMs": 833.3000000000029,
+      "longTasks": 12,
+      "longTaskMaxMs": 827,
+      "longTaskEntries": [
+        {
+          "start": 559,
+          "duration": 64
+        },
+        {
+          "start": 1984,
+          "duration": 71
+        },
+        {
+          "start": 2889,
+          "duration": 59
+        },
+        {
+          "start": 2951,
+          "duration": 51
+        },
+        {
+          "start": 3008,
+          "duration": 193
+        },
+        {
+          "start": 4052,
+          "duration": 81
+        },
+        {
+          "start": 6722,
+          "duration": 63
+        },
+        {
+          "start": 7412,
+          "duration": 827
+        },
+        {
+          "start": 8252,
+          "duration": 84
+        },
+        {
+          "start": 8684,
+          "duration": 75
+        },
+        {
+          "start": 9001,
+          "duration": 83
+        },
+        {
+          "start": 10556,
+          "duration": 86
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2762
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3488
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 66563.5,
+      "durationMs": 2994,
+      "frames": 97,
+      "p50Ms": 16.80000000000291,
+      "p95Ms": 50.09999999999127,
+      "maxMs": 283.29999999998836,
+      "longTasks": 4,
+      "longTaskMaxMs": 184,
+      "longTaskEntries": [
+        {
+          "start": 403,
+          "duration": 114
+        },
+        {
+          "start": 785,
+          "duration": 51
+        },
+        {
+          "start": 2155,
+          "duration": 87
+        },
+        {
+          "start": 2243,
+          "duration": 184
+        }
+      ],
+      "marks": [
+        {
+          "name": "open-build-clicked",
+          "at": 706
+        },
+        {
+          "name": "housing-category-clicked",
+          "at": 1090
+        },
+        {
+          "name": "tent-option-clicked",
+          "at": 1541
+        },
+        {
+          "name": "house-clicked",
+          "at": 2962
+        }
+      ]
+    },
+    {
+      "name": "build-long-road",
+      "startedAt": 75268.40000003576,
+      "durationMs": 9864,
+      "frames": 257,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 66.69999999999709,
+      "maxMs": 416.70000000001164,
+      "longTasks": 3,
+      "longTaskMaxMs": 372,
+      "longTaskEntries": [
+        {
+          "start": 7602,
+          "duration": 372
+        },
+        {
+          "start": 9102,
+          "duration": 120
+        },
+        {
+          "start": 9641,
+          "duration": 64
+        }
+      ],
+      "marks": [
+        {
+          "name": "long-road-build-open",
+          "at": 526
+        },
+        {
+          "name": "long-road-roads-category",
+          "at": 801
+        },
+        {
+          "name": "route-mode",
+          "at": 1252
+        },
+        {
+          "name": "route-start-clicked",
+          "at": 1914
+        },
+        {
+          "name": "route-destination-clicked",
+          "at": 9828
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

@@ -1,0 +1,199 @@
+{
+  "host": "https://dulle1846.github.io",
+  "commit": "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
+  "error": "AssertionError [ERR_ASSERTION]: export-save window p95 66.69999999999709ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-player-proof.mjs:218:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-player-proof.mjs:684:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 37110.30000001192,
+      "durationMs": 8820,
+      "frames": 303,
+      "p50Ms": 33.299999999995634,
+      "p95Ms": 50,
+      "maxMs": 100,
+      "longTasks": 2,
+      "longTaskMaxMs": 63,
+      "longTaskEntries": [
+        {
+          "start": 2521,
+          "duration": 53
+        },
+        {
+          "start": 7017,
+          "duration": 63
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:24",
+          "at": 2286
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 46283.5,
+      "durationMs": 12508,
+      "frames": 465,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50.099999999998545,
+      "maxMs": 816.7000000000044,
+      "longTasks": 15,
+      "longTaskMaxMs": 805,
+      "longTaskEntries": [
+        {
+          "start": 570,
+          "duration": 121
+        },
+        {
+          "start": 730,
+          "duration": 61
+        },
+        {
+          "start": 1187,
+          "duration": 51
+        },
+        {
+          "start": 1561,
+          "duration": 55
+        },
+        {
+          "start": 2967,
+          "duration": 55
+        },
+        {
+          "start": 3035,
+          "duration": 72
+        },
+        {
+          "start": 3108,
+          "duration": 121
+        },
+        {
+          "start": 3319,
+          "duration": 53
+        },
+        {
+          "start": 3846,
+          "duration": 52
+        },
+        {
+          "start": 4217,
+          "duration": 52
+        },
+        {
+          "start": 6776,
+          "duration": 805
+        },
+        {
+          "start": 7599,
+          "duration": 146
+        },
+        {
+          "start": 8135,
+          "duration": 70
+        },
+        {
+          "start": 10586,
+          "duration": 72
+        },
+        {
+          "start": 12160,
+          "duration": 78
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2856
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3439
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 60679.69999998808,
+      "durationMs": 4395,
+      "frames": 129,
+      "p50Ms": 16.799999999995634,
+      "p95Ms": 50,
+      "maxMs": 966.6000000000058,
+      "longTasks": 3,
+      "longTaskMaxMs": 952,
+      "longTaskEntries": [
+        {
+          "start": 346,
+          "duration": 114
+        },
+        {
+          "start": 3101,
+          "duration": 58
+        },
+        {
+          "start": 3361,
+          "duration": 952
+        }
+      ],
+      "marks": [
+        {
+          "name": "house-clicked",
+          "at": 4348
+        }
+      ]
+    },
+    {
+      "name": "build-road",
+      "startedAt": 67035,
+      "durationMs": 4072,
+      "frames": 141,
+      "p50Ms": 16.79999999998836,
+      "p95Ms": 50,
+      "maxMs": 300,
+      "longTasks": 2,
+      "longTaskMaxMs": 266,
+      "longTaskEntries": [
+        {
+          "start": 985,
+          "duration": 77
+        },
+        {
+          "start": 2531,
+          "duration": 266
+        }
+      ],
+      "marks": [
+        {
+          "name": "road-clicked",
+          "at": 4030
+        }
+      ]
+    },
+    {
+      "name": "export-save",
+      "startedAt": 72741,
+      "durationMs": 2992,
+      "frames": 95,
+      "p50Ms": 16.70000000001164,
+      "p95Ms": 66.69999999999709,
+      "maxMs": 366.6000000000058,
+      "longTasks": 2,
+      "longTaskMaxMs": 375,
+      "longTaskEntries": [
+        {
+          "start": 485,
+          "duration": 97
+        },
+        {
+          "start": 833,
+          "duration": 375
+        }
+      ],
+      "marks": []
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

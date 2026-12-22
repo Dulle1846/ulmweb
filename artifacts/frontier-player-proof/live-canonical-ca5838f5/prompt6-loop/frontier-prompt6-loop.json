@@ -1,0 +1,1021 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-22T19:40:28.355Z",
+  "host": "https://kings-and-cards.pages.dev",
+  "commit": "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
+  "version": "3.131.0",
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "softwareCanvas": true,
+  "settings": {
+    "renderScale": 0.7,
+    "frameLimit": 60,
+    "forestPerformance": true,
+    "forestMapView": "symbolic"
+  },
+  "budget": {
+    "p95Ms": 55,
+    "longTasks": 50
+  },
+  "seed": 20261122,
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 41024.30000001192,
+      "durationMs": 8732,
+      "frames": 299,
+      "p50Ms": 33.299999999995634,
+      "p95Ms": 50,
+      "maxMs": 116.70000000000437,
+      "longTasks": 4,
+      "longTaskMaxMs": 75,
+      "longTaskEntries": [
+        {
+          "start": 400,
+          "duration": 50
+        },
+        {
+          "start": 702,
+          "duration": 51
+        },
+        {
+          "start": 2434,
+          "duration": 75
+        },
+        {
+          "start": 2962,
+          "duration": 75
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:24",
+          "at": 2208
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 50014.30000001192,
+      "durationMs": 11987,
+      "frames": 477,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 50,
+      "maxMs": 800,
+      "longTasks": 6,
+      "longTaskMaxMs": 799,
+      "longTaskEntries": [
+        {
+          "start": 509,
+          "duration": 59
+        },
+        {
+          "start": 2891,
+          "duration": 59
+        },
+        {
+          "start": 2951,
+          "duration": 119
+        },
+        {
+          "start": 7420,
+          "duration": 799
+        },
+        {
+          "start": 8228,
+          "duration": 105
+        },
+        {
+          "start": 10057,
+          "duration": 117
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2713
+        },
+        {
+          "name": "travel-clicked",
+          "at": 3354
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 63848.10000002384,
+      "durationMs": 3023,
+      "frames": 85,
+      "p50Ms": 16.700000000004366,
+      "p95Ms": 50,
+      "maxMs": 933.3000000000029,
+      "longTasks": 2,
+      "longTaskMaxMs": 923,
+      "longTaskEntries": [
+        {
+          "start": 286,
+          "duration": 74
+        },
+        {
+          "start": 2028,
+          "duration": 923
+        }
+      ],
+      "marks": [
+        {
+          "name": "open-build-clicked",
+          "at": 535
+        },
+        {
+          "name": "housing-category-clicked",
+          "at": 780
+        },
+        {
+          "name": "tent-option-clicked",
+          "at": 1250
+        },
+        {
+          "name": "house-clicked",
+          "at": 2978
+        }
+      ]
+    },
+    {
+      "name": "build-long-road",
+      "startedAt": 71182.10000002384,
+      "durationMs": 8992,
+      "frames": 288,
+      "p50Ms": 33.30000000000291,
+      "p95Ms": 50,
+      "maxMs": 199.90000000000873,
+      "longTasks": 1,
+      "longTaskMaxMs": 168,
+      "longTaskEntries": [
+        {
+          "start": 7222,
+          "duration": 168
+        }
+      ],
+      "marks": [
+        {
+          "name": "long-road-build-open",
+          "at": 648
+        },
+        {
+          "name": "long-road-roads-category",
+          "at": 908
+        },
+        {
+          "name": "route-mode",
+          "at": 1284
+        },
+        {
+          "name": "route-start-clicked",
+          "at": 1895
+        },
+        {
+          "name": "route-destination-clicked",
+          "at": 8958
+        }
+      ]
+    },
+    {
+      "name": "build-border-tent",
+      "startedAt": 84585.89999997616,
+      "durationMs": 4783,
+      "frames": 156,
+      "p50Ms": 33.29999999998836,
+      "p95Ms": 50.09999999999127,
+      "maxMs": 283.40000000000873,
+      "longTasks": 2,
+      "longTaskMaxMs": 262,
+      "longTaskEntries": [
+        {
+          "start": 2917,
+          "duration": 166
+        },
+        {
+          "start": 3784,
+          "duration": 262
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-tent-clicked",
+          "at": 4753
+        }
+      ]
+    },
+    {
+      "name": "frontier-resource-harvest",
+      "startedAt": 100678.30000001192,
+      "durationMs": 5302,
+      "frames": 276,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 33.30000000000291,
+      "maxMs": 116.69999999999709,
+      "longTasks": 5,
+      "longTaskMaxMs": 114,
+      "longTaskEntries": [
+        {
+          "start": 443,
+          "duration": 51
+        },
+        {
+          "start": 3777,
+          "duration": 88
+        },
+        {
+          "start": 3957,
+          "duration": 90
+        },
+        {
+          "start": 4100,
+          "duration": 97
+        },
+        {
+          "start": 4733,
+          "duration": 114
+        }
+      ],
+      "marks": [
+        {
+          "name": "survey-opened",
+          "at": 699
+        },
+        {
+          "name": "tree-panel-ready",
+          "at": 724
+        },
+        {
+          "name": "fell-and-gather-done",
+          "at": 5299
+        }
+      ]
+    },
+    {
+      "name": "export-save",
+      "startedAt": 108499.10000002384,
+      "durationMs": 2398,
+      "frames": 112,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 33.30000000000291,
+      "maxMs": 333.3000000000029,
+      "longTasks": 2,
+      "longTaskMaxMs": 333,
+      "longTaskEntries": [
+        {
+          "start": 168,
+          "duration": 97
+        },
+        {
+          "start": 529,
+          "duration": 333
+        }
+      ],
+      "marks": []
+    },
+    {
+      "name": "unload-pan",
+      "startedAt": 23982.100000023842,
+      "durationMs": 14196,
+      "frames": 520,
+      "p50Ms": 16.799999999995634,
+      "p95Ms": 50,
+      "maxMs": 183.40000000000146,
+      "longTasks": 3,
+      "longTaskMaxMs": 170,
+      "longTaskEntries": [
+        {
+          "start": 2437,
+          "duration": 59
+        },
+        {
+          "start": 12677,
+          "duration": 170
+        },
+        {
+          "start": 13067,
+          "duration": 138
+        }
+      ],
+      "marks": []
+    },
+    {
+      "name": "return-and-diplomacy",
+      "startedAt": 441219.8000000119,
+      "durationMs": 14978,
+      "frames": 743,
+      "p50Ms": 16.70000000001164,
+      "p95Ms": 33.40000000002328,
+      "maxMs": 266.70000000001164,
+      "longTasks": 10,
+      "longTaskMaxMs": 200,
+      "longTaskEntries": [
+        {
+          "start": 212,
+          "duration": 50
+        },
+        {
+          "start": 2509,
+          "duration": 67
+        },
+        {
+          "start": 2578,
+          "duration": 200
+        },
+        {
+          "start": 7078,
+          "duration": 69
+        },
+        {
+          "start": 8076,
+          "duration": 57
+        },
+        {
+          "start": 10128,
+          "duration": 56
+        },
+        {
+          "start": 10186,
+          "duration": 141
+        },
+        {
+          "start": 13512,
+          "duration": 94
+        },
+        {
+          "start": 14633,
+          "duration": 61
+        },
+        {
+          "start": 14695,
+          "duration": 51
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-return",
+          "at": 2267
+        },
+        {
+          "name": "return-clicked",
+          "at": 3007
+        },
+        {
+          "name": "world-panel-diplomacy",
+          "at": 6854
+        }
+      ]
+    }
+  ],
+  "importLoad": {
+    "durationMs": 14890,
+    "timings": {
+      "prepareMs": 22.4,
+      "resetMs": 7.8,
+      "worldDataMs": 1643.6,
+      "hydrologyMs": 212.9,
+      "biomeMapMs": 80.1,
+      "resourceMs": 4106.3,
+      "forestMs": 0.5,
+      "specialMs": 10.4,
+      "atlasMs": 174.1,
+      "exploreMs": 12.9,
+      "prerenderMs": 1748.2,
+      "restoreMs": 8241.2,
+      "warmMs": 2723.9,
+      "terrainWarmMs": 103.7,
+      "uiMs": 0
+    }
+  },
+  "evidence": {
+    "courtId": "fr-0-6-seat",
+    "courtKey": "0,6",
+    "house": {
+      "id": "ec29ky-1y",
+      "x": 14,
+      "y": 199,
+      "stage": 3
+    },
+    "tent": {
+      "id": "ec29ky-1z",
+      "x": 31,
+      "y": 201,
+      "type": 60,
+      "footprintChunks": [
+        "0,6",
+        "1,6"
+      ],
+      "stage": 3
+    },
+    "road": {
+      "start": {
+        "x": 20,
+        "y": 203
+      },
+      "destination": {
+        "x": 34,
+        "y": 201,
+        "score": 4
+      },
+      "path": [
+        "20:203",
+        "21:203",
+        "22:204",
+        "23:204",
+        "24:204",
+        "25:204",
+        "26:204",
+        "27:204",
+        "28:204",
+        "29:204",
+        "30:204",
+        "31:204",
+        "32:204",
+        "33:204",
+        "34:204",
+        "35:203",
+        "35:202",
+        "34:201"
+      ],
+      "pathLength": 18,
+      "newTiles": [
+        "20:204",
+        "21:204",
+        "22:204",
+        "23:204",
+        "24:204",
+        "25:204",
+        "26:204",
+        "27:204",
+        "28:204",
+        "29:204",
+        "30:204",
+        "31:204",
+        "32:204",
+        "33:204",
+        "34:201",
+        "34:204",
+        "35:202",
+        "35:203",
+        "35:204",
+        "36:204"
+      ],
+      "crossesBorder": true
+    },
+    "resource": {
+      "forest": {
+        "x": 10,
+        "y": 194,
+        "stock": 36,
+        "capacity": 34,
+        "species": 5,
+        "individuals": 6,
+        "score": 12.041594578792296
+      },
+      "gatherLabel": "GATHER · 26 RIPE",
+      "fellMessage": "2 Timber · 4 Linden flower · 2 Firewood · 4 Honey · 3 Resin · 3 Beeswax · 3 Berries · 2 Chanterelles · 3 Herbs · 2 Lichen · 2 Maple syrup · 3 Mulberry leaf",
+      "gatherMessage": "2 Timber · 4 Linden flower · 2 Firewood · 4 Honey · 3 Resin · 3 Beeswax · 3 Berries · 2 Chanterelles · 3 Herbs · 2 Lichen · 2 Maple syrup · 3 Mulberry leaf",
+      "before": {
+        "forest": 63.324168,
+        "timber": 57.7198040928,
+        "nodeStock": 36,
+        "wood": 181.38292208142124,
+        "gold": 89.00147861953228,
+        "felled": 0,
+        "fellingModel": 0,
+        "gatherHistory": 0,
+        "gatherTotal": 0,
+        "gatherStock": "{}",
+        "tileKey": null,
+        "parcelForest": true,
+        "individuals": 6
+      },
+      "afterFell": {
+        "forest": 33.114168,
+        "timber": 29.322404092799996,
+        "nodeStock": 19,
+        "wood": 194.38292208142124,
+        "gold": 91.60569138636288,
+        "felled": 1,
+        "fellingModel": 1,
+        "gatherHistory": 1,
+        "gatherTotal": 33,
+        "gatherStock": "{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}",
+        "tileKey": "10:194",
+        "parcelForest": true,
+        "individuals": 4
+      },
+      "afterGather": {
+        "forest": 33.114168,
+        "timber": 29.322404092799996,
+        "nodeStock": 19,
+        "wood": 194.38292208142124,
+        "gold": 91.60569138636288,
+        "felled": 1,
+        "fellingModel": 1,
+        "gatherHistory": 1,
+        "gatherTotal": 33,
+        "gatherStock": "{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}",
+        "tileKey": "10:194",
+        "parcelForest": true,
+        "individuals": 4
+      }
+    },
+    "reload": {
+      "before": {
+        "year": 1,
+        "court": {
+          "forest": 33.114168,
+          "timber": 29.322404092799996,
+          "stone": 49.5,
+          "wildlife": {
+            "red-deer": 11,
+            "wild-boar": 17,
+            "hare": 6,
+            "aurochs": 7
+          },
+          "population": 15,
+          "prosperity": 64.31146517893632,
+          "appliedYear": 1,
+          "syncedYear": 1,
+          "materializedBuildings": 5,
+          "materializedRoads": 7
+        },
+        "roads": 36,
+        "villagers": 33,
+        "treeFelled": 1,
+        "gather": {
+          "history": 1,
+          "total": 33,
+          "stock": "{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}"
+        }
+      },
+      "after": {
+        "year": 1,
+        "court": {
+          "forest": 33.114168,
+          "timber": 29.322404092799996,
+          "stone": 49.5,
+          "wildlife": {
+            "red-deer": 11,
+            "wild-boar": 17,
+            "hare": 6,
+            "aurochs": 7
+          },
+          "population": 15,
+          "prosperity": 64.31146517893632,
+          "appliedYear": 1,
+          "syncedYear": 1,
+          "materializedBuildings": 5,
+          "materializedRoads": 7
+        },
+        "roads": 36,
+        "villagers": 33,
+        "treeFelled": 1,
+        "gather": {
+          "history": 1,
+          "total": 33,
+          "stock": "{\"timber\":2,\"linden-flower\":4,\"firewood\":2,\"honey\":4,\"resin\":3,\"beeswax\":3,\"berries\":3,\"chanterelle\":2,\"herbs\":3,\"lichen\":2,\"maple-syrup\":2,\"mulberry-leaf\":3}"
+        }
+      }
+    },
+    "unload": {
+      "evicted": true,
+      "year": 2,
+      "regionalAppliedYear": 2,
+      "liveBuildings": 7,
+      "wildlife": {
+        "red-deer": 11,
+        "wild-boar": 17,
+        "hare": 6,
+        "aurochs": 7
+      },
+      "population": 17,
+      "frontierResidents": [
+        {
+          "id": "fr-0-6-resident-0",
+          "x": 16.43664837514987,
+          "y": 210.67276583336235,
+          "job": "sawyer"
+        },
+        {
+          "id": "fr-0-6-resident-1",
+          "x": 29.756819836076396,
+          "y": 215.19736817657014,
+          "job": "hauler"
+        },
+        {
+          "id": "fr-1-6-resident-0",
+          "x": 53,
+          "y": 196,
+          "job": "wanderer"
+        },
+        {
+          "id": "fr-1-6-resident-1",
+          "x": 57,
+          "y": 192,
+          "job": "wanderer"
+        },
+        {
+          "id": "fr-0-5-resident-0",
+          "x": 16,
+          "y": 167,
+          "job": "forester"
+        },
+        {
+          "id": "fr-0-5-resident-1",
+          "x": 14,
+          "y": 169,
+          "job": "wanderer"
+        },
+        {
+          "id": "fr--1-6-resident-0",
+          "x": -5,
+          "y": 214,
+          "job": "forester"
+        },
+        {
+          "id": "fr--1-6-resident-1",
+          "x": -7,
+          "y": 216,
+          "job": "forester"
+        },
+        {
+          "id": "fr--6-9-resident-0",
+          "x": -185.6420743409889,
+          "y": 299.47434177937004,
+          "job": "wanderer"
+        }
+      ]
+    },
+    "residents": {
+      "preBuild": [
+        "fr-0-6-resident-0",
+        "fr-0-6-resident-1",
+        "fr-1-6-resident-0",
+        "fr-1-6-resident-1",
+        "fr-5-2-resident-0",
+        "fr-5-2-resident-1"
+      ],
+      "preBuildVillagers": [
+        "ec29ky-10",
+        "ec29ky-11",
+        "ec29ky-12",
+        "ec29ky-13",
+        "ec29ky-14",
+        "ec29ky-15",
+        "ec29ky-16",
+        "ec29ky-17",
+        "ec29ky-18",
+        "ec29ky-19",
+        "ec29ky-1a",
+        "ec29ky-1b",
+        "ec29ky-1c",
+        "ec29ky-1d",
+        "ec29ky-1e",
+        "ec29ky-1f",
+        "ec29ky-1g",
+        "ec29ky-1h",
+        "ec29ky-1i",
+        "ec29ky-w",
+        "ec29ky-x",
+        "ec29ky-y",
+        "ec29ky-z",
+        "fr-0-6-resident-0",
+        "fr-0-6-resident-1",
+        "fr-1-6-resident-0",
+        "fr-1-6-resident-1",
+        "fr-5-2-resident-0",
+        "fr-5-2-resident-1"
+      ],
+      "afterHouse": [
+        "ec29ky-10",
+        "ec29ky-11",
+        "ec29ky-12",
+        "ec29ky-13",
+        "ec29ky-14",
+        "ec29ky-15",
+        "ec29ky-16",
+        "ec29ky-17",
+        "ec29ky-18",
+        "ec29ky-19",
+        "ec29ky-1a",
+        "ec29ky-1b",
+        "ec29ky-1c",
+        "ec29ky-1d",
+        "ec29ky-1e",
+        "ec29ky-1f",
+        "ec29ky-1g",
+        "ec29ky-1h",
+        "ec29ky-1i",
+        "ec29ky-w",
+        "ec29ky-x",
+        "ec29ky-y",
+        "ec29ky-z",
+        "fr-0-6-resident-0",
+        "fr-0-6-resident-1",
+        "fr-1-6-resident-0",
+        "fr-1-6-resident-1",
+        "fr-5-2-resident-0",
+        "fr-5-2-resident-1"
+      ],
+      "afterReturn": [
+        {
+          "id": "fr-5-2-resident-0",
+          "chunk": "5,2",
+          "x": 184,
+          "y": 84,
+          "job": "forester",
+          "workplace": "fr-5-2-works"
+        },
+        {
+          "id": "fr-5-2-resident-1",
+          "chunk": "5,2",
+          "x": 182,
+          "y": 86,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr-0-6-resident-0",
+          "chunk": "0,6",
+          "x": 21.21886395127129,
+          "y": 205.03089101074448,
+          "job": "sawyer",
+          "workplace": "fr-0-6-works"
+        },
+        {
+          "id": "fr-0-6-resident-1",
+          "chunk": "0,6",
+          "x": 14.545792604214043,
+          "y": 210.1810404320905,
+          "job": "hauler",
+          "workplace": "fr-0-6-store"
+        },
+        {
+          "id": "fr-1-6-resident-0",
+          "chunk": "1,6",
+          "x": 53,
+          "y": 196,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr-1-6-resident-1",
+          "chunk": "1,6",
+          "x": 57,
+          "y": 192,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr-0-5-resident-0",
+          "chunk": "0,5",
+          "x": 16,
+          "y": 167,
+          "job": "forester",
+          "workplace": "fr-0-5-works"
+        },
+        {
+          "id": "fr-0-5-resident-1",
+          "chunk": "0,5",
+          "x": 14,
+          "y": 169,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr-1-5-resident-0",
+          "chunk": "1,5",
+          "x": 55,
+          "y": 179,
+          "job": "forester",
+          "workplace": "fr-1-5-works"
+        },
+        {
+          "id": "fr-1-5-resident-1",
+          "chunk": "1,5",
+          "x": 53,
+          "y": 181,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--1-6-resident-0",
+          "chunk": "-1,6",
+          "x": -5,
+          "y": 214,
+          "job": "forester",
+          "workplace": "fr--1-6-works"
+        },
+        {
+          "id": "fr--1-6-resident-1",
+          "chunk": "-1,6",
+          "x": -7,
+          "y": 216,
+          "job": "forester",
+          "workplace": "fr--1-7-works"
+        },
+        {
+          "id": "fr--1-7-resident-0",
+          "chunk": "-1,7",
+          "x": -9,
+          "y": 242,
+          "job": "forester",
+          "workplace": "fr--1-8-works"
+        },
+        {
+          "id": "fr--1-7-resident-1",
+          "chunk": "-1,7",
+          "x": -11,
+          "y": 244,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--1-8-resident-0",
+          "chunk": "-1,8",
+          "x": -17,
+          "y": 276,
+          "job": "forester",
+          "workplace": "fr--2-8-works"
+        },
+        {
+          "id": "fr--1-8-resident-1",
+          "chunk": "-1,8",
+          "x": -19,
+          "y": 278,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--2-8-resident-0",
+          "chunk": "-2,8",
+          "x": -49,
+          "y": 275,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--2-8-resident-1",
+          "chunk": "-2,8",
+          "x": -51,
+          "y": 277,
+          "job": "forester",
+          "workplace": "fr--2-9-works"
+        },
+        {
+          "id": "fr--2-9-resident-1",
+          "chunk": "-2,9",
+          "x": -59,
+          "y": 315,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--4-9-resident-0",
+          "chunk": "-4,9",
+          "x": -107,
+          "y": 294,
+          "job": "forester",
+          "workplace": "fr--4-9-works"
+        },
+        {
+          "id": "fr--4-9-resident-1",
+          "chunk": "-4,9",
+          "x": -109,
+          "y": 296,
+          "job": "forester",
+          "workplace": "fr--5-9-works"
+        },
+        {
+          "id": "fr--5-9-resident-0",
+          "chunk": "-5,9",
+          "x": -149.6258368577721,
+          "y": 301.9466443217315,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--5-9-resident-1",
+          "chunk": "-5,9",
+          "x": -151.63110288944458,
+          "y": 302.74156006637537,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--6-9-resident-0",
+          "chunk": "-6,9",
+          "x": -185.6420743409889,
+          "y": 299.47434177937004,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--6-9-resident-1",
+          "chunk": "-6,9",
+          "x": -181.78327144689925,
+          "y": 300.5958147971683,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--6-10-resident-0",
+          "chunk": "-6,10",
+          "x": -188.786646808787,
+          "y": 343.7358734725601,
+          "job": "forester",
+          "workplace": "fr--7-10-works"
+        },
+        {
+          "id": "fr--6-10-resident-1",
+          "chunk": "-6,10",
+          "x": -183.2231740588719,
+          "y": 344.0039220511048,
+          "job": "farmer",
+          "workplace": "fr--5-10-farm"
+        },
+        {
+          "id": "fr--5-10-resident-0",
+          "chunk": "-5,10",
+          "x": -154,
+          "y": 344.52239748488756,
+          "job": "farmer",
+          "workplace": "fr--5-10-farm"
+        },
+        {
+          "id": "fr--5-10-resident-1",
+          "chunk": "-5,10",
+          "x": -150,
+          "y": 343.93231055851805,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--7-9-resident-0",
+          "chunk": "-7,9",
+          "x": -186.77384332852134,
+          "y": 303.8411911721527,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--7-9-resident-1",
+          "chunk": "-7,9",
+          "x": -186.28770117386838,
+          "y": 303.74714899771175,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--7-10-resident-0",
+          "chunk": "-7,10",
+          "x": -203.84767578675218,
+          "y": 334.97919433978456,
+          "job": "wanderer",
+          "workplace": null
+        },
+        {
+          "id": "fr--7-10-resident-1",
+          "chunk": "-7,10",
+          "x": -205.13834969090345,
+          "y": 336.2828515688322,
+          "job": "wanderer",
+          "workplace": null
+        }
+      ]
+    },
+    "envoyProvince": "fr:0:0",
+    "provinceTreaty": "trade",
+    "provinceTradeVolume": 14,
+    "routesBefore": 0,
+    "routesAfter": 1,
+    "routes": 1,
+    "materializedChunks": 19,
+    "year": 2,
+    "playback": {
+      "before": {
+        "year": 1,
+        "dayOfYear": 132,
+        "paused": false,
+        "speed": 1
+      },
+      "after": {
+        "year": 2,
+        "paused": false,
+        "speed": 1,
+        "dayOfYear": 10
+      },
+      "attempts": 124
+    }
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}

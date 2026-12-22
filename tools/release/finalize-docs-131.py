@@ -74,9 +74,9 @@ roles = {
     "sourceFixCommit": R1,
     "runtimeCommit": R4,
     "proofFixCommits": [E1],
-    "previousMeasuredAppCommit": "71c9b55c516cf2ca9ff955100cbf101a1d600cd1",
-    "previousEvidenceCommit": "eedc60623f3fc2060d7dc9e35c3c9756e9b59ced",
-    "priorProofRegisterCommits": ["df43b52fb24165073d84d370fd59f9cdbb294a7f"],
+    "previousMeasuredAppCommit": "b076d528a5c9a81fced421a4c563df88b586fb58",
+    "previousEvidenceCommit": "4260a9e1361e2eb9add92807a7b8fb41a4cf7d56",
+    "priorProofRegisterCommits": ["df43b52fb24165073d84d370fd59f9cdbb294a7f", "925732e17fa0aac77a7adaa3b6a873318a3871ce"],
     "measuredAppCommit": M4,
     "lifecycleMeasuredCommit": LIFE,
     "evidenceCommit": E1,
@@ -85,14 +85,14 @@ roles = {
 }
 block = "<!-- evidence-claims:3.131.0\n" + json.dumps(roles, indent=2) + "\n-->"
 commit_para = (
-    f"Commits for 3.131.0: the source-fix commit is `{R1}` (resident-frontier edge fixes — distinct dry spots, roster retries after cap-blocked spawns and the visible paid Crown Zug — on top of the resident-frontier source `b802ff1ac917508dcfc6c0683aeaddebcf15c2ea`, which replaced the free frontier settler with persistent regional residents, and the earlier sleep fix `bc3fd145fe36355aa39c65a47138fe7ee1d380ba`; it is not the first runtime commit with the playable frontier systems); "
-    f"the runtime commit is `{R4}` (the last commit before this closing register that changed a shipped runtime file; its regenerated spec-coverage package anchors the new runtime tree); "
-    f"the measured app commit for this rerun is `{M4}`, the commit that produced the captured runtime packages, the canonical captures and the mirror stream/play captures; "
-    f"both hosts served the runtime-equivalent commit `{LIFE}` (same normalized runtime tree) from the host switch through the late captures: the six low-end sessions and the mirror frontier, loop and Crown Zug proofs ran against that host and passed the captured runtime label `{SHORT}` through their capture environment overrides, while both lifecycle proofs recorded the served commit `{LIFE}` directly; the closing proof register refreshes the shipped tree in place without changing that runtime; "
-    f"the lifecycle proof served commit is `{LIFE}`; the evidence commit `{E1}` first added the six session runs, the runtime-equivalence artifact and the full 3.131.0 summary, and the closing proof-register chain force-adds the gitignored live capture directories for both hosts so clean checkouts contain every referenced proof; `tools/release/README.md` records the same force-add step for future releases. "
+    f"Commits for 3.131.0: the source-fix commit is `{R1}` (the first resident-frontier edge-fix commit: spawns only as many residents as distinct dry resident tiles, keeps the roster open when the entity cap blocks a spawn, and adds the visibly paid Crown Zug; the first resident-frontier source commit is `b802ff1ac917508dcfc6c0683aeaddebcf15c2ea`, which replaced the free frontier settler with persistent regional residents, and `bc3fd145fe36355aa39c65a47138fe7ee1d380ba` is the earlier sleep fix; this is not the first runtime commit with the playable frontier systems); "
+    f"the runtime commit is `{R4}` (the last commit before this closing register that changed a shipped gameplay runtime file; its regenerated spec-coverage package anchors the runtime tree and the re-anchored audit metadata is normalized); "
+    f"the measured app commit for this rerun is `{M4}`, the runtime-equivalent commit that both hosts served for the new live captures and the six low-end sessions; "
+    f"both hosts served the runtime-equivalent commit `{M4}` (same normalized runtime tree as `{R4}`) from the host switch through the late captures: the six low-end sessions and both hosts' stream, playtest, chunk-lifecycle, frontier, Prompt 6 loop and Crown Zug proofs ran against that served commit and recorded its hash; the closing proof register refreshes the shipped tree in place without changing that runtime; "
+    f"the lifecycle proof served commit is `{LIFE}`; the evidence commit `{E1}` added this rerun's live captures, the runtime-equivalence artifact and the refreshed 3.131.0 summary, and the closing proof-register chain force-adds the gitignored live capture directories for both hosts so clean checkouts contain every referenced proof; `tools/release/README.md` records the force-add step. "
     f"The shared runtime claim covers exactly the commits {SHARED_TEXT}. They share one runtime tree. "
-    "The runtime-equivalence artifact records the real git tree hashes for every shared commit, verified against git history, HEAD and the served package; the volatile audit metadata in `js/generated/spec-coverage.js` (evidence commit, generation time, source state and proof-register source hash) is normalized out of the runtime content hash and the game/js tree fingerprint. "
-    f"Both hosts returned package `3.131.0` at the runtime-equivalent commit `{LIFE}` during the late captures and return the closing commit after deploy; the runtime-equivalence artifact compares every served runtime file against the captured `{M4}` runtime and records the runtime-equivalent served version commit. Spec audit: regenerated on the evidence commit tree `{E1}` and shipped in this closing proof register, so `game/docs/spec-coverage.json`, `game/docs/SPEC_COVERAGE_AUDIT.md`, `game/js/generated/spec-coverage.js` and `artifacts/player-session-final/summary.json` carry the same evidence commit `{E1}` with current `generatedAt` and `baseCommitDate`. "
+    "The runtime-equivalence artifact records the real git tree hashes for every shared commit, verified against git history, HEAD and the served package; the volatile audit metadata in `js/generated/spec-coverage.js` (evidence commit, generation time, source state, proof-register source hash and release commit) is normalized out of the runtime content hash and the game/js tree fingerprint. "
+    f"Both hosts returned package `3.131.0` at the runtime-equivalent commit `{M4}` during the late captures and return the closing commit after deploy; the runtime-equivalence artifact compares every served runtime file against the captured `{M4}` runtime and records the runtime-equivalent served version commit. Spec audit: regenerated on the evidence commit tree `{E1}` and shipped in this closing proof register, so `game/docs/spec-coverage.json`, `game/docs/SPEC_COVERAGE_AUDIT.md`, `game/js/generated/spec-coverage.js` and `artifacts/player-session-final/summary.json` carry the same evidence commit `{E1}` with current `generatedAt` and `baseCommitDate`. "
     "The deploy workflow fetches 96 commits of evidence ancestry so every role named in the claims block exists in CI shallow checkouts. "
     "Full suite and strict `npm run verify:evidence` pass on the closing proof-register commit."
 )
