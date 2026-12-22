@@ -3452,9 +3452,15 @@ try {
     const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const refUnitTypes = (legacyReference.units || []).map(unit => [unit.id, unit.type]);
     const loadedUnitTypes = (legacyLoaded.units || []).map(unit => [unit.id, unit.type]);
+    // Living units walk between the reference read and the reload, so their
+    // positions say nothing about the migration. The drift check therefore
+    // covers the entities that must stay put, the buildings and other static
+    // records, while the id and type comparison above still covers every unit.
+    const MOVING_UNIT_TYPES = new Set([20, 21, 22, 23, 24, 25, 30, 31, 32, 40]);
     let maxUnitDrift = 0;
     let maxUnitDriftDetail = null;
     for (const unit of legacyReference.units || []) {
+        if (MOVING_UNIT_TYPES.has(Number(unit.type))) continue;
         const other = (legacyLoaded.units || []).find(entry => entry.id === unit.id);
         if (!other) continue;
         const drift = Math.hypot(other.x - unit.x, other.y - unit.y);
@@ -3487,7 +3493,7 @@ try {
     check(sameJson(legacyLoaded.buildings, legacyReference.buildings),
         `flow (h): buildings changed during migration (${legacyLoaded.buildings.length} vs ${legacyReference.buildings.length})`);
     check(sameJson(loadedUnitTypes, refUnitTypes), `flow (h): units changed during migration (${legacyLoaded.units.length} vs ${legacyReference.units.length})`);
-    check(maxUnitDrift <= 1.5, `flow (h): units moved during migration (max drift ${maxUnitDrift} ${JSON.stringify(maxUnitDriftDetail)})`);
+    check(maxUnitDrift <= 1.5, `flow (h): static entities moved during migration (max drift ${maxUnitDrift} ${JSON.stringify(maxUnitDriftDetail)})`);
     check(legacyAfterTerrain.hash === legacyBeforeTerrain.hash && legacyAfterTerrain.version === legacyBeforeTerrain.version,
         `flow (h): old land was regenerated during migration (${legacyBeforeTerrain.hash} -> ${legacyAfterTerrain.hash})`);
 

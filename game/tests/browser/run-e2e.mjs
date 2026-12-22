@@ -27,6 +27,12 @@ const tests = [
     { name: "Grove Atelier desktop + 390px mobile proof", script: "tests/browser/grove-atelier.mjs" },
 ];
 
+// A proof that never exits must not hold the gate: GitHub kills the whole step
+// after 50 minutes and a green run is recorded as a failure, which blocks the
+// deploy. Every proof gets its own wall clock, and a proof that runs past it is
+// killed and named so the report says which one stalled.
+const TEST_TIMEOUT_MS = Math.max(60_000, Number(process.env.E2E_TEST_TIMEOUT_MS) || 12 * 60 * 1000);
+
 console.log("Browser preflight passed. Running browser E2E...");
 const failures = [];
 for (const test of tests) {
@@ -37,8 +43,19 @@ for (const test of tests) {
             env: process.env,
             stdio: "inherit",
         });
-        child.on("error", reject);
+        let timedOut = false;
+        const timer = setTimeout(() => {
+            timedOut = true;
+            console.error(`${test.name} ran past its ${Math.round(TEST_TIMEOUT_MS / 1000)}s limit and was stopped.`);
+            child.kill("SIGKILL");
+        }, TEST_TIMEOUT_MS);
+        child.on("error", error => { clearTimeout(timer); reject(error); });
         child.on("close", (status, signal) => {
+            clearTimeout(timer);
+            if (timedOut) {
+                resolveExit(1);
+                return;
+            }
             if (signal) {
                 console.error(`${test.name} ended on signal ${signal}`);
                 resolveExit(1);
