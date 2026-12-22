@@ -3441,10 +3441,10 @@ try {
         const button = document.querySelector("#continue-game-btn");
         return button && !button.disabled;
     }, null, { timeout: 15000 });
-    const legacyContinueLabel = (await page.locator("#continue-game-btn").innerText()).trim();
-    await page.locator("#continue-game-btn").click();
-    await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 60000 });
-    await waitStarted();
+    // Pause before the first simulation tick so a migrated legacy realm is
+    // compared with its saved resources, not one production tick later.
+    const legacyContinue = await continueRealm(0, true);
+    const legacyContinueLabel = legacyContinue.label;
     await pauseRealm();
     const legacyLoaded = await legacyStateSummary();
     const legacyAfterTerrain = await readTerrainFingerprint();
