@@ -99,10 +99,13 @@ button jumps to them:
   (`FRONTIER_RESIDENT_CAP = 2`). Their deterministic ids
   (`fr-<cx>-<cy>-resident-<i>`), `materializedRole: "resident"`,
   `materializedChunk`, `civicOrigin: "frontier-resident"`, person profiles
-  and home at a materialised house or seat persist with the realm. The
-  regional ledger keeps a `residentRoster` flag and live count, clamps
-  `population` to at least the live residents, and backfills older
-  materialised saves once. A placed frontier site creates no unit at all.
+  and a home at a materialised house (or their own settled spot when the
+  chunk has no house) persist with the realm. The materialised record keeps a
+  `residentRoster` flag, live count and `residentNextIndex`, clamps
+  `population` to at least the live residents, and backfills older saves once.
+  A resident who dies is never resurrected: later population growth fills the
+  roster with the next deterministic index. A placed frontier site creates no
+  unit at all.
 - The regional record keeps an additive `materialized` marker (biome,
   specialty, site, forest, soil, fertility, water, resources, wildlife,
   hazards, population, prosperity, buildings, roads and live counts). Schema 19
@@ -213,12 +216,14 @@ cross-chunk paths and far building blocks, frontier building placement and far
 settlement seats, nearest-store route preflight, direct chunk routing for long
 frontier paths, frontier resource nodes, and frontier polity discovery,
 missions, trade, conflicts, world-map snapshots and validation. `game/tests/world/frontier-materialization.test.js`
-(10 tests) covers deterministic materialisation, idempotent reload/re-entry,
+(11 tests) covers deterministic materialisation, idempotent reload/re-entry,
 unload folding of player works, year re-application on return, court selection
 with dry sites, deterministic trade/treaty flow, snapshot round-trip and the
 resident roster: recorded population becomes persistent residents without
 duplicates or loss across save/unload, an empty chunk or placed site creates
-no free settler, and older materialised saves backfill residents once.
+no free settler, a dead resident is never resurrected and is replaced with a
+fresh deterministic index, and older materialised saves backfill residents
+once.
 `game/tests/browser/frontier-player-proof.mjs` and
 `game/tests/browser/frontier-prompt6-loop.mjs` record the low-end mobile
 player proofs for both hosts under `artifacts/frontier-player-proof/`.

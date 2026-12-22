@@ -417,6 +417,62 @@ test("an empty regional chunk creates no residents and a placed frontier site cr
     assert.equal(rec.materialized.liveResidents, 0);
 });
 
+test("a dead resident is never resurrected and later population fills the roster with fresh deterministic ids", () => {
+    setupRealm();
+    const map = ensureWorldMap();
+    const { cx, cy } = findDryChunk();
+    revealFrontierArea(cx * CHUNK_SIZE + 16, cy * CHUNK_SIZE + 16, 24);
+    const province = ensureFrontierProvinceForChunk(map, cx, cy, state.year);
+    province.powerCenter.x = cx * CHUNK_SIZE + 16;
+    province.powerCenter.y = cy * CHUNK_SIZE + 16;
+    const rec = ensureRegionalChunk(cx, cy, state.year);
+    rec.lastYear = state.year;
+    rec.population = 9;
+    materializeFrontierChunk(cx, cy);
+    const residents = () => state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+        entity.materializedRole === "resident" && entity.materializedChunk === chunkId(cx, cy));
+    const initial = residents().map(entity => entity.id).sort();
+    assert.equal(initial.length, FRONTIER_RESIDENT_CAP);
+    assert.equal(rec.materialized.residentNextIndex, FRONTIER_RESIDENT_CAP, "the issued resident indexes are recorded");
+    const deadId = initial[0];
+    state.entities.find(entity => entity.id === deadId).dead = true;
+    // In-session death: the next year refills the roster with a fresh index
+    // instead of resurrecting the dead identity.
+    state.year += 1;
+    materializeFrontierChunk(cx, cy);
+    let live = residents();
+    assert.equal(live.length, FRONTIER_RESIDENT_CAP, "recorded population still supplies a full live roster");
+    assert.ok(live.every(entity => entity.id !== deadId), "a dead resident identity is never reused in-session");
+    assert.equal(new Set(live.map(entity => entity.id)).size, FRONTIER_RESIDENT_CAP);
+    assert.ok(live.some(entity => entity.id === "fr-" + cx + "-" + cy + "-resident-" + FRONTIER_RESIDENT_CAP), "the replacement uses the next deterministic index");
+    assert.equal(rec.materialized.residentNextIndex, FRONTIER_RESIDENT_CAP + 1);
+    // A save drops dead entities; the persisted next index keeps the dead
+    // identity from coming back after reload and the next year.
+    const snapshot = normalizeRegionalSnapshot(serializeRegionalState());
+    const saved = snapshot.chunks[chunkId(cx, cy)].materialized;
+    assert.equal(saved.residentNextIndex, FRONTIER_RESIDENT_CAP + 1, "the resident index survives the regional snapshot");
+    assert.equal(saved.liveResidents, FRONTIER_RESIDENT_CAP);
+    state.entities = state.entities.filter(entity => !entity.dead);
+    state.year += 1;
+    materializeFrontierChunk(cx, cy);
+    const afterReload = residents().map(entity => entity.id).sort();
+    assert.deepEqual(afterReload, live.map(entity => entity.id).sort(), "a reload does not resurrect or duplicate a resident");
+    assert.ok(!afterReload.includes(deadId));
+    // If every resident dies, the next year fills both slots with unused ids
+    // and the ledger still carries the real population.
+    for (const resident of residents()) resident.dead = true;
+    state.entities = state.entities.filter(entity => !entity.dead);
+    state.year += 1;
+    materializeFrontierChunk(cx, cy);
+    const replaced = residents().map(entity => entity.id).sort();
+    assert.equal(replaced.length, FRONTIER_RESIDENT_CAP);
+    assert.equal(new Set(replaced).size, FRONTIER_RESIDENT_CAP);
+    assert.ok(replaced.every(id => !initial.includes(id) && !afterReload.includes(id)), "replacement residents never reuse any earlier identity");
+    assert.ok(rec.population >= FRONTIER_RESIDENT_CAP, "the regional population never drops below its live residents");
+    assert.equal(rec.materialized.liveResidents, FRONTIER_RESIDENT_CAP);
+    assert.equal(rec.materialized.residentNextIndex, FRONTIER_RESIDENT_CAP * 2 + 1);
+});
+
 test("an older materialised chunk without residents backfills its recorded population once", () => {
     setupRealm();
     const { cx, cy } = findDryChunk();

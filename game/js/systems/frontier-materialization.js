@@ -140,7 +140,7 @@ function ensureMaterializedEntity(chunkRecord, province, role, type, x, y, rec) 
     return entity;
 }
 
-function buildMaterializedRecord(rec, cx, cy, province, buildingRows, roadRows, seatId, seatName) {
+function buildMaterializedRecord(rec, cx, cy, province, buildingRows, roadRows, seatId, seatName, residentNextIndex = rec.materialized?.residentNextIndex || 0) {
     return {
         version: FRONTIER_MATERIALIZATION_VERSION,
         appliedYear: Math.max(1, Math.floor(finite(rec.lastYear, state.year))),
@@ -169,6 +169,7 @@ function buildMaterializedRecord(rec, cx, cy, province, buildingRows, roadRows, 
         liveRoads: roadRows.length,
         liveSeats: seatId ? 1 : 0,
         liveResidents: chunkResidentCount(cx, cy),
+        residentNextIndex: Math.max(0, Math.floor(finite(residentNextIndex, 0))),
         residentRoster: true,
         livePopulation: Math.max(0, Math.round(rec.population)),
     };
@@ -182,6 +183,22 @@ function chunkResidentCount(cx, cy) {
         if (entity.materializedRole === "resident" && entity.materializedChunk === key) count += 1;
     }
     return count;
+}
+
+// The next resident index is persisted on the materialised record and also
+// recovered from any existing ids, including dead in-session units. A dead or
+// saved-away resident is therefore never resurrected under its old identity;
+// later population fills the roster with a fresh deterministic index.
+function residentIndexForChunk(cx, cy, stored) {
+    const prefix = "fr-" + cx + "-" + cy + "-resident-";
+    let next = Math.max(0, Math.floor(finite(stored, 0)));
+    for (const entity of state.entities) {
+        const id = String(entity?.id || "");
+        if (!id.startsWith(prefix)) continue;
+        const index = Number(id.slice(prefix.length));
+        if (Number.isSafeInteger(index) && index >= next) next = index + 1;
+    }
+    return next;
 }
 
 // The population in the regional ledger is the authority. Materialisation
@@ -262,21 +279,27 @@ function spawnFrontierResident(job, index, home, spot) {
 }
 
 function ensureFrontierResidents(job) {
+    let nextIndex = residentIndexForChunk(job.x, job.y, job.rec.materialized?.residentNextIndex);
+    job.nextResidentIndex = nextIndex;
     const target = Math.min(FRONTIER_RESIDENT_CAP, Math.max(0, Math.floor(finite(job.rec.population, 0))));
-    if (target <= 0) return chunkResidentCount(job.x, job.y);
+    const live = chunkResidentCount(job.x, job.y);
+    const needed = Math.min(FRONTIER_RESIDENT_CAP, Math.max(0, target - live));
+    if (needed <= 0 || !canSpawnEntity(TYPE.VILLAGER)) return live;
     const homes = [];
     for (const row of job.build.buildingRows) {
-        if (row.role !== "house" && row.role !== "house-2" && row.role !== "seat") continue;
+        if (row.role !== "house" && row.role !== "house-2") continue;
         const home = state.entities.find(entity => !entity.dead && entity.id === row.id);
         if (home) homes.push(home);
     }
     const missing = [];
-    for (let index = 0; index < target; index++) {
+    while (missing.length < needed && nextIndex < 100000) {
+        const index = nextIndex++;
         const id = "fr-" + job.x + "-" + job.y + "-resident-" + index;
         if (state.entities.some(entity => entity.id === id)) continue;
-        missing.push({ index, home: homes.length ? homes[index % homes.length] : null });
+        missing.push({ index, home: homes.length ? homes[missing.length % homes.length] : null });
     }
-    if (!missing.length || !canSpawnEntity(TYPE.VILLAGER)) return chunkResidentCount(job.x, job.y);
+    job.nextResidentIndex = nextIndex;
+    if (!missing.length) return live;
     // One shared dry-spot search per materialisation instead of four terrain
     // scans, so a low-end frame stays inside its budget when a court appears.
     const spots = frontierResidentSpots(job, homes, missing.length);
@@ -459,7 +482,7 @@ function completeFrontierJob(job) {
         province.materializedYear = Math.max(1, Math.floor(finite(state.year, 1)));
     }
     build.liveResidents = ensureFrontierResidents(job);
-    rec.materialized = buildMaterializedRecord(rec, x, y, province, build.buildingRows, build.roadRows, build.seatId, build.seatName);
+    rec.materialized = buildMaterializedRecord(rec, x, y, province, build.buildingRows, build.roadRows, build.seatId, build.seatName, job.nextResidentIndex);
     // Count what is really standing in the chunk, including player-built
     // houses, sites and extra roads that are not part of the regional plan.
     syncFrontierChunkToRegional(x, y);

@@ -205,7 +205,7 @@ test("stale spec metadata generatedAt fails", () => {
     }
 });
 
-test("stale spec metadata baseCommitDate fails", () => {
+test("stale spec metadata baseCommitDate fails", { skip: SUMMARY.liveCaptureStaging ? "preview runtime staging checks baseCommitDate on the final evidence commit" : false }, () => {
     const root = makeRoot();
     try {
         copyGameForSpec(root);

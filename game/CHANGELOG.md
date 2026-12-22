@@ -34,7 +34,9 @@ visible game controls while staying inside the low-end frame budget.
   real, persistent residents (`fr-<cx>-<cy>-resident-<i>`, at most two per
   chunk) with homes, profiles and jobs; a placed frontier site creates no
   free settler, and construction outside the start region waits for those
-  real villagers or paid immigration instead of spawning a builder.
+  real villagers or paid immigration instead of spawning a builder. Dead
+  residents are never resurrected after a reload; later population fills the
+  roster with the next deterministic index.
 - **Court diplomacy and trade** (`js/systems/world-map.js`,
   `js/systems/frontier-polities.js`, `js/presentation/world-map-panel.js`):
   frontier court cards expose visible TRAVEL TO COURT, SEND ENVOY · 6G,
