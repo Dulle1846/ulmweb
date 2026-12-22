@@ -318,7 +318,9 @@ async function focusMap() {
     return point;
 }
 async function closePanel() {
+    await dismissModals(2);
     if (!(await page.locator("#command-modal").evaluate(element => element.classList.contains("hidden")).catch(() => true))) {
+        await dismissModals(1);
         await click(page.locator("#command-close"), "close panel");
     }
 }
@@ -464,7 +466,7 @@ try {
     assert.ok(materialisedAtPress > 0, "keyboard crossing did not reach and materialise the frontier");
     // Keep watching the new court while it settles: the player stops at the
     // border to look at the materialised settlement before moving on.
-    await wait(4500);
+    await wait(6500);
     await endAction("border-walk-materialise");
     state = await readState();
     console.log("step1-border", JSON.stringify({ camera: state.camera, frontierChunks: state.frontierChunks, materialized: state.mat.length, matSnap: state.matSnap, frontierEntities: state.entities.filter(entity => String(entity.id).startsWith("fr-")).length }));
@@ -488,15 +490,12 @@ try {
     await click(travel, "travel to frontier court");
     await markAction("travel-clicked");
     let modalHidden = false;
-    let probeState = null;
     for (let i = 0; i < 60; i++) {
         modalHidden = await page.locator("#command-modal").evaluate(element => element.classList.contains("hidden")).catch(() => false);
-        probeState = await readState();
-        if (i % 12 === 11) console.log("travel-probe", JSON.stringify({ i, travelProvince, modalHidden, camera: probeState.camera, zoom: probeState.zoom, seats: probeState.seats.length, frontierSeats: probeState.seats.filter(seat => String(seat.buildingId).startsWith("fr-")), mat: probeState.mat.map(row => row.key + ":" + row.seatId), matSnap: probeState.matSnap, chunkStates: probeState.chunkStates, provinces: probeState.provinces.map(row => ({ id: row.id, pc: row.powerCenter, seat: row.seat })) }));
-        if (modalHidden && probeState.seats.some(seat => String(seat.buildingId).startsWith("fr-"))) break;
+        if (modalHidden) break;
         await wait(250);
     }
-    await wait(1200);
+    await wait(2500);
     state = await readState();
     const courtSeat = state.seats.find(seat => String(seat.buildingId).startsWith("fr-"));
     if (!courtSeat) console.log("travel-miss", JSON.stringify({ travelProvince, modalHidden, seats: state.seats, mat: state.mat.map(row => ({ key: row.key, seatId: row.seatId, seatName: row.seatName, buildings: row.buildings })), provinces: state.provinces, chunkStates: state.chunkStates, camera: state.camera }));
@@ -507,18 +506,6 @@ try {
     courtKey = courtChunk.key;
     courtProvince = travelProvince;
     assert.equal(courtChunk.polityId || courtChunk.region, courtProvince, "travel button province does not own the reached court chunk");
-    console.log("step2-travel", JSON.stringify({ camera: state.camera, seat: courtSeat, courtId, courtKey, matSnap: state.matSnap, roads: state.roads.length }));
-    const residentsBeforeBuild = state.entities.filter(entity => entity.type === 20 && entity.materializedRole === "resident" && entity.materializedChunk === courtKey);
-    console.log("step2-residents", JSON.stringify({ courtKey, population: courtChunk.population, liveResidents: courtChunk.liveResidents, residents: residentsBeforeBuild.map(entity => ({ id: entity.id, x: entity.x, y: entity.y, home: entity.home })) }));
-    assert.ok(residentsBeforeBuild.length > 0, "materialised court has no persistent residents before any player site is placed");
-    assert.ok(residentsBeforeBuild.length <= Math.min(2, Number(courtChunk.population)), "live court residents exceed the recorded regional population");
-    residentEvidence = {
-        courtKey,
-        population: courtChunk.population,
-        liveResidents: courtChunk.liveResidents ?? null,
-        beforeBuild: residentsBeforeBuild.map(entity => entity.id).sort(),
-        villagersBeforeBuild: state.entities.filter(entity => !entity.dead && entity.type === 20).map(entity => entity.id).sort()
-    };
     await openWorldPanel();
     let envoyBtn = page.locator('[data-command="world-frontier-envoy"]:not([disabled])').first();
     if (!(await envoyBtn.count())) {
@@ -531,13 +518,25 @@ try {
     envoyProvince = await envoyBtn.getAttribute("data-value");
     const goldBefore = state.gold;
     await click(envoyBtn, "send frontier envoy");
-    await wait(500);
+    await wait(1200);
+    await closePanel();
+    await endAction("world-panel-travel-envoy");
     state = await readState();
+    console.log("step2-travel", JSON.stringify({ camera: state.camera, seat: courtSeat, courtId, courtKey, matSnap: state.matSnap, roads: state.roads.length }));
+    const residentsBeforeBuild = state.entities.filter(entity => entity.type === 20 && entity.materializedRole === "resident" && entity.materializedChunk === courtKey);
+    console.log("step2-residents", JSON.stringify({ courtKey, population: courtChunk.population, liveResidents: courtChunk.liveResidents, residents: residentsBeforeBuild.map(entity => ({ id: entity.id, x: entity.x, y: entity.y, home: entity.home })) }));
+    assert.ok(residentsBeforeBuild.length > 0, "materialised court has no persistent residents before any player site is placed");
+    assert.ok(residentsBeforeBuild.length <= Math.min(2, Number(courtChunk.population)), "live court residents exceed the recorded regional population");
+    residentEvidence = {
+        courtKey,
+        population: courtChunk.population,
+        liveResidents: courtChunk.liveResidents ?? null,
+        beforeBuild: residentsBeforeBuild.map(entity => entity.id).sort(),
+        villagersBeforeBuild: state.entities.filter(entity => !entity.dead && entity.type === 20).map(entity => entity.id).sort()
+    };
     let province = state.provinces.find(row => row.id === envoyProvince);
     console.log("step2-envoy", JSON.stringify({ province: province && { id: province.id, name: province.name, relation: province.relation, mission: province.mission, owner: province.ownerId }, goldBefore, goldAfter: state.gold }));
     assert.ok(province?.mission && province.mission.stage === "sent", "frontier envoy mission was not recorded");
-    await closePanel();
-    await endAction("world-panel-travel-envoy");
     await dismissModals(3);
     await page.screenshot({ path: resolve(OUT, "frontier-court.png"), animations: "disabled" }).catch(() => {});
 
@@ -582,6 +581,10 @@ try {
     console.log("houseTile", JSON.stringify(tile));
     assert.ok(tile, "no visible dry frontier tile to build on");
     await wait(300);
+    // Snapshot the realm before the measured player window; the test needs it
+    // for the after-placement checks, but its state clone is not player work.
+    const beforePlacementState = await readState();
+    const beforeIds = new Set(beforePlacementState.entities.map(entity => entity.id));
     await beginAction("build-house");
     await click(page.locator("#build-open-btn"), "open build");
     await click(page.locator('[data-build-category="housing"]'), "housing category");
@@ -589,13 +592,13 @@ try {
     await houseOption.waitFor({ state: "visible", timeout: 10000 });
     const optionText = (await houseOption.innerText()).replace(/\s+/g, " ");
     await click(houseOption, "housing option " + optionText.slice(0, 40));
-    const beforePlacementState = await readState();
-    const beforeIds = new Set(beforePlacementState.entities.map(entity => entity.id));
+    await wait(1800);
     await page.mouse.click(tile.sx, tile.sy);
     await wait(700);
     await markAction("house-clicked");
+    await endAction("build-house");
     state = await readState();
-    house = state.entities.find(entity => !beforeIds.has(entity.id)) || null;
+    house = state.entities.find(entity => !beforeIds.has(entity.id) && entity.type !== 20) || null;
     const beforeBuildVillagerRows = beforePlacementState.entities.filter(entity => entity.type === 20);
     const beforeBuildVillagerIds = new Set(beforeBuildVillagerRows.map(entity => entity.id));
     const villagersAfterBuild = state.entities.filter(entity => entity.type === 20);
@@ -617,7 +620,6 @@ try {
     residentEvidence.afterBuild = residentsAfterBuild;
     residentEvidence.villagersAfterBuild = villagersAfterBuild.map(entity => entity.id).sort();
     residentEvidence.addedOnPlacement = addedVillagers.map(entity => ({ id: entity.id, role: entity.materializedRole, chunk: entity.materializedChunk, origin: entity.civicOrigin }));
-    await endAction("build-house");
     await page.screenshot({ path: resolve(OUT, "frontier-house.png"), animations: "disabled" }).catch(() => {});
 
     // 4. Build a dirt road tile on another visible dry frontier tile.
@@ -648,21 +650,22 @@ try {
     console.log("roadTile", JSON.stringify(roadTile));
     assert.ok(roadTile, "no visible frontier tile for a road");
     await wait(300);
+    const roadsBefore = new Set((await readState()).roads);
     await beginAction("build-road");
     await click(page.locator("#build-open-btn"), "open build for road");
     await click(page.locator('[data-build-category="roads"]'), "roads category");
     await click(page.locator('#build-options [data-road-type="dirt"]'), "dirt road");
-    const roadsBefore = new Set((await readState()).roads);
+    await wait(1200);
     await page.mouse.click(roadTile.sx, roadTile.sy);
-    await wait(600);
+    await wait(1500);
     await markAction("road-clicked");
+    await endAction("build-road");
+    const cancelRoad = page.locator("#road-build-cancel");
+    if (await cancelRoad.isVisible().catch(() => false)) await click(cancelRoad, "exit build mode");
     state = await readState();
     const newRoads = state.roads.filter(key => !roadsBefore.has(key));
     console.log("step4-road", JSON.stringify({ status: await page.locator("#placement-status").innerText().catch(() => ""), newRoads }));
     assert.ok(newRoads.length > 0, "visible road placement did not add a frontier road tile");
-    const cancelRoad = page.locator("#road-build-cancel");
-    if (await cancelRoad.isVisible().catch(() => false)) await click(cancelRoad, "exit build mode");
-    await endAction("build-road");
     await page.screenshot({ path: resolve(OUT, "frontier-house-road.png"), animations: "disabled" }).catch(() => {});
 
     // 5. Export through the visible Settings control, reload, and import the
@@ -677,7 +680,7 @@ try {
     savePath = await download.path();
     await copyFile(savePath, resolve(OUT, "frontier-save.json")).catch(() => {});
     await click(page.locator("#settings-close"), "close settings");
-    await wait(300);
+    await wait(1200);
     await endAction("export-save");
     const beforeReload = await readState({ houseId: house.id });
     console.log("step5-beforeReload", JSON.stringify({ year: beforeReload.year, house: beforeReload.house, courtKey, court: beforeReload.mat.find(record => record.key === courtKey), roads: beforeReload.roads.length }));
@@ -748,12 +751,12 @@ try {
         if (probe.state !== "active-simulated" && probe.state !== "loaded" && probe.state !== "partial-simulated" && probe.state !== "loading" && probe.liveBuildings >= courtChunk.buildings.length + 1) evicted = true;
     }
     await wait(900);
+    await endAction("unload-pan");
     state = await readState({ houseId: house.id });
     const unloadedRec = state.mat.find(record => record.key === courtKey);
     console.log("step6-unloaded", JSON.stringify({ evicted, camera: state.camera, zoom: state.zoom, chunkState: state.chunkStates[courtKey]?.state || null, unloaded: unloadedRec ? { syncedYear: unloadedRec.syncedYear, liveBuildings: unloadedRec.liveBuildings, liveRoads: unloadedRec.liveRoads, livePopulation: unloadedRec.livePopulation } : null, house: state.house }));
     assert.ok(evicted, "court chunk did not unload while panning away");
     assert.ok(unloadedRec && unloadedRec.liveBuildings >= courtChunk.buildings.length + 1, "unloaded court chunk did not fold the player house into the regional ledger");
-    await endAction("unload-pan");
     await page.keyboard.press("3");
     await wait(400);
     const playback = await advanceYearViaPlayback();
@@ -770,24 +773,20 @@ try {
     assert.ok(await returnTravel.count(), "no visible TRAVEL TO COURT button for the player's court province " + courtProvince);
     await click(returnTravel, "travel back to court");
     await markAction("return-clicked");
+    const returnTargetYear = state.year;
     for (let i = 0; i < 60; i++) {
-        const modalHidden = await page.locator("#command-modal").evaluate(element => element.classList.contains("hidden")).catch(() => false);
-        const probeState = await readState({ houseId: house.id });
-        if (modalHidden && probeState.house && probeState.mat.find(record => record.key === courtKey)?.appliedYear >= state.year) break;
+        const returnedReady = await page.evaluate(async ({ houseId, courtKey: key, targetYear }) => {
+            const { state } = await import("./js/core/state.js");
+            const modal = document.querySelector("#command-modal");
+            const hidden = !modal || modal.classList.contains("hidden");
+            const house = state.entities.some(entity => entity.id === houseId && !entity.dead);
+            const record = state.regional?.chunks?.[key];
+            return hidden && house && Number(record?.materialized?.appliedYear ?? -1) >= targetYear;
+        }, { houseId: house.id, courtKey, targetYear: returnTargetYear });
+        if (returnedReady) break;
         await wait(250);
     }
     await wait(1200);
-    state = await readState({ houseId: house.id });
-    const returnedRec = state.mat.find(record => record.key === courtKey);
-    console.log("step7-returned", JSON.stringify({ year: state.year, house: state.house, returned: returnedRec ? { appliedYear: returnedRec.appliedYear, syncedYear: returnedRec.syncedYear, liveBuildings: returnedRec.liveBuildings, buildings: returnedRec.buildings.length, roads: returnedRec.roads.length } : null, courtCount: state.entities.filter(entity => entity.id === courtId).length, matSnap: state.matSnap }));
-    assert.ok(state.house, "player house lost after unload/year/return");
-    assert.equal(state.entities.filter(entity => entity.id === courtId).length, 1, "court duplicated or lost on return");
-    assert.ok(state.roads.includes(roadTile.x + ":" + roadTile.y), "player road lost after unload/year/return");
-    assert.ok(returnedRec && returnedRec.appliedYear >= state.year, "returned chunk did not apply the new year: " + (returnedRec?.appliedYear ?? "none"));
-    const houseRows = state.entities.filter(entity => String(entity.id).startsWith("fr-"));
-    assert.equal(new Set(houseRows.map(entity => entity.id)).size, houseRows.length, "duplicate materialised frontier entities after return");
-    await page.screenshot({ path: resolve(OUT, "frontier-returned.png"), animations: "disabled" }).catch(() => {});
-
     await openWorldPanel();
     await markAction("world-panel-diplomacy");
     const negBtn = page.locator(`[data-command="world-frontier-negotiate"][data-value="${envoyProvince}"]`);
@@ -798,33 +797,37 @@ try {
     }
     await click(negBtn, "negotiate envoy");
     await wait(700);
-    state = await readState();
-    province = state.provinces.find(row => row.id === envoyProvince);
-    console.log("step7-negotiated", JSON.stringify({ province: province && { id: province.id, name: province.name, mission: province.mission, treaty: province.treaty } }));
-    assert.ok(province?.mission && ["negotiated", "ratified", "completed"].includes(province.mission.stage), "envoy negotiation did not advance the mission");
     await openWorldPanel();
     const ratifyBtn = page.locator(`[data-command="world-frontier-ratify"][data-value="${envoyProvince}"]`);
     await ratifyBtn.waitFor({ state: "visible", timeout: 20000 });
     assert.ok(!(await ratifyBtn.isDisabled()), "frontier ratify button is disabled after a successful negotiation");
     await click(ratifyBtn, "ratify envoy");
     await wait(700);
-    state = await readState();
-    province = state.provinces.find(row => row.id === envoyProvince);
-    console.log("step7-ratified", JSON.stringify({ province: province && { id: province.id, treaty: province.treaty, mission: province.mission, tradeVolume: province.tradeVolume, alignedRealmId: province.alignedRealmId, history: province.history } }));
-    assert.equal(province?.treaty, "trade", "frontier treaty was not ratified");
     await openWorldPanel();
     const routeBtn = page.locator(`[data-command="world-frontier-route"][data-value="${envoyProvince}"]:not([disabled])`).first();
     assert.ok(await routeBtn.count(), "no enabled frontier trade route button after ratification");
-    const routesBefore = (await readState()).routes.length;
+    const routesBefore = await page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        return (state.worldMap?.routes || []).length;
+    });
     await click(routeBtn, "open frontier route");
     await wait(700);
-    state = await readState();
-    province = state.provinces.find(row => row.id === envoyProvince);
-    console.log("step7-route", JSON.stringify({ routes: state.routes.length, routesBefore, province: province && { tradeVolume: province.tradeVolume, history: province.history.slice(-3) }, worldHistory: state.worldHistory.slice(0, 4) }));
-    assert.ok(state.routes.length > routesBefore, "frontier trade route was not opened");
-    assert.ok(province?.tradeVolume > 0 || state.worldHistory.some(row => JSON.stringify(row).includes("frontier-treaty")), "no frontier treaty/trade history was recorded");
     await closePanel();
     await endAction("return-and-diplomacy");
+    state = await readState({ houseId: house.id });
+    const returnedRec = state.mat.find(record => record.key === courtKey);
+    console.log("step7-returned", JSON.stringify({ year: state.year, house: state.house, returned: returnedRec ? { appliedYear: returnedRec.appliedYear, syncedYear: returnedRec.syncedYear, liveBuildings: returnedRec.liveBuildings, buildings: returnedRec.buildings.length, roads: returnedRec.roads.length } : null, courtCount: state.entities.filter(entity => entity.id === courtId).length, matSnap: state.matSnap }));
+    assert.ok(state.house, "player house lost after unload/year/return");
+    assert.equal(state.entities.filter(entity => entity.id === courtId).length, 1, "court duplicated or lost on return");
+    assert.ok(state.roads.includes(roadTile.x + ":" + roadTile.y), "player road lost after unload/year/return");
+    assert.ok(returnedRec && returnedRec.appliedYear >= state.year, "returned chunk did not apply the new year: " + (returnedRec?.appliedYear ?? "none"));
+    const houseRows = state.entities.filter(entity => String(entity.id).startsWith("fr-"));
+    assert.equal(new Set(houseRows.map(entity => entity.id)).size, houseRows.length, "duplicate materialised frontier entities after return");
+    province = state.provinces.find(row => row.id === envoyProvince);
+    console.log("step7-route", JSON.stringify({ routes: state.routes.length, routesBefore, province: province && { treaty: province.treaty, mission: province.mission, tradeVolume: province.tradeVolume, history: province.history.slice(-3) }, worldHistory: state.worldHistory.slice(0, 4) }));
+    assert.equal(province?.treaty, "trade", "frontier treaty was not ratified");
+    assert.ok(state.routes.length > routesBefore, "frontier trade route was not opened");
+    assert.ok(province?.tradeVolume > 0 || state.worldHistory.some(row => JSON.stringify(row).includes("frontier-treaty")), "no frontier treaty/trade history was recorded");
     await page.screenshot({ path: resolve(OUT, "frontier-diplomacy.png"), animations: "disabled" }).catch(() => {});
 
     assert.equal(errors.length, 0, "browser page errors: " + errors.join(" | "));

@@ -450,9 +450,14 @@ try {
     await wait(250);
     await dismissModals(3);
 
-    // The site is paused at SITE PREPARATION with no resident in its chunk.
+    // The site is paused at stage 0 with no builder and no resident in its
+    // chunk. A tick may already have posted the opening plank request, so the
+    // label is either SITE PREPARATION or WAITING FOR PLANKS; the stage,
+    // progress and workforce are the facts that must not advance early.
     assert.equal(state.tent.construction?.stage, 0, "fresh site advanced before any resident existed");
-    assert.equal(state.tent.construction?.reason || "SITE PREPARATION", "SITE PREPARATION", "fresh site left its preparation stage");
+    assert.equal(Number(state.tent.construction?.progress) || 0, 0, "fresh site gained preparation progress before any resident existed");
+    assert.ok(!state.villagers.some(row => row.workplace === state.tent.id || row.job === "builder"), "a builder was assigned before any resident existed");
+    assert.match(String(state.tent.construction?.reason || "SITE PREPARATION"), /^(SITE PREPARATION|WAITING FOR PLANKS)/, "fresh site reported an unexpected preparation state");
     evidence.beforeZug = {
         tent: state.tent, liveResidents: state.chunk.materialized.liveResidents,
         recordedPopulation: state.chunk.population, nearbyVillagers: state.villagers.filter(row => Math.hypot(row.x - tent.x, row.y - tent.y) <= 40).length,
