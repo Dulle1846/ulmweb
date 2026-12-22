@@ -739,3 +739,55 @@ test("an older materialised chunk without residents backfills its recorded popul
     resetFrontierMaterializationQueue();
     assert.equal(queueFrontierMaterialization(cx, cy), false, "a ready resident roster is not materialised twice");
 });
+
+test("an older save that marked a cap-blocked roster complete still retries its missing residents", () => {
+    setupRealm();
+    const { cx, cy } = findDryChunk();
+    revealFrontierArea(cx * CHUNK_SIZE + 16, cy * CHUNK_SIZE + 16, 24);
+    const rec = ensureRegionalChunk(cx, cy, state.year);
+    rec.lastYear = state.year;
+    rec.population = 9;
+    materializeFrontierChunk(cx, cy);
+    // Simulate a save written by the previous runtime: the roster flag was
+    // stored true even when the entity cap blocked both live residents.
+    state.entities = state.entities.filter(entity => !(entity.type === TYPE.VILLAGER && entity.materializedChunk === chunkId(cx, cy)));
+    rec.materialized.liveResidents = 0;
+    rec.materialized.residentRoster = true;
+    rec.materialized.residentNextIndex = 0;
+    resetFrontierMaterializationQueue();
+    assert.equal(queueFrontierMaterialization(cx, cy), true, "a stale completed flag with missing residents is queued for retry");
+    let processed = 0, slices = 0;
+    while (processed === 0 && slices < 12) {
+        processed += advanceFrontierMaterialization(4);
+        slices += 1;
+    }
+    assert.ok(processed >= 1, "the stale completed roster is retried");
+    const restored = state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER && entity.materializedChunk === chunkId(cx, cy));
+    assert.equal(restored.length, FRONTIER_RESIDENT_CAP, "the old save receives the missing residents");
+    assert.equal(new Set(restored.map(entity => entity.id)).size, FRONTIER_RESIDENT_CAP);
+    assert.equal(new Set(restored.map(entity => Math.floor(entity.x) + ":" + Math.floor(entity.y))).size, FRONTIER_RESIDENT_CAP, "recovered residents never share a tile");
+    assert.equal(rec.materialized.residentRoster, true);
+    assert.equal(queueFrontierMaterialization(cx, cy), false, "the repaired roster stops retrying");
+});
+
+test("a Crown Zug blocked by the resident cap does not materialise the chunk or charge", () => {
+    setupRealm();
+    const map = ensureWorldMap();
+    const { cx, cy } = findDryChunk();
+    revealFrontierArea(cx * CHUNK_SIZE + 16, cy * CHUNK_SIZE + 16, 24);
+    const province = ensureFrontierProvinceForChunk(map, cx, cy, state.year);
+    province.powerCenter.x = cx * CHUNK_SIZE + 16;
+    province.powerCenter.y = cy * CHUNK_SIZE + 16;
+    const rec = ensureRegionalChunk(cx, cy, state.year);
+    rec.lastYear = state.year;
+    rec.population = 9;
+    const goldBefore = state.resources.gold, foodBefore = state.resources.food;
+    const blocked = sponsorFrontierZug(province.id);
+    assert.equal(blocked.ok, false);
+    assert.equal(blocked.reason, "frontier-resident-cap");
+    assert.ok(!rec.materialized, "a failed Crown Zug must not materialise the chunk as a side effect");
+    assert.equal(rec.population, 9, "a failed Crown Zug leaves the regional population unchanged");
+    assert.equal(state.resources.gold, goldBefore, "a failed Crown Zug charges no gold");
+    assert.equal(state.resources.food, foodBefore, "a failed Crown Zug charges no food");
+    assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER && entity.materializedChunk === chunkId(cx, cy)).length, 0);
+});

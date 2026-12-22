@@ -238,17 +238,20 @@ cross-chunk paths and far building blocks, frontier building placement and far
 settlement seats, nearest-store route preflight, direct chunk routing for long
 frontier paths, frontier resource nodes, and frontier polity discovery,
 missions, trade, conflicts, world-map snapshots and validation. `game/tests/world/frontier-materialization.test.js`
-(14 tests) covers deterministic materialisation, idempotent reload/re-entry,
+(16 tests) covers deterministic materialisation, idempotent reload/re-entry,
 unload folding of player works, year re-application on return, court selection
 with dry sites, deterministic trade/treaty flow, snapshot round-trip and the
 resident roster: recorded population becomes persistent residents without
 duplicates or loss across save/unload, an empty chunk or placed site creates
 no free settler, a single free dry tile spawns only one resident and keeps the
 roster open for the next arrival, a cap-blocked spawn is retried and consumes
-no resident index, a population-0 chunk gains one paid Crown Zug resident with
-migration and history and finishes a real site, a dead resident is never
-resurrected and is replaced with a fresh deterministic index, and older
-materialised saves backfill residents once.
+no resident index, a stale completed flag from an older save with missing
+residents is repaired, a population-0 chunk gains one paid Crown Zug resident
+with migration and history and finishes a real site, a cap-blocked Crown Zug
+leaves the chunk and treasury untouched, a dead resident is never resurrected
+and is replaced with a fresh deterministic index, and older materialised saves
+backfill residents once. A roster with no free dry spot backs off briefly
+before the visible scan retries it again.
 `game/tests/browser/frontier-player-proof.mjs`,
 `game/tests/browser/frontier-prompt6-loop.mjs` and
 `game/tests/browser/frontier-zug-proof.mjs` record the low-end mobile player

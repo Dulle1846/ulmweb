@@ -28,6 +28,10 @@ def read(rel):
 
 front = summary["frontierPlayerProof"]
 fcan = read(front["canonical"]["capture"])
+zug_can = read(f"artifacts/frontier-player-proof/live-canonical-{SHORT}/frontier-zug-proof.json")
+zug_mir = read(f"artifacts/frontier-player-proof/live-mirror-{SHORT}/frontier-zug-proof.json")
+assert zug_can["evidence"]["zug"]["resident"]["id"] == zug_mir["evidence"]["zug"]["resident"]["id"], "Crown Zug proofs disagree on the paid resident"
+zug_ev = zug_can["evidence"]
 fmir = read(front["mirror"]["capture"])
 lcan = read(front["canonical"]["prompt6Loop"])
 lmir = read(front["mirror"]["prompt6Loop"])
@@ -107,6 +111,8 @@ evidence_para = (
     f"and the frontier trade route was opened ({lev['routesBefore']} to {lev['routesAfter']}). "
     f"The separately timed full realm import took {round(il['durationMs'] / 1000)} s (restore {fmt(il['timings']['restoreMs'])} ms, warm {fmt(il['timings']['warmMs'])} ms); "
     f"the Prompt 6 loop reimport took {round(lil['durationMs'] / 1000)} s (restore {fmt(lil['timings']['restoreMs'])} ms, warm {fmt(lil['timings']['warmMs'])} ms). "
+    f"A separate Crown Zug player proof passed on both hosts: in a custom inland high-water realm it paused a tent at `{zug_ev['placement']['tile']['x']},{zug_ev['placement']['tile']['y']}` in natural population-0 chunk `{zug_ev['materialised']['key']}` with no resident created, "
+    f"paid the visible {zug_ev['zug']['cost']['gold']} gold / {zug_ev['zug']['cost']['food']} food button, and finished the site with the paid resident `{zug_ev['zug']['resident']['id']}` as its builder. "
     f"Full suite: **{SUITE} / {SUITE}** tests pass."
 )
 print("EVIDENCE PARA:", evidence_para)

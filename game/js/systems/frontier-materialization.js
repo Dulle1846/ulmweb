@@ -36,6 +36,8 @@ export const FRONTIER_ZUG_COST = Object.freeze({ gold: 25, food: 10 });
 
 const queue = [];
 const queued = new Set();
+const rosterRetryAt = new Map();
+const ROSTER_NO_SPOT_RETRY_MS = 800;
 const lastErrors = [];
 let lastMaterializedKey = "";
 let materializedThisSession = 0;
@@ -250,7 +252,7 @@ function frontierResidentSpots(job, homes, needed) {
     }
     // A sparse chunk can have its centre under water while dry land lies
     // elsewhere. The shared deterministic candidate list finds it in bounded
-    // steps; the roster is marked applied even if no dry tile exists.
+    // steps; if no dry spot is free the roster stays open for a later retry.
     const originX = Math.floor(Number(build.origin?.x ?? x * CHUNK_SIZE + 16));
     const originY = Math.floor(Number(build.origin?.y ?? y * CHUNK_SIZE + 16));
     for (const candidate of dryTileCandidates(x, y, originX, originY)) {
@@ -334,11 +336,18 @@ function ensureFrontierResidents(job) {
 // the whole settlement cost in a single frame, and a frontier chunk still
 // settles during a walk across the border.
 // Older saves may carry a materialised chunk from before residents were
-// materialised. It is caught up once so its recorded population becomes real
-// units; a chunk whose roster flag is already set stays skipped even when its
-// land holds fewer walkable tiles than people.
+// materialised, or a roster marked complete by an older build even when an
+// entity cap blocked the spawn. Trust the persisted live count when it is
+// below the recorded target so those saves retry instead of losing residents.
 function residentRosterReady(rec) {
-    return rec?.materialized?.residentRoster === true;
+    const materialized = rec?.materialized;
+    if (materialized?.residentRoster !== true) return false;
+    const target = Math.min(FRONTIER_RESIDENT_CAP, Math.max(0, Math.floor(finite(rec.population, 0))));
+    const recordedLive = Number(materialized.liveResidents);
+    const live = Number.isFinite(recordedLive)
+        ? recordedLive
+        : chunkResidentCount(Number(rec.cx ?? materialized.cx), Number(rec.cy ?? materialized.cy));
+    return live >= target;
 }
 
 function alreadyMaterialized(x, y) {
@@ -588,6 +597,15 @@ export function sponsorFrontierZug(provinceId) {
     const cy = targetSite ? targetSite.cy : Math.floor(Number(centre.y) / CHUNK_SIZE);
     if (!isChunkCoordinate(cx, cy)) return { ok: false, reason: "unknown-frontier-chunk" };
     const key = chunkId(cx, cy);
+    // A failed Zug must not materialise a chunk or its recorded residents as a
+    // side effect. Check the resident and entity caps before touching the chunk.
+    const existingRec = state.regional?.chunks?.[key] || null;
+    const recorded = existingRec ? existingRec.population : chunkBaseline(cx, cy).population;
+    if (Math.min(FRONTIER_RESIDENT_CAP, Math.max(0, Math.floor(finite(recorded, 0)))) >= FRONTIER_RESIDENT_CAP
+        || chunkResidentCount(cx, cy) >= FRONTIER_RESIDENT_CAP) {
+        return { ok: false, reason: "frontier-resident-cap" };
+    }
+    if (!canSpawnEntity(TYPE.VILLAGER)) return { ok: false, reason: "population-cap" };
     materializeFrontierChunk(cx, cy);
     let rec = state.regional?.chunks?.[key] || ensureRegionalChunk(cx, cy, state.year);
     if (!rec) return { ok: false, reason: "frontier-chunk-unavailable" };
@@ -786,9 +804,16 @@ export function queueFrontierMaterialization(cx, cy) {
     const existing = state.regional?.chunks?.[key];
     const year = Math.max(1, Math.floor(finite(state.year, 1)));
     if (existing?.materialized?.appliedYear >= year && residentRosterReady(existing)) return false;
-    // A roster blocked by the entity cap stays pending, but do not spin the
-    // visible scan while no villager can spawn; it retries when a slot frees.
-    if (existing?.materialized?.appliedYear >= year && !residentRosterReady(existing) && !canSpawnEntity(TYPE.VILLAGER)) return false;
+    if (existing?.materialized?.appliedYear >= year && !residentRosterReady(existing)) {
+        // A roster blocked by the entity cap stays pending, but do not spin the
+        // visible scan while no villager can spawn; it retries when a slot frees.
+        // A roster with no free dry spot backs off briefly so a busy viewport
+        // does not resample terrain every scan while the tiles stay blocked.
+        if (!canSpawnEntity(TYPE.VILLAGER)) return false;
+        const now = monotonicNow();
+        if ((rosterRetryAt.get(key) || 0) > now) return false;
+        rosterRetryAt.set(key, now + ROSTER_NO_SPOT_RETRY_MS);
+    }
     queued.add(key);
     queue.push({ cx: x, cy: y, key });
     return true;
@@ -903,6 +928,7 @@ export function advanceFrontierMaterialization(budgetMs = 1.4) {
 export function resetFrontierMaterializationQueue() {
     queue.length = 0;
     queued.clear();
+    rosterRetryAt.clear();
     pendingJob = null;
     visibleScan = { key: "", at: -Infinity, cells: [], index: 0 };
     lastErrors.length = 0;

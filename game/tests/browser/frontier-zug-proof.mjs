@@ -402,6 +402,12 @@ try {
     const hit = await page.evaluate(({ sx, sy }) => document.elementFromPoint(sx, sy)?.id || "", screen);
     assert.equal(hit, "canvas", "target tile is not clickable on the canvas");
     assert.ok(screen.sx > 30 && screen.sx < VIEWPORT.width - 30 && screen.sy > 60 && screen.sy < VIEWPORT.height - 60, "target tile is off screen");
+    // Pause before taking the before-placement villager snapshot and keep the
+    // clock stopped while the build menu opens, so the compare window is only
+    // the placement click itself.
+    if ((await page.locator("#pause-btn").innerText()).trim() === "PAUSE") await click(page.locator("#pause-btn"), "pause before the build snapshot");
+    await click(page.locator("#speed-1"), "1x speed before the placement click");
+    await wait(150);
     const beforeBuild = await readState();
     const beforeIds = new Set(beforeBuild.entities.map(entity => entity.id));
     const beforeVillagerIds = beforeBuild.villagers.map(entity => entity.id).sort();
@@ -412,7 +418,6 @@ try {
     await tentOption.waitFor({ state: "visible", timeout: 10000 });
     await click(tentOption, "tent option");
     if ((await page.locator("#pause-btn").innerText()).trim() === "RESUME") await click(page.locator("#pause-btn"), "resume the realm to place the site");
-    await click(page.locator("#speed-1"), "1x speed for the placement click");
     screen = await tileScreen(targetTile.x, targetTile.y);
     const hitAfterUi = await page.evaluate(({ sx, sy }) => document.elementFromPoint(sx, sy)?.id || "", screen);
     console.log("tentClick", JSON.stringify({ targetTile, screen, hitAfterUi }));
