@@ -1749,6 +1749,10 @@ try {
     await page.locator("#tab-2").click();
     await page.waitForTimeout(400);
     const tradePhase = await samplePhase("trade-panel-open", Math.min(PANEL_MS, 4000));
+    // The measured phase ran while the realm was live so stores could accept
+    // goods. Pause before settling and reading the board so a market tick cannot
+    // change quotes between the HUD render and the audit's quote lookup.
+    await pauseForPanel();
     // Settle one HUD pass and the staged quote frames before reading the board.
     await page.evaluate(async () => {
         const { renderUI } = await import("./js/presentation/rendering/ui.js");
@@ -1795,6 +1799,7 @@ try {
         });
         return { issues, partners: Object.keys(book).length };
     });
+    await resumeAfterPanel();
     await page.locator("#tab-0").click();
 
     // Player-facing panel flow: page the register, search with a live caret,
