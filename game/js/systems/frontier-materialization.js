@@ -581,7 +581,8 @@ function frontierZugTargetSite(province) {
 // population cannot supply a builder. It prefers a waiting player site in the
 // province, otherwise the province court, and spawns one persistent resident
 // with deterministic identity, pays gold and food, and records the movement in
-// the regional migration ledger and world-map history.
+// the regional migration ledger and world-map history. A blocked Zug leaves the
+// chunk, treasury and resident index untouched.
 export function sponsorFrontierZug(provinceId) {
     if (!state.hasStarted) return { ok: false, reason: "realm-not-started" };
     const map = ensureWorldMap();
