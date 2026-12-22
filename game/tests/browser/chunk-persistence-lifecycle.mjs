@@ -3408,6 +3408,11 @@ try {
     const legacyFixture = JSON.parse(JSON.stringify(legacySource));
     delete legacyFixture.world;
     delete legacyFixture.frontier;
+    // A finite-world save predates the frontier, so the resident villagers the
+    // materialiser created for frontier chunks must not ride along into the
+    // fixture: their chunk is deleted here, and on load they settle toward a
+    // home that no longer exists, which the unit drift check reads as movement.
+    legacyFixture.entities = (legacyFixture.entities || []).filter(entity => entity.materialized !== true);
     legacyFixture.saveSchemaVersion = 16;
     legacyFixture.gameSpeed = 1;
     const legacyProfileId = "legacy-finite-proof";
@@ -3445,9 +3450,15 @@ try {
     const refUnitTypes = (legacyReference.units || []).map(unit => [unit.id, unit.type]);
     const loadedUnitTypes = (legacyLoaded.units || []).map(unit => [unit.id, unit.type]);
     let maxUnitDrift = 0;
+    let maxUnitDriftDetail = null;
     for (const unit of legacyReference.units || []) {
         const other = (legacyLoaded.units || []).find(entry => entry.id === unit.id);
-        if (other) maxUnitDrift = Math.max(maxUnitDrift, Math.hypot(other.x - unit.x, other.y - unit.y));
+        if (!other) continue;
+        const drift = Math.hypot(other.x - unit.x, other.y - unit.y);
+        if (drift > maxUnitDrift) {
+            maxUnitDrift = drift;
+            maxUnitDriftDetail = { id: unit.id, type: unit.type, materialized: Boolean(unit.materialized), from: [unit.x, unit.y], to: [other.x, other.y] };
+        }
     }
     check(legacyLoaded.savedSchema === 19, `flow (h): migrated save must be schema 19, got ${legacyLoaded.savedSchema}`);
     check(Boolean(legacyLoaded.world) && legacyLoaded.world.mode === "legacy" && legacyLoaded.world.generatorVersion === 1,
@@ -3473,7 +3484,7 @@ try {
     check(sameJson(legacyLoaded.buildings, legacyReference.buildings),
         `flow (h): buildings changed during migration (${legacyLoaded.buildings.length} vs ${legacyReference.buildings.length})`);
     check(sameJson(loadedUnitTypes, refUnitTypes), `flow (h): units changed during migration (${legacyLoaded.units.length} vs ${legacyReference.units.length})`);
-    check(maxUnitDrift <= 1.5, `flow (h): units moved during migration (max drift ${maxUnitDrift})`);
+    check(maxUnitDrift <= 1.5, `flow (h): units moved during migration (max drift ${maxUnitDrift} ${JSON.stringify(maxUnitDriftDetail)})`);
     check(legacyAfterTerrain.hash === legacyBeforeTerrain.hash && legacyAfterTerrain.version === legacyBeforeTerrain.version,
         `flow (h): old land was regenerated during migration (${legacyBeforeTerrain.hash} -> ${legacyAfterTerrain.hash})`);
 
