@@ -113,8 +113,12 @@ button jumps to them:
   spot when the chunk has no house) persist with the realm. The materialised
   record keeps a `residentRoster` flag, live count and `residentNextIndex`,
   clamps `population` to at least the live residents, and backfills older saves
-  once. A resident who dies is never resurrected: later population growth fills
-  the roster with the next deterministic index. A placed frontier site creates
+  once. Roster readiness counts the living residents in the chunk instead of
+  the stored count, so a resident who dies during the same year leaves the
+  roster incomplete and re-materialising that chunk immediately replaces the
+  missing resident. A dead resident is never resurrected: the replacement uses
+  the next deterministic index, and later population growth fills the roster
+  the same way. A placed frontier site creates
   no unit at all. Remote residents outside the camera's neighbourhood keep
   their identities, homes, jobs and construction work but skip live movement,
   pathfinding and terrain sampling, so a long exploration pan does not spend
@@ -238,7 +242,7 @@ cross-chunk paths and far building blocks, frontier building placement and far
 settlement seats, nearest-store route preflight, direct chunk routing for long
 frontier paths, frontier resource nodes, and frontier polity discovery,
 missions, trade, conflicts, world-map snapshots and validation. `game/tests/world/frontier-materialization.test.js`
-(16 tests) covers deterministic materialisation, idempotent reload/re-entry,
+(20 tests) covers deterministic materialisation, idempotent reload/re-entry,
 unload folding of player works, year re-application on return, court selection
 with dry sites, deterministic trade/treaty flow, snapshot round-trip and the
 resident roster: recorded population becomes persistent residents without
@@ -249,8 +253,9 @@ no resident index, a stale completed flag from an older save with missing
 residents is repaired, a population-0 chunk gains one paid Crown Zug resident
 with migration and history and finishes a real site, a cap-blocked Crown Zug
 leaves the chunk and treasury untouched, a dead resident is never resurrected
-and is replaced with a fresh deterministic index, and older materialised saves
-backfill residents once. A roster with no free dry spot backs off briefly
+and is replaced with a fresh deterministic index, a resident killed during the
+same year is replaced on re-materialisation without sharing a tile, and older
+materialised saves backfill residents once. A roster with no free dry spot backs off briefly
 before the visible scan retries it again.
 `game/tests/browser/frontier-player-proof.mjs`,
 `game/tests/browser/frontier-prompt6-loop.mjs` and

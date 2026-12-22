@@ -715,6 +715,56 @@ test("a dead resident is never resurrected and later population fills the roster
     assert.equal(rec.materialized.residentNextIndex, FRONTIER_RESIDENT_CAP * 2 + 1);
 });
 
+test("a resident killed during the same year is replaced on re-materialisation without sharing a tile", () => {
+    setupRealm();
+    const map = ensureWorldMap();
+    const { cx, cy } = findDryChunk();
+    revealFrontierArea(cx * CHUNK_SIZE + 16, cy * CHUNK_SIZE + 16, 24);
+    const province = ensureFrontierProvinceForChunk(map, cx, cy, state.year);
+    province.powerCenter.x = cx * CHUNK_SIZE + 16;
+    province.powerCenter.y = cy * CHUNK_SIZE + 16;
+    const rec = ensureRegionalChunk(cx, cy, state.year);
+    rec.lastYear = state.year;
+    rec.population = 9;
+    materializeFrontierChunk(cx, cy);
+    const residents = () => state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+        entity.materializedRole === "resident" && entity.materializedChunk === chunkId(cx, cy));
+    const initial = residents();
+    assert.equal(initial.length, FRONTIER_RESIDENT_CAP);
+    const dead = initial[0];
+    dead.dead = true;
+    // The stored marker still names the old roster size. Readiness must follow
+    // the living residents, so the same-year visit sees the missing resident.
+    assert.equal(rec.materialized.liveResidents, FRONTIER_RESIDENT_CAP);
+    assert.equal(rec.materialized.residentRoster, true);
+    assert.equal(queueFrontierMaterialization(cx, cy), true, "the same-year death leaves the roster incomplete and queues a retry");
+    let processed = 0, slices = 0;
+    while (processed === 0 && slices < 12) {
+        processed += advanceFrontierMaterialization(4);
+        slices += 1;
+    }
+    assert.ok(processed >= 1, "the queued same-year retry runs without waiting for a new year");
+    const live = residents();
+    assert.equal(live.length, FRONTIER_RESIDENT_CAP, "the missing resident is replaced during the same year");
+    assert.ok(live.every(entity => entity.id !== dead.id), "the dead resident identity is never resurrected");
+    assert.ok(live.some(entity => entity.id === "fr-" + cx + "-" + cy + "-resident-" + FRONTIER_RESIDENT_CAP), "the replacement uses the next deterministic index");
+    assert.equal(new Set(live.map(entity => entity.id)).size, FRONTIER_RESIDENT_CAP);
+    const tiles = live.map(entity => Math.floor(entity.x) + ":" + Math.floor(entity.y));
+    assert.equal(new Set(tiles).size, FRONTIER_RESIDENT_CAP, "no two residents share a tile");
+    for (const tile of tiles) {
+        assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+            Math.floor(entity.x) + ":" + Math.floor(entity.y) === tile).length, 1, "one live villager per tile");
+    }
+    assert.equal(rec.materialized.liveResidents, FRONTIER_RESIDENT_CAP);
+    assert.equal(rec.materialized.residentRoster, true);
+    assert.equal(rec.materialized.residentNextIndex, FRONTIER_RESIDENT_CAP + 1);
+    assert.equal(queueFrontierMaterialization(cx, cy), false, "the completed roster stops retrying in the same year");
+    const revisited = materializeFrontierChunk(cx, cy);
+    assert.equal(residents().length, FRONTIER_RESIDENT_CAP, "a second same-year materialisation adds no duplicate");
+    assert.equal(revisited.residentRoster, true);
+    assert.equal(revisited.appliedYear, state.year);
+});
+
 test("an older materialised chunk without residents backfills its recorded population once", () => {
     setupRealm();
     const { cx, cy } = findDryChunk();

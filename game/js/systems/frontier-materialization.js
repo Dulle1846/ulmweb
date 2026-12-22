@@ -337,17 +337,17 @@ function ensureFrontierResidents(job) {
 // settles during a walk across the border.
 // Older saves may carry a materialised chunk from before residents were
 // materialised, or a roster marked complete by an older build even when an
-// entity cap blocked the spawn. Trust the persisted live count when it is
-// below the recorded target so those saves retry instead of losing residents.
+// entity cap blocked the spawn. Readiness always counts the living residents
+// in the chunk, never the stored count alone: a resident who dies during the
+// same year leaves the stored count stale, so readiness must turn false at
+// once and re-materialisation must replace the missing resident.
 function residentRosterReady(rec) {
     const materialized = rec?.materialized;
     if (materialized?.residentRoster !== true) return false;
     const target = Math.min(FRONTIER_RESIDENT_CAP, Math.max(0, Math.floor(finite(rec.population, 0))));
-    const recordedLive = Number(materialized.liveResidents);
-    const live = Number.isFinite(recordedLive)
-        ? recordedLive
-        : chunkResidentCount(Number(rec.cx ?? materialized.cx), Number(rec.cy ?? materialized.cy));
-    return live >= target;
+    const cx = Number(rec?.cx ?? materialized.cx), cy = Number(rec?.cy ?? materialized.cy);
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return false;
+    return chunkResidentCount(cx, cy) >= target;
 }
 
 function alreadyMaterialized(x, y) {
@@ -789,6 +789,8 @@ export function syncFrontierChunkToRegional(cx, cy) {
         rec.materialized.liveRoads = roads;
         rec.materialized.liveSeats = seats;
         rec.materialized.liveResidents = liveResidents;
+        const target = Math.min(FRONTIER_RESIDENT_CAP, Math.max(0, Math.floor(finite(rec.population, 0))));
+        rec.materialized.residentRoster = liveResidents >= target;
         rec.materialized.population = Math.max(rec.materialized.population || 0, rec.population);
         rec.materialized.livePopulation = Math.max(rec.materialized.livePopulation || 0, rec.population + buildings * 2, liveResidents);
     }
