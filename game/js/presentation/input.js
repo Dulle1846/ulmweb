@@ -599,7 +599,7 @@ export function setupInput(){
         if(state.gameOver||!state.hasStarted)return;
         const rect=canvas.getBoundingClientRect();
         const world=screenToWorld(event.clientX-rect.left,event.clientY-rect.top);
-        const tx=Math.floor(world.x),ty=Math.floor(world.y);
+        let tx=Math.floor(world.x),ty=Math.floor(world.y);
         const boundsW=Number(state.worldW)||WORLD_W,boundsH=Number(state.worldH)||WORLD_H;
         if(frontierEnabled()){
             if(tx<-FRONTIER_LIMIT||ty<-FRONTIER_LIMIT||tx>FRONTIER_LIMIT||ty>FRONTIER_LIMIT)return;

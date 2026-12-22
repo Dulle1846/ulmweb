@@ -327,8 +327,8 @@ export function renderWaterPanel() {
         deckButton("wetlands", "WETLANDS", net.counts.wetlandCells) + deckButton("works", "WORKS", pulse.works) +
         deckButton("trade", "TRADE", pct(realm.navigation)) + deckButton("compendium", "CODEX", compendiumData.total);
     return '<div class="water-panel" data-water-section>' +
-        '<div class="command-section-title">1.5 · WATER, HYDROLOGY AND AQUATIC LAND</div>' +
-        '<div class="water-summary"><div><small>IMPLEMENTED</small><strong>12 / 12</strong></div><div><small>QUALITY</small><strong>' + realm.quality + '</strong></div><div><small>DRINKING COVERAGE</small><strong>' + pct(realm.drinkingCoverage) + '</strong></div><div><small>WORKS</small><strong>' + pulse.works + '</strong></div><div><small>GROUNDWATER STRESS</small><strong>' + pct(realm.groundwaterStress) + '</strong></div><div><small>ACTIVE EVENTS</small><strong>' + pulse.events + '</strong></div></div>' +
+        '<div class="command-section-title">WATER, HYDROLOGY AND AQUATIC LAND</div>' +
+        '<div class="water-summary"><div><small>WATER SYSTEMS</small><strong>12</strong></div><div><small>QUALITY</small><strong>' + realm.quality + '</strong></div><div><small>DRINKING COVERAGE</small><strong>' + pct(realm.drinkingCoverage) + '</strong></div><div><small>WORKS</small><strong>' + pulse.works + '</strong></div><div><small>GROUNDWATER STRESS</small><strong>' + pct(realm.groundwaterStress) + '</strong></div><div><small>ACTIVE EVENTS</small><strong>' + pulse.events + '</strong></div></div>' +
         '<div class="water-deck"><div class="water-tabs" role="tablist">' + tabs + "</div>" +
         panel("overview", overview(focus, sample, pulse, realm)) +
         panel("rivers", rivers(focus, sample, net)) +
@@ -408,8 +408,8 @@ export function renderWaterPanelParts() {
                 deckButton("trade", "TRADE", badge.trade) +
                 deckButton("compendium", "CODEX", badge.compendium);
             return '<div class="water-panel" data-water-section>' +
-                '<div class="command-section-title">1.5 · WATER, HYDROLOGY AND AQUATIC LAND</div>' +
-                '<div class="water-summary"><div><small>IMPLEMENTED</small><strong>12 / 12</strong></div><div><small>QUALITY</small><strong>' + data.realm.quality + '</strong></div><div><small>DRINKING COVERAGE</small><strong>' + pct(data.realm.drinkingCoverage) + '</strong></div><div><small>WORKS</small><strong>' + data.pulse.works + '</strong></div><div><small>GROUNDWATER STRESS</small><strong>' + pct(data.realm.groundwaterStress) + '</strong></div><div><small>ACTIVE EVENTS</small><strong>' + data.pulse.events + '</strong></div></div>' +
+                '<div class="command-section-title">WATER, HYDROLOGY AND AQUATIC LAND</div>' +
+                '<div class="water-summary"><div><small>WATER SYSTEMS</small><strong>12</strong></div><div><small>QUALITY</small><strong>' + data.realm.quality + '</strong></div><div><small>DRINKING COVERAGE</small><strong>' + pct(data.realm.drinkingCoverage) + '</strong></div><div><small>WORKS</small><strong>' + data.pulse.works + '</strong></div><div><small>GROUNDWATER STRESS</small><strong>' + pct(data.realm.groundwaterStress) + '</strong></div><div><small>ACTIVE EVENTS</small><strong>' + data.pulse.events + '</strong></div></div>' +
                 '<div class="water-deck"><div class="water-tabs" role="tablist">' + tabs + '</div>';
         },
         ...decks.map(([id, render]) => ({
