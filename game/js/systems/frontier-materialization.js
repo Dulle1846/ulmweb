@@ -808,7 +808,8 @@ export function queueFrontierMaterialization(cx, cy) {
     if (existing?.materialized?.appliedYear >= year && !residentRosterReady(existing)) {
         // A roster blocked by the entity cap stays pending, but do not spin the
         // visible scan while no villager can spawn; it retries when a slot frees.
-        // A roster with no free dry spot backs off briefly so a busy viewport
+        // Retries stay deterministic and never advance the roster past spawned
+        // residents. A roster with no free dry spot backs off briefly so a busy viewport
         // does not resample terrain every scan while the tiles stay blocked.
         if (!canSpawnEntity(TYPE.VILLAGER)) return false;
         const now = monotonicNow();

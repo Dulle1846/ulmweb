@@ -154,6 +154,24 @@ async function closeEvents(page) {
     await page.waitForTimeout(60);
 }
 
+async function installEventAutoDismiss(page) {
+    await page.evaluate(() => {
+        if (window.__kacTerrainLockAutoDismiss) return;
+        window.__kacTerrainLockAutoDismiss = setInterval(() => {
+            const selectors = [
+                "#event-notification-close",
+                "#realm-event-modal .modal-close",
+                "#realm-event-modal [data-close-modal]",
+                "#big-message .modal-close",
+            ];
+            for (const selector of selectors) {
+                const control = document.querySelector(selector);
+                if (control && control.getClientRects().length) control.click();
+            }
+        }, 100);
+    });
+}
+
 async function clearHudFocus(page, settleMs = 200) {
     // HUD buttons keep keyboard focus, and the shipped keyboard guard ignores
     // map keys on focused controls. A neutral map click returns focus to the
@@ -517,6 +535,7 @@ async function runProfile(name) {
     try {
         trace("profile:startRealm", name);
         await startRealm(page);
+        await installEventAutoDismiss(page);
         trace("profile:started", name);
         await page.locator('.zoom-preset[data-zoom-level="3"]').click();
         await parkPointer();
