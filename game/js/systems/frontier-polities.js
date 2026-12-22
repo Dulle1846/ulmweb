@@ -716,6 +716,7 @@ export function frontierProvincesSnapshot(map) {
             fertility: Math.round(Number(materialized.fertility) || 0),
             wildlife: Object.values(materialized.wildlife || {}).reduce((sum, count) => sum + (Number(count) || 0), 0),
             population: Math.round(Number(materialized.livePopulation ?? materialized.population) || 0),
+            liveResidents: Math.max(0, Math.floor(Number(materialized.liveResidents) || 0)),
         } : null;
         const mission = province.diplomaticMission && province.diplomaticMission.stage !== "reported" ? province.diplomaticMission : null;
         const year = Math.max(1, Math.floor(finite(state.year, 1)));

@@ -13,9 +13,10 @@ import { addLog } from "../core/event-log.js";
 import { chunkId, isChunkCoordinate, CHUNK_SIZE } from "../world/coordinates.js";
 import { frontierEnabled, sampleFrontier, frontierExploredAt } from "../world/frontier.js";
 import {
-    chunkBaseline, stepChunkBaseline, ensureRegionalChunk, materializeRegionalChunk, regionKeyForChunk,
+    chunkBaseline, stepChunkBaseline, ensureRegionalChunk, materializeRegionalChunk, regionKeyForChunk, ensureRegionalState,
 } from "./regional-simulation.js";
-import { ensureWorldMap } from "./world-map.js";
+import { ensureWorldMap, recordFrontierZug } from "./world-map.js";
+import { addResource } from "./resources.js";
 import { createFrontierProvinceTask } from "./frontier-polities.js";
 import { spawnEntity, canSpawnEntity, buildingOverlaps } from "../world/entities.js";
 import { registerSettlementSeat } from "./settlement-owners.js";
@@ -29,6 +30,9 @@ const MAX_ROADS_PER_CHUNK = 32;
 // real, saved units, capped so a wide viewport never floods the mobile cap or
 // the low-end frame budget while still giving a new court two builders.
 export const FRONTIER_RESIDENT_CAP = 2;
+// A Crown Zug is the visible, paid route for a population-0 frontier chunk to
+// gain its first real builder without any free settler from a placed site.
+export const FRONTIER_ZUG_COST = Object.freeze({ gold: 25, food: 10 });
 
 const queue = [];
 const queued = new Set();
@@ -140,14 +144,14 @@ function ensureMaterializedEntity(chunkRecord, province, role, type, x, y, rec) 
     return entity;
 }
 
-function buildMaterializedRecord(rec, cx, cy, province, buildingRows, roadRows, seatId, seatName, residentNextIndex = rec.materialized?.residentNextIndex || 0) {
+function buildMaterializedRecord(rec, cx, cy, province, buildingRows, roadRows, seatId, seatName, residentNextIndex = rec.materialized?.residentNextIndex || 0, residentRoster = true) {
     return {
         version: FRONTIER_MATERIALIZATION_VERSION,
         appliedYear: Math.max(1, Math.floor(finite(rec.lastYear, state.year))),
         syncedYear: Math.max(0, Math.floor(finite(state.year, 1))),
         cx, cy,
         regionId: rec.regionId,
-        polityId: province?.id || rec.regionId,
+        polityId: province?.id || rec.materialized?.polityId || rec.regionId,
         seatId: seatId || null,
         seatName: seatName || "",
         biome: rec.materialized?.biome || chunkBaseline(cx, cy).biome,
@@ -170,7 +174,7 @@ function buildMaterializedRecord(rec, cx, cy, province, buildingRows, roadRows, 
         liveSeats: seatId ? 1 : 0,
         liveResidents: chunkResidentCount(cx, cy),
         residentNextIndex: Math.max(0, Math.floor(finite(residentNextIndex, 0))),
-        residentRoster: true,
+        residentRoster: residentRoster === true,
         livePopulation: Math.max(0, Math.round(rec.population)),
     };
 }
@@ -255,7 +259,7 @@ function frontierResidentSpots(job, homes, needed) {
     return spots;
 }
 
-function spawnFrontierResident(job, index, home, spot) {
+function spawnFrontierResident(job, index, home, spot, civicOrigin = "frontier-resident") {
     const { x, y, rec, province } = job;
     const id = "fr-" + x + "-" + y + "-resident-" + index;
     if (state.entities.some(entity => entity.id === id)) return null;
@@ -265,7 +269,7 @@ function spawnFrontierResident(job, index, home, spot) {
     villager.materializedRole = "resident";
     villager.materializedChunk = chunkId(x, y);
     villager.materializedPolity = province?.id || rec.regionId;
-    villager.civicOrigin = "frontier-resident";
+    villager.civicOrigin = civicOrigin;
     if (home) {
         villager.home = { x: home.x, y: home.y };
         villager.anchor = { x: home.x, y: home.y };
@@ -284,33 +288,43 @@ function ensureFrontierResidents(job) {
     const target = Math.min(FRONTIER_RESIDENT_CAP, Math.max(0, Math.floor(finite(job.rec.population, 0))));
     const live = chunkResidentCount(job.x, job.y);
     const needed = Math.min(FRONTIER_RESIDENT_CAP, Math.max(0, target - live));
-    if (needed <= 0 || !canSpawnEntity(TYPE.VILLAGER)) return live;
+    if (needed <= 0) return { live, ready: live >= target, spawned: [] };
+    if (!canSpawnEntity(TYPE.VILLAGER)) return { live, ready: false, spawned: [] };
     const homes = [];
     for (const row of job.build.buildingRows) {
         if (row.role !== "house" && row.role !== "house-2") continue;
         const home = state.entities.find(entity => !entity.dead && entity.id === row.id);
         if (home) homes.push(home);
     }
-    const missing = [];
-    while (missing.length < needed && nextIndex < 100000) {
-        const index = nextIndex++;
-        const id = "fr-" + job.x + "-" + job.y + "-resident-" + index;
-        if (state.entities.some(entity => entity.id === id)) continue;
-        missing.push({ index, home: homes.length ? homes[missing.length % homes.length] : null });
+    // Find truly free dry tiles first. Never reuse one tile for two residents:
+    // a chunk with only one free dry spot spawns one resident now and leaves
+    // the roster incomplete so the remainder can arrive on a later pass.
+    const spots = frontierResidentSpots(job, homes, needed);
+    if (!spots.length) return { live, ready: false, spawned: [] };
+    const spawned = [];
+    for (const spot of spots) {
+        if (!canSpawnEntity(TYPE.VILLAGER)) break;
+        let index = null;
+        while (nextIndex < 100000) {
+            const candidate = nextIndex;
+            const id = "fr-" + job.x + "-" + job.y + "-resident-" + candidate;
+            if (state.entities.some(entity => entity.id === id)) {
+                nextIndex += 1;
+                continue;
+            }
+            index = candidate;
+            break;
+        }
+        if (index === null) break;
+        const home = homes.length ? homes[spawned.length % homes.length] : null;
+        const villager = spawnFrontierResident(job, index, home, spot, job.residentCivicOrigin || "frontier-resident");
+        if (!villager) break;
+        nextIndex = index + 1;
+        spawned.push(villager);
     }
     job.nextResidentIndex = nextIndex;
-    if (!missing.length) return live;
-    // One shared dry-spot search per materialisation instead of four terrain
-    // scans, so a low-end frame stays inside its budget when a court appears.
-    const spots = frontierResidentSpots(job, homes, missing.length);
-    if (spots.length) {
-        for (let i = 0; i < missing.length; i++) {
-            const entry = missing[i];
-            const spot = spots[Math.min(i, spots.length - 1)];
-            if (!spawnFrontierResident(job, entry.index, entry.home, spot)) break;
-        }
-    }
-    return chunkResidentCount(job.x, job.y);
+    const liveAfter = chunkResidentCount(job.x, job.y);
+    return { live: liveAfter, ready: liveAfter >= target, spawned };
 }
 
 // Prepare one caught-up frontier chunk and finish it in small stages. Each
@@ -335,8 +349,15 @@ function alreadyMaterialized(x, y) {
 function prepareFrontierJob(x, y, force = false) {
     if (!isChunkCoordinate(x, y)) return null;
     if (!state.hasStarted) return null;
-    if (!force && alreadyMaterialized(x, y)) {
-        return { x, y, result: state.regional.chunks[chunkId(x, y)].materialized };
+    if (!force) {
+        const existing = state.regional?.chunks?.[chunkId(x, y)] || null;
+        const year = Math.max(1, Math.floor(finite(state.year, 1)));
+        if (existing?.materialized && existing.materialized.appliedYear >= year) {
+            if (residentRosterReady(existing)) return { x, y, result: existing.materialized };
+            // The settlement is already standing for this year; retry only the
+            // incomplete resident roster instead of replanning its buildings.
+            return { x, y, retry: true, stage: 0 };
+        }
     }
     return { x, y, rec: null, baseline: null, province: null, stage: 0 };
 }
@@ -355,9 +376,11 @@ function planFrontierBuild(job) {
     };
     // All five baseline samples (including the chunk centre) are water: this
     // is an open-water chunk with no population or court site. Record it
-    // without probing dry-tile candidates.
+    // without probing dry-tile candidates. There is no habitable land to retry
+    // for, so the empty resident roster is complete; a paid Crown Zug can
+    // still target a player site on a dry coastal corner when one exists.
     if (Number(baseline.landRatio) <= 0) {
-        rec.materialized = buildMaterializedRecord(rec, x, y, province, [], [], null, "");
+        rec.materialized = buildMaterializedRecord(rec, x, y, province, [], [], null, "", rec.materialized?.residentNextIndex || 0, true);
         job.result = rec.materialized;
         job.stage = 7;
         return;
@@ -481,8 +504,9 @@ function completeFrontierJob(job) {
         province.materializedChunk = chunkId(x, y);
         province.materializedYear = Math.max(1, Math.floor(finite(state.year, 1)));
     }
-    build.liveResidents = ensureFrontierResidents(job);
-    rec.materialized = buildMaterializedRecord(rec, x, y, province, build.buildingRows, build.roadRows, build.seatId, build.seatName, job.nextResidentIndex);
+    const residents = ensureFrontierResidents(job);
+    build.liveResidents = residents.live;
+    rec.materialized = buildMaterializedRecord(rec, x, y, province, build.buildingRows, build.roadRows, build.seatId, build.seatName, job.nextResidentIndex, residents.ready);
     // Count what is really standing in the chunk, including player-built
     // houses, sites and extra roads that are not part of the regional plan.
     syncFrontierChunkToRegional(x, y);
@@ -496,7 +520,164 @@ function completeFrontierJob(job) {
     return true;
 }
 
+function retryFrontierResidents(x, y) {
+    const rec = state.regional?.chunks?.[chunkId(x, y)] || null;
+    if (!rec?.materialized) return null;
+    const province = (Array.isArray(state.worldMap?.frontierProvinces) ? state.worldMap.frontierProvinces : [])
+        .find(row => row && row.id === rec.materialized.polityId) || null;
+    const buildingRows = Array.isArray(rec.materialized.buildings) ? rec.materialized.buildings : [];
+    const job = {
+        x, y, rec, province, retry: true, stage: 6,
+        build: {
+            buildingRows,
+            roadRows: Array.isArray(rec.materialized.roads) ? rec.materialized.roads : [],
+            seatId: rec.materialized.seatId || null,
+            seatName: rec.materialized.seatName || "",
+            isPowerCentre: false,
+            origin: rec.materialized.site || { x: x * CHUNK_SIZE + 16, y: y * CHUNK_SIZE + 16 },
+        },
+    };
+    const before = chunkResidentCount(x, y);
+    const result = ensureFrontierResidents(job);
+    rec.materialized.liveResidents = result.live;
+    rec.materialized.residentNextIndex = Math.max(0, Math.floor(finite(job.nextResidentIndex, rec.materialized.residentNextIndex || 0)));
+    rec.materialized.residentRoster = result.ready;
+    syncFrontierChunkToRegional(x, y);
+    const after = chunkResidentCount(x, y);
+    if (after > before) {
+        addLog("FRONTIER RESIDENTS ARRIVED · " + chunkId(x, y).toUpperCase() + " · +" + (after - before), "#9fc5e8", "frontier");
+    }
+    return rec.materialized;
+}
+
+function frontierZugTargetSite(province) {
+    const region = province?.id || "";
+    let best = null;
+    for (const entity of state.entities) {
+        if (!entity || entity.dead || !entity.construction || !(Number(entity.construction.stage) < 3)) continue;
+        const cx = Math.floor(Number(entity.x) / CHUNK_SIZE), cy = Math.floor(Number(entity.y) / CHUNK_SIZE);
+        if (!isChunkCoordinate(cx, cy)) continue;
+        if (regionKeyForChunk(cx, cy) !== region) continue;
+        const key = chunkId(cx, cy);
+        const stage = Number(entity.construction.stage) || 0;
+        const id = String(entity.id || "");
+        if (!best || stage < best.stage || (stage === best.stage && (key < best.key || (key === best.key && id < best.id)))) {
+            best = { cx, cy, key, stage, id, site: entity };
+        }
+    }
+    return best;
+}
+
+// A Crown Zug is the visible paid route into a frontier chunk whose recorded
+// population cannot supply a builder. It prefers a waiting player site in the
+// province, otherwise the province court, and spawns one persistent resident
+// with deterministic identity, pays gold and food, and records the movement in
+// the regional migration ledger and world-map history.
+export function sponsorFrontierZug(provinceId) {
+    if (!state.hasStarted) return { ok: false, reason: "realm-not-started" };
+    const map = ensureWorldMap();
+    const id = String(provinceId || "").trim();
+    const province = (Array.isArray(map.frontierProvinces) ? map.frontierProvinces : []).find(row => row && row.id === id) || null;
+    if (!province) return { ok: false, reason: "unknown-frontier-province" };
+    const cost = FRONTIER_ZUG_COST;
+    if ((Number(state.resources?.gold) || 0) < cost.gold) return { ok: false, reason: "not-enough-gold" };
+    if ((Number(state.resources?.food) || 0) < cost.food) return { ok: false, reason: "not-enough-food" };
+    const targetSite = frontierZugTargetSite(province);
+    const centre = province.powerCenter || {};
+    const cx = targetSite ? targetSite.cx : Math.floor(Number(centre.x) / CHUNK_SIZE);
+    const cy = targetSite ? targetSite.cy : Math.floor(Number(centre.y) / CHUNK_SIZE);
+    if (!isChunkCoordinate(cx, cy)) return { ok: false, reason: "unknown-frontier-chunk" };
+    const key = chunkId(cx, cy);
+    materializeFrontierChunk(cx, cy);
+    let rec = state.regional?.chunks?.[key] || ensureRegionalChunk(cx, cy, state.year);
+    if (!rec) return { ok: false, reason: "frontier-chunk-unavailable" };
+    if (!rec.materialized) {
+        materializeFrontierChunk(cx, cy, { force: true });
+        rec = state.regional?.chunks?.[key] || rec;
+    }
+    if (!rec.materialized) return { ok: false, reason: "frontier-chunk-unavailable" };
+    const beforeLive = chunkResidentCount(cx, cy);
+    if (beforeLive >= FRONTIER_RESIDENT_CAP) return { ok: false, reason: "frontier-resident-cap" };
+    if (!canSpawnEntity(TYPE.VILLAGER)) return { ok: false, reason: "population-cap" };
+    const prevPopulation = Math.max(0, Math.floor(finite(rec.population, 0)));
+    const prevMigrated = Math.max(0, Math.floor(finite(rec.migrated, 0)));
+    const populationAfter = Math.min(100000, Math.max(prevPopulation, beforeLive) + 1);
+    // Ask the regular roster pass for exactly one new arrival this action.
+    rec.population = Math.min(FRONTIER_RESIDENT_CAP, beforeLive + 1);
+    const buildingRows = Array.isArray(rec.materialized.buildings) ? rec.materialized.buildings : [];
+    const recordSite = rec.materialized.site;
+    const origin = targetSite
+        ? { x: Math.floor(Number(targetSite.site.x)), y: Math.floor(Number(targetSite.site.y)) }
+        : (recordSite && Number.isFinite(Number(recordSite.x)) && Number.isFinite(Number(recordSite.y))
+            ? { x: Math.floor(Number(recordSite.x)), y: Math.floor(Number(recordSite.y)) }
+            : { x: Math.floor(Number(centre.x) || cx * CHUNK_SIZE + 16), y: Math.floor(Number(centre.y) || cy * CHUNK_SIZE + 16) });
+    const job = {
+        x: cx, y: cy, rec, province, residentCivicOrigin: "paid-zug",
+        build: {
+            buildingRows,
+            roadRows: Array.isArray(rec.materialized.roads) ? rec.materialized.roads : [],
+            seatId: rec.materialized.seatId || null,
+            seatName: rec.materialized.seatName || "",
+            isPowerCentre: false,
+            origin,
+        },
+    };
+    const result = ensureFrontierResidents(job);
+    if (!result.spawned.length) {
+        rec.population = prevPopulation;
+        rec.migrated = prevMigrated;
+        return { ok: false, reason: "no-dry-resident-spot" };
+    }
+    const spawned = result.spawned[0];
+    spawned.civicOrigin = "paid-zug";
+    rec.population = populationAfter;
+    rec.migrated = prevMigrated + 1;
+    rec.materialized.residentNextIndex = Math.max(0, Math.floor(finite(job.nextResidentIndex, rec.materialized.residentNextIndex || 0)));
+    syncFrontierChunkToRegional(cx, cy);
+    const liveNow = chunkResidentCount(cx, cy);
+    const target = Math.min(FRONTIER_RESIDENT_CAP, Math.max(0, Math.floor(finite(rec.population, 0))));
+    rec.materialized.liveResidents = liveNow;
+    rec.materialized.residentRoster = liveNow >= target;
+    rec.materialized.population = Math.max(Number(rec.materialized.population) || 0, rec.population);
+    rec.materialized.livePopulation = Math.max(Number(rec.materialized.livePopulation) || 0, rec.population);
+    addResource("gold", -cost.gold);
+    addResource("food", -cost.food);
+    const regional = ensureRegionalState();
+    if (Array.isArray(regional.migrations)) {
+        regional.migrations.unshift({
+            year: Math.max(1, Math.floor(finite(state.year, 1))),
+            from: "crown-zug",
+            to: key,
+            species: "settlers",
+            count: 1,
+        });
+        if (regional.migrations.length > 16) regional.migrations.length = 16;
+        regional.totals.migrations = Math.max(0, Math.floor(finite(regional.totals.migrations, 0))) + 1;
+    }
+    const summary = "Crown Zug reached " + key + " with one paid settler (" + cost.gold + " gold, " + cost.food + " food).";
+    recordFrontierZug(province.id, summary);
+    addLog("FRONTIER ZUG · " + String(province.name || province.id).toUpperCase() + " → " + key.toUpperCase() + " · 1 SETTLER · " + cost.gold + " GOLD · " + cost.food + " FOOD", "#9fc5e8", "frontier");
+    return {
+        ok: true,
+        message: "CROWN ZUG · " + String(province.name || province.id).toUpperCase() + " · 1 SETTLER → " + key.toUpperCase(),
+        provinceId: province.id,
+        chunkId: key,
+        residentId: spawned.id,
+        cost: { ...cost },
+    };
+}
+
 function stepFrontierJob(job) {
+    if (job.retry) {
+        const result = retryFrontierResidents(job.x, job.y);
+        if (!result) {
+            job.skipped = true;
+            return true;
+        }
+        job.result = result;
+        job.stage = 7;
+        return true;
+    }
     if (job.stage === 0) {
         if (alreadyMaterialized(job.x, job.y)) { job.skipped = true; return true; }
         const step = stepChunkBaseline(job.x, job.y);
@@ -603,7 +784,11 @@ export function queueFrontierMaterialization(cx, cy) {
     const key = chunkId(x, y);
     if (queued.has(key) || queue.length >= QUEUE_LIMIT) return false;
     const existing = state.regional?.chunks?.[key];
-    if (existing?.materialized?.appliedYear >= Math.max(1, Math.floor(finite(state.year, 1))) && residentRosterReady(existing)) return false;
+    const year = Math.max(1, Math.floor(finite(state.year, 1)));
+    if (existing?.materialized?.appliedYear >= year && residentRosterReady(existing)) return false;
+    // A roster blocked by the entity cap stays pending, but do not spin the
+    // visible scan while no villager can spawn; it retries when a slot frees.
+    if (existing?.materialized?.appliedYear >= year && !residentRosterReady(existing) && !canSpawnEntity(TYPE.VILLAGER)) return false;
     queued.add(key);
     queue.push({ cx: x, cy: y, key });
     return true;

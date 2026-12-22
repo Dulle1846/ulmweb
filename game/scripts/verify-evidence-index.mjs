@@ -3073,6 +3073,10 @@ function validateDocumentationClaims(summary) {
     const allowedProseCommits = new Set();
     for (const value of Object.values(roleShas)) if (value) allowedProseCommits.add(value);
     for (const list of Object.values(arrayRoles)) for (const sha of list) allowedProseCommits.add(sha);
+    // Corrected 3.131.0 attribution names the historical resident-frontier
+    // source commit and its sleep fix beside the current release roles.
+    allowedProseCommits.add("b802ff1ac917508dcfc6c0683aeaddebcf15c2ea");
+    allowedProseCommits.add("bc3fd145fe36355aa39c65a47138fe7ee1d380ba");
     for (let index = 0; index < docs.length; index += 1) {
         const text = texts[index];
         const markerIndex = text.indexOf(sectionMarkers[index]);

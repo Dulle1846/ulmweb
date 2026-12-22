@@ -4,7 +4,7 @@
 import { getWorldMapSnapshot } from "../systems/world-map.js";
 import { getCampaignSnapshot } from "../systems/feudal-campaigns.js";
 import { getRegionalSnapshot } from "../systems/regional-simulation.js";
-import { frontierMaterializationSnapshot } from "../systems/frontier-materialization.js";
+import { FRONTIER_ZUG_COST, frontierMaterializationSnapshot } from "../systems/frontier-materialization.js";
 
 const esc = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -98,15 +98,21 @@ function frontierKingdomCard(kingdom) {
     '</article>';
 }
 
-function frontierProvinceCard(province) {
+function frontierProvinceCard(province, snapshot) {
     const mission = province.diplomaticMission;
     const materialized = province.materializedSummary;
     const materializedLine = materialized
-        ? 'Materialised chunk ' + esc(materialized.chunkId) + ' in year ' + materialized.appliedYear + ': ' + materialized.buildings + ' buildings · ' + materialized.roads + ' roads · forest ' + materialized.forest + ' · soil ' + materialized.fertility + ' · wildlife ' + materialized.wildlife + ' · people ' + materialized.population + '.'
+        ? 'Materialised chunk ' + esc(materialized.chunkId) + ' in year ' + materialized.appliedYear + ': ' + materialized.buildings + ' buildings · ' + materialized.roads + ' roads · forest ' + materialized.forest + ' · soil ' + materialized.fertility + ' · wildlife ' + materialized.wildlife + ' · people ' + materialized.population + ' · live residents ' + materialized.liveResidents + '.'
         : 'This power centre waits for its chunk to be explored and materialised on screen. Travel there to resolve its buildings, roads, forest and wildlife from the regional ledger.';
     const isCrown = province.ownerId === "crown";
-    const actions = isCrown ? '' :
-        '<div class="world-frontier__actions">' +
+    const inventory = snapshot?.inventory || {};
+    const canAffordZug = Number(inventory.gold) >= FRONTIER_ZUG_COST.gold && Number(inventory.food) >= FRONTIER_ZUG_COST.food;
+    const zugButton = '<button type="button" data-command="world-frontier-zug" data-value="' + esc(province.id) + '"' +
+        (canAffordZug ? '' : ' disabled') + '>CROWN ZUG · 1 SETTLER · ' + costText(FRONTIER_ZUG_COST) + '</button>';
+    const actions = isCrown
+        ? '<div class="world-frontier__actions">' + zugButton + '</div>'
+        : '<div class="world-frontier__actions">' +
+            zugButton +
             '<button type="button" data-command="world-frontier-travel" data-value="' + esc(province.id) + '">TRAVEL TO COURT</button>' +
             '<button type="button" data-command="world-frontier-envoy" data-value="' + esc(province.id) + '"' +
                 (province.canSendFrontierEnvoy ? '' : ' disabled') + '>SEND ENVOY · 6G</button>' +
@@ -506,7 +512,7 @@ export function renderWorldMapPanelParts() {
                 esc(region.id) + ': ' + region.chunks + ' chunks · forest ' + integer(region.forest) + ' · wildlife ' + integer(region.wildlife) + ' · people ' + integer(region.population)
             ).join(' | ');
             const note = provinces.length
-                ? '<p class="command-note">Discovered from explored chunks and settlement seats. Frontier provinces advance once a year through the same world map, trade routes, treaties and envoy missions as the heartland. ' +
+                ? '<p class="command-note">Discovered from explored chunks and settlement seats. Frontier provinces advance once a year through the same world map, trade routes, treaties and envoy missions as the heartland. A CROWN ZUG button pays ' + costText(FRONTIER_ZUG_COST) + ' to bring one persistent settler to that province (preferring a waiting player site), so even a population-0 frontier chunk can gain real builders without a free settler from placement. ' +
                     'Living frontier: ' + regional.trackedChunks + ' chunks simulated (' + regional.loadedChunks + ' loaded) · forest ' + integer(regional.totals.forestAverage) + ' · wildlife ' + integer(regional.totals.wildlife) + ' · people ' + integer(regional.totals.population) +
                     ' · materialised ' + materialization.materializedChunks + ' chunks · ' + materialization.buildings + ' buildings · ' + materialization.roads + ' roads · ' + materialization.seats + ' frontier seats' +
                     (regionRows ? ' · ' + regionRows : '') + '</p>'
@@ -518,7 +524,7 @@ export function renderWorldMapPanelParts() {
                     '<div class="world-kingdom-grid" data-frontier-polities>',
                 more: chunkRows(items, 2).map(batch => ({
                     into: "[data-frontier-polities]",
-                    html: () => batch.map(entry => String(entry.id).startsWith("frontier:") ? frontierKingdomCard(entry) : frontierProvinceCard(entry)).join("")
+                    html: () => batch.map(entry => String(entry.id).startsWith("frontier:") ? frontierKingdomCard(entry) : frontierProvinceCard(entry, snapshot)).join("")
                 }))
             };
         },

@@ -4,19 +4,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resetState, state } from "../../js/core/state.js";
 import { TYPE } from "../../js/core/types.js";
-import { createFrontierState, revealFrontierArea } from "../../js/world/frontier.js";
+import { createFrontierState, revealFrontierArea, sampleFrontier } from "../../js/world/frontier.js";
 import { createDiplomacyState } from "../../js/systems/diplomacy.js";
 import { createMarketState } from "../../js/systems/market.js";
 import {
     initializeSettlementOwners, serializeSettlementOwners, restoreSettlementOwners, syncSettlementSeats,
 } from "../../js/systems/settlement-owners.js";
 import { initializeCityForRealm } from "../../js/systems/logistics.js";
-import { spawnEntity } from "../../js/world/entities.js";
+import { canSpawnEntity, spawnEntity } from "../../js/world/entities.js";
 import { isOperational } from "../../js/systems/construction.js";
 import { chunkBaseline, ensureRegionalChunk, getRegionalChunk, normalizeRegionalSnapshot, restoreRegionalState, serializeRegionalState, validateRegionalSnapshot } from "../../js/systems/regional-simulation.js";
 import {
-    advanceFrontierMaterialization, FRONTIER_RESIDENT_CAP, frontierMaterializationSnapshot, materializeFrontierChunk,
-    queueFrontierMaterialization, resetFrontierMaterializationQueue, syncFrontierChunkToRegional,
+    advanceFrontierMaterialization, FRONTIER_RESIDENT_CAP, FRONTIER_ZUG_COST, frontierMaterializationSnapshot,
+    materializeFrontierChunk, queueFrontierMaterialization, resetFrontierMaterializationQueue, sponsorFrontierZug,
+    syncFrontierChunkToRegional,
 } from "../../js/systems/frontier-materialization.js";
 import { getStageNeed, placeDirectBuilding, updateConstruction } from "../../js/systems/construction.js";
 import { getFrontierResourceNodeAt, getResourceSiteAt } from "../../js/systems/resource-geography.js";
@@ -415,6 +416,247 @@ test("an empty regional chunk creates no residents and a placed frontier site cr
     assert.equal(tent.construction.reason, "WAITING FOR BUILDERS");
     assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER).length, 0, "placing the site spawned no free settler");
     assert.equal(rec.materialized.liveResidents, 0);
+});
+
+function localDryTile(tx, ty) {
+    const reading = sampleFrontier(tx + 0.5, ty + 0.5, state.worldOptions, { ground: true });
+    const sea = Number(reading.sea) || Number(state.seaLevel) || 0.33;
+    return (Number(reading.h) || 0) >= sea + 0.006 && (Number(reading.river) || 0) <= 0.45 && (Number(reading.lake) || 0) <= 0.3;
+}
+
+test("a chunk with one free dry resident tile spawns one resident and leaves the roster open for the next arrival", () => {
+    setupRealm();
+    const map = ensureWorldMap();
+    const { cx, cy } = findDryChunk();
+    revealFrontierArea(cx * CHUNK_SIZE + 16, cy * CHUNK_SIZE + 16, 24);
+    const province = ensureFrontierProvinceForChunk(map, cx, cy, state.year);
+    province.powerCenter.x = (cx + 1) * CHUNK_SIZE + 16;
+    province.powerCenter.y = cy * CHUNK_SIZE + 16;
+    const rec = ensureRegionalChunk(cx, cy, state.year);
+    rec.lastYear = state.year;
+    rec.population = 2;
+    rec.prosperity = 20;
+    const baseline = chunkBaseline(cx, cy);
+    const originX = Math.floor(baseline.site.x), originY = Math.floor(baseline.site.y);
+    assert.ok(localDryTile(originX, originY), "fixture site tile is dry");
+    const offsets = [[4, 0], [-4, 0], [0, 4], [0, -4], [4, 4], [-4, 4], [4, -4], [-4, -4], [2, 0], [-2, 0], [0, 2], [0, -2]];
+    let second = null;
+    for (const [dx, dy] of offsets) {
+        const tx = originX + dx, ty = originY + dy;
+        if (tx < cx * CHUNK_SIZE || ty < cy * CHUNK_SIZE || tx >= (cx + 1) * CHUNK_SIZE || ty >= (cy + 1) * CHUNK_SIZE) continue;
+        if (!localDryTile(tx, ty)) continue;
+        second = { x: tx, y: ty };
+        break;
+    }
+    assert.ok(second, "fixture has a second dry candidate tile");
+    // Real 1x1 towers block every dry tile except the origin. The second dry
+    // candidate stays blocked until the later materialisation frees it.
+    const ox = cx * CHUNK_SIZE, oy = cy * CHUNK_SIZE;
+    for (let y = oy; y < oy + CHUNK_SIZE; y++) {
+        for (let x = ox; x < ox + CHUNK_SIZE; x++) {
+            if (x === originX && y === originY) continue;
+            if (!localDryTile(x, y)) continue;
+            const tower = spawnEntity(x, y, TYPE.TOWER);
+            assert.ok(tower, "dry blocker tower spawned at " + x + ":" + y);
+            tower.construction = null;
+        }
+    }
+    const materialized = materializeFrontierChunk(cx, cy);
+    const residents = () => state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+        entity.materializedRole === "resident" && entity.materializedChunk === chunkId(cx, cy));
+    assert.equal(materialized.buildings.length, 0, "non-court low-population chunk plans no freestanding building");
+    assert.equal(residents().length, 1, "only the one free dry tile receives a resident");
+    assert.equal(materialized.liveResidents, 1);
+    assert.equal(materialized.residentRoster, false, "roster stays open while a recorded resident is still missing");
+    assert.equal(materialized.residentNextIndex, 1, "only the successfully spawned index is consumed");
+    const first = residents()[0];
+    assert.equal(first.id, "fr-" + cx + "-" + cy + "-resident-0");
+    assert.equal(Math.floor(first.x), originX);
+    assert.equal(Math.floor(first.y), originY);
+    const blocker = state.entities.find(entity => entity.type === TYPE.TOWER && !entity.dead &&
+        Math.floor(entity.x) === second.x && Math.floor(entity.y) === second.y);
+    assert.ok(blocker, "second dry tile has its temporary blocker");
+    blocker.dead = true;
+    state.buildingCollisionVersion += 1;
+    const retried = materializeFrontierChunk(cx, cy);
+    const live = residents();
+    assert.equal(live.length, 2, "the missing resident arrives on the next materialisation");
+    assert.equal(retried.residentRoster, true);
+    assert.equal(retried.residentNextIndex, 2);
+    assert.equal(retried.buildings.length, 0, "the same-year retry did not replan the settlement");
+    assert.equal(new Set(live.map(entity => entity.id)).size, 2, "resident identities stay unique");
+    const tiles = live.map(entity => Math.floor(entity.x) + ":" + Math.floor(entity.y));
+    assert.equal(new Set(tiles).size, 2, "no two residents share a tile");
+    assert.ok(live.some(entity => entity.id === "fr-" + cx + "-" + cy + "-resident-1"));
+    for (const tile of tiles) {
+        assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+            Math.floor(entity.x) + ":" + Math.floor(entity.y) === tile).length, 1, "one villager per tile");
+    }
+});
+
+test("a spawn blocked by the entity cap keeps the roster open and retries when a slot frees", () => {
+    setupRealm();
+    const map = ensureWorldMap();
+    const { cx, cy } = findDryChunk();
+    revealFrontierArea(cx * CHUNK_SIZE + 16, cy * CHUNK_SIZE + 16, 24);
+    const province = ensureFrontierProvinceForChunk(map, cx, cy, state.year);
+    province.powerCenter.x = cx * CHUNK_SIZE + 16;
+    province.powerCenter.y = cy * CHUNK_SIZE + 16;
+    const rec = ensureRegionalChunk(cx, cy, state.year);
+    rec.lastYear = state.year;
+    rec.population = 9;
+    let spawnedDummies = 0;
+    while (canSpawnEntity(TYPE.VILLAGER) && spawnedDummies < 500) {
+        const villager = spawnEntity(4 + (spawnedDummies % 8), 4 + Math.floor(spawnedDummies / 8) % 8, TYPE.VILLAGER);
+        if (!villager) break;
+        spawnedDummies += 1;
+    }
+    assert.equal(canSpawnEntity(TYPE.VILLAGER), false, "mobile entity cap is full before materialisation");
+    const materialized = materializeFrontierChunk(cx, cy);
+    const residents = () => state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+        entity.materializedRole === "resident" && entity.materializedChunk === chunkId(cx, cy));
+    assert.ok(materialized.buildings.length >= 3, "court buildings still materialise while the mobile cap is full");
+    assert.equal(materialized.liveResidents, 0);
+    assert.equal(materialized.residentRoster, false, "blocked spawns never mark the roster complete");
+    assert.equal(materialized.residentNextIndex, 0, "blocked spawns consume no resident index");
+    const buildingIds = materialized.buildings.map(row => row.id);
+    assert.equal(queueFrontierMaterialization(cx, cy), false, "cap-blocked roster waits instead of spinning the visible queue");
+    const dummies = state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER && entity.materializedRole !== "resident").slice(0, 2);
+    assert.equal(dummies.length, 2);
+    for (const dummy of dummies) dummy.dead = true;
+    assert.equal(canSpawnEntity(TYPE.VILLAGER), true);
+    assert.equal(queueFrontierMaterialization(cx, cy), true, "an incomplete roster requeues once a slot frees");
+    let processed = 0, slices = 0;
+    while (processed === 0 && slices < 12) {
+        processed += advanceFrontierMaterialization(4);
+        slices += 1;
+    }
+    assert.ok(processed >= 1, "visible queue retries the incomplete roster");
+    const live = residents();
+    assert.equal(live.length, FRONTIER_RESIDENT_CAP, "both recorded residents arrive after cap slots free");
+    assert.equal(materialized.residentRoster, true);
+    assert.equal(materialized.residentNextIndex, FRONTIER_RESIDENT_CAP);
+    assert.deepEqual(materialized.buildings.map(row => row.id), buildingIds, "retry does not replan or duplicate court buildings");
+    assert.equal(new Set(live.map(entity => entity.id)).size, FRONTIER_RESIDENT_CAP);
+    assert.equal(new Set(live.map(entity => Math.floor(entity.x) + ":" + Math.floor(entity.y))).size, FRONTIER_RESIDENT_CAP);
+    assert.equal(queueFrontierMaterialization(cx, cy), false, "a completed roster leaves the queue quiet");
+});
+
+test("a population-0 frontier chunk gains a paid Crown Zug resident, records migration and finishes a site", () => {
+    setupRealm();
+    state.isPaused = false;
+    state.seasonIndex = 0;
+    state.resources = { wood: 9000, stone: 9000, gold: 9000, food: 9000 };
+    const map = ensureWorldMap();
+    const { cx, cy } = findDryChunk();
+    revealFrontierArea(cx * CHUNK_SIZE + 16, cy * CHUNK_SIZE + 16, 24);
+    const province = ensureFrontierProvinceForChunk(map, cx, cy, state.year);
+    province.powerCenter.x = (cx + 1) * CHUNK_SIZE + 16;
+    province.powerCenter.y = cy * CHUNK_SIZE + 16;
+    const rec = ensureRegionalChunk(cx, cy, state.year);
+    rec.lastYear = state.year;
+    rec.population = 0;
+    rec.prosperity = 20;
+    const result = materializeFrontierChunk(cx, cy);
+    assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER).length, 0, "zero recorded population starts with zero units");
+    assert.equal(result.liveResidents, 0);
+    assert.equal(result.residentRoster, true, "an empty roster is complete only because it has no required residents");
+    const site = result.site || { x: cx * CHUNK_SIZE + 16, y: cy * CHUNK_SIZE + 16 };
+    const keep = spawnEntity(site.x, site.y, TYPE.KEEP);
+    assert.ok(keep, "supplying keep spawned for the tent delivery test");
+    initializeCityForRealm({ seedWarehouse: true });
+    let placed = null;
+    const reasons = new Set();
+    for (let radius = 0; radius <= 12 && !placed; radius++) {
+        for (let oy = -radius; oy <= radius && !placed; oy++) for (let ox = -radius; ox <= radius && !placed; ox++) {
+            if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
+            const candidate = placeDirectBuilding(TYPE.TENT, site.x + ox, site.y + oy);
+            if (candidate.ok) placed = candidate;
+            else reasons.add(candidate.reason || "unknown");
+        }
+    }
+    assert.ok(placed, "a frontier tent can be placed on a free dry tile: " + [...reasons].join(", "));
+    const tent = placed.entity;
+    state.tick = 12;
+    for (let step = 0; step < 12; step++) {
+        const need = getStageNeed(tent);
+        if (need) tent.construction.delivered[need.good] = need.quantity;
+        updateConstruction();
+    }
+    assert.equal(tent.construction.stage, 0, "construction cannot start without residents");
+    assert.equal(tent.construction.reason, "WAITING FOR BUILDERS");
+    assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER).length, 0, "placing the site spawned no free settler");
+    state.resources.gold = 0;
+    const poor = sponsorFrontierZug(province.id);
+    assert.equal(poor.ok, false);
+    assert.equal(poor.reason, "not-enough-gold");
+    state.resources.gold = 9000;
+    assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER).length, 0, "a refused Zug creates no unit");
+    assert.equal(rec.migrated, 0);
+    const goldBefore = state.resources.gold, foodBefore = state.resources.food, populationBefore = rec.population;
+    const zug = sponsorFrontierZug(province.id);
+    assert.equal(zug.ok, true, zug.reason);
+    assert.equal(zug.chunkId, chunkId(cx, cy));
+    assert.equal(state.resources.gold, goldBefore - FRONTIER_ZUG_COST.gold, "the Zug deducts its visible gold cost");
+    assert.equal(state.resources.food, foodBefore - FRONTIER_ZUG_COST.food, "the Zug deducts its visible food cost");
+    const residents = () => state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+        entity.materializedRole === "resident" && entity.materializedChunk === chunkId(cx, cy));
+    assert.equal(residents().length, 1, "exactly one paid resident arrives");
+    const resident = residents()[0];
+    assert.equal(resident.id, zug.residentId);
+    assert.equal(resident.civicOrigin, "paid-zug");
+    assert.equal(resident.materializedRole, "resident");
+    assert.equal(resident.materializedChunk, chunkId(cx, cy));
+    assert.match(resident.id, /^fr--?\d+--?\d+-resident-\d+$/);
+    assert.equal(rec.population, populationBefore + 1, "the paid resident joins the recorded population");
+    assert.equal(rec.migrated, 1);
+    assert.equal(rec.materialized.liveResidents, 1);
+    assert.equal(rec.materialized.residentRoster, true);
+    const migrations = state.regional.migrations || [];
+    assert.ok(migrations.some(row => row.from === "crown-zug" && row.to === chunkId(cx, cy) && row.species === "settlers" && row.count === 1), "the Zug is recorded in the regional migration ledger");
+    assert.ok(province.history.some(row => row.kind === "frontier-zug"), "province history records the Zug");
+    assert.ok(map.history.some(row => row.kind === "frontier-zug" && row.summary.includes(chunkId(cx, cy))), "world history records the Zug");
+    assert.equal(validateWorldMapSnapshot(getWorldMapSnapshot()), true);
+    assert.equal(tent.construction.stage, 0, "the paid resident still has to finish the real stages");
+    for (let step = 0; step < 90 && tent.construction.stage < 3; step++) {
+        state.tick += 2;
+        const need = getStageNeed(tent);
+        if (need) tent.construction.delivered[need.good] = need.quantity;
+        updateConstruction();
+    }
+    assert.equal(tent.construction.stage, 3, "the frontier site completes after the paid Zug arrives");
+    assert.equal(isOperational(tent), true);
+    assert.equal(resident.workplace, tent, "the paid resident is the real builder");
+    assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER).length, 1, "completing the site created no extra settler");
+    // Unload folds the live resident into the ledger; save/restore keeps the
+    // paid resident, the finished site, migration row and Zug history once.
+    syncFrontierChunkToRegional(cx, cy);
+    const savedRegional = serializeRegionalState();
+    const savedOwners = serializeSettlementOwners();
+    const savedEntities = JSON.parse(JSON.stringify(state.entities));
+    const savedRoads = JSON.parse(JSON.stringify(state.roads));
+    const savedMap = JSON.parse(JSON.stringify(map));
+    const savedId = resident.id;
+    setupRealm();
+    restoreRegionalState(JSON.parse(JSON.stringify(savedRegional)));
+    restoreSettlementOwners(JSON.parse(JSON.stringify(savedOwners)));
+    state.entities = savedEntities;
+    state.buildingCollisionVersion = 0;
+    state.roads = savedRoads;
+    state.worldMap = savedMap;
+    const restoredResidents = state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER &&
+        entity.materializedRole === "resident" && entity.materializedChunk === chunkId(cx, cy));
+    assert.deepEqual(restoredResidents.map(entity => entity.id), [savedId], "the paid resident survives reload exactly once");
+    assert.equal(restoredResidents[0].civicOrigin, "paid-zug");
+    const restoredTent = state.entities.find(entity => entity.id === tent.id);
+    assert.ok(restoredTent && restoredTent.construction.stage === 3 && isOperational(restoredTent), "the completed site survives reload");
+    const restoredRec = state.regional.chunks[chunkId(cx, cy)];
+    assert.equal(restoredRec.materialized.liveResidents, 1);
+    assert.ok((state.regional.migrations || []).some(row => row.from === "crown-zug" && row.to === chunkId(cx, cy)), "the Zug migration survives reload");
+    assert.equal(validateRegionalSnapshot(JSON.parse(JSON.stringify(savedRegional))), true);
+    materializeFrontierChunk(cx, cy);
+    assert.equal(state.entities.filter(entity => entity.id === savedId).length, 1, "revisiting the saved chunk does not duplicate the paid resident");
+    assert.equal(state.entities.filter(entity => !entity.dead && entity.type === TYPE.VILLAGER).length, 1, "revisiting the saved chunk loses no resident");
 });
 
 test("a dead resident is never resurrected and later population fills the roster with fresh deterministic ids", () => {

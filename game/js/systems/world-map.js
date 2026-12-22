@@ -996,6 +996,16 @@ function frontierProvinceHistory(map, province, kind, summary) {
     record(map, kind, summary, province.alignedRealmId || null);
 }
 
+// A paid Crown Zug writes the same province and world history as the other
+// frontier actions, without introducing an import cycle from the materialiser.
+export function recordFrontierZug(provinceId, summary) {
+    const map = ensureWorldMap();
+    const province = frontierProvinceById(map, provinceId);
+    if (!province) return false;
+    frontierProvinceHistory(map, province, "frontier-zug", String(summary || "Crown Zug reached the frontier.").slice(0, 240));
+    return true;
+}
+
 function syncAlignedRealmStanding(province, relationDelta = 0) {
     const realm = (Array.isArray(state.diplomacy?.realms) ? state.diplomacy.realms : [])
         .find(row => row && row.id === province.alignedRealmId);

@@ -22,7 +22,10 @@ places. No second engine or parallel political state was added.
   villagers already within reach, and without one the site waits at WAITING
   FOR BUILDERS. Frontier materialisation brings recorded regional population
   into the world as persistent residents, so a populated chunk provides the
-  builders for its sites and an empty chunk provides none. A planned
+  builders for its sites and an empty chunk provides none until real settlers
+  arrive; a population-0 frontier chunk can hire a visibly paid Crown Zug
+  (25 gold, 10 food) from the World Map to bring one persistent settler to a
+  waiting site in that province. A planned
   cross-chunk road is laid through the real road builder, keeps its tiles and
   bridges in the road ledger and is restored after reload.
 - **Roads and transport** (`js/systems/road-network.js`,
@@ -96,19 +99,35 @@ button jumps to them:
   road ledger; villagers are ordinary entities and persist with the realm.
 - Each materialised chunk brings `min(2, recorded population)` real
   residents into the world from its recorded regional population
-  (`FRONTIER_RESIDENT_CAP = 2`). Their deterministic ids
-  (`fr-<cx>-<cy>-resident-<i>`), `materializedRole: "resident"`,
-  `materializedChunk`, `civicOrigin: "frontier-resident"`, person profiles
-  and a home at a materialised house (or their own settled spot when the
-  chunk has no house) persist with the realm. The materialised record keeps a
-  `residentRoster` flag, live count and `residentNextIndex`, clamps
-  `population` to at least the live residents, and backfills older saves once.
-  A resident who dies is never resurrected: later population growth fills the
-  roster with the next deterministic index. A placed frontier site creates no
-  unit at all. Remote residents outside the camera's neighbourhood keep their
-  identities, homes, jobs and construction work but skip live movement,
+  (`FRONTIER_RESIDENT_CAP = 2`). Residents are placed only on distinct free dry
+  tiles: a chunk with one dry spot spawns one resident, never two on the same
+  tile, and leaves `residentRoster: false` so the remainder arrives on a later
+  materialisation. A roster is marked complete only when every required
+  resident was actually spawned; a spawn blocked by the entity cap keeps
+  `residentRoster: false`, consumes no resident index, is skipped by the visible
+  queue while the cap is full and retries automatically once a mobile slot
+  frees. Their deterministic ids (`fr-<cx>-<cy>-resident-<i>`),
+  `materializedRole: "resident"`, `materializedChunk`,
+  `civicOrigin: "frontier-resident"` (or `"paid-zug"` for a Crown Zug),
+  person profiles and a home at a materialised house (or their own settled
+  spot when the chunk has no house) persist with the realm. The materialised
+  record keeps a `residentRoster` flag, live count and `residentNextIndex`,
+  clamps `population` to at least the live residents, and backfills older saves
+  once. A resident who dies is never resurrected: later population growth fills
+  the roster with the next deterministic index. A placed frontier site creates
+  no unit at all. Remote residents outside the camera's neighbourhood keep
+  their identities, homes, jobs and construction work but skip live movement,
   pathfinding and terrain sampling, so a long exploration pan does not spend
   the frame budget on dozens of off-screen walkers.
+- The World Map shows a `CROWN ZUG · 1 SETTLER · 25 GOLD · 10 FOOD` button on
+  every frontier province card. `sponsorFrontierZug` prefers a waiting player
+  construction site in that province, otherwise the province court, charges
+  gold and food only after a successful spawn, adds one persistent
+  `civicOrigin: "paid-zug"` resident on a free dry tile, raises the recorded
+  chunk population, records a `crown-zug` → chunk `settlers` row in the
+  regional migration ledger and a `frontier-zug` entry in province and world
+  history. This is the legitimate builder route for a population-0 frontier
+  chunk; no site placement creates a unit.
 - The regional record keeps an additive `materialized` marker (biome,
   specialty, site, forest, soil, fertility, water, resources, wildlife,
   hazards, population, prosperity, buildings, roads and live counts). Schema 19
@@ -219,14 +238,22 @@ cross-chunk paths and far building blocks, frontier building placement and far
 settlement seats, nearest-store route preflight, direct chunk routing for long
 frontier paths, frontier resource nodes, and frontier polity discovery,
 missions, trade, conflicts, world-map snapshots and validation. `game/tests/world/frontier-materialization.test.js`
-(11 tests) covers deterministic materialisation, idempotent reload/re-entry,
+(14 tests) covers deterministic materialisation, idempotent reload/re-entry,
 unload folding of player works, year re-application on return, court selection
 with dry sites, deterministic trade/treaty flow, snapshot round-trip and the
 resident roster: recorded population becomes persistent residents without
 duplicates or loss across save/unload, an empty chunk or placed site creates
-no free settler, a dead resident is never resurrected and is replaced with a
-fresh deterministic index, and older materialised saves backfill residents
-once.
-`game/tests/browser/frontier-player-proof.mjs` and
-`game/tests/browser/frontier-prompt6-loop.mjs` record the low-end mobile
-player proofs for both hosts under `artifacts/frontier-player-proof/`.
+no free settler, a single free dry tile spawns only one resident and keeps the
+roster open for the next arrival, a cap-blocked spawn is retried and consumes
+no resident index, a population-0 chunk gains one paid Crown Zug resident with
+migration and history and finishes a real site, a dead resident is never
+resurrected and is replaced with a fresh deterministic index, and older
+materialised saves backfill residents once.
+`game/tests/browser/frontier-player-proof.mjs`,
+`game/tests/browser/frontier-prompt6-loop.mjs` and
+`game/tests/browser/frontier-zug-proof.mjs` record the low-end mobile player
+proofs for both hosts under `artifacts/frontier-player-proof/`. The Crown Zug
+proof founds a custom inland high-water realm, pans to a natural population-0
+chunk, places a tent through the build UI with no resident created, pauses at
+SITE PREPARATION, pays the visible 25 gold and 10 food button, and records the
+site finishing with the paid resident as its builder.

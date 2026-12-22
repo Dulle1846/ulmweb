@@ -80,7 +80,7 @@ roles = {
 }
 block = "<!-- evidence-claims:3.131.0\n" + json.dumps(roles, indent=2) + "\n-->"
 commit_para = (
-    f"Commits for 3.131.0: the source-fix commit is `{R1}` (first runtime commit with the playable frontier systems and low-end fixes); "
+    f"Commits for 3.131.0: the source-fix commit is `{R1}` (resident-frontier edge fixes — distinct dry spots, roster retries after cap-blocked spawns and the visible paid Crown Zug — on top of the resident-frontier source `b802ff1ac917508dcfc6c0683aeaddebcf15c2ea`, which replaced the free frontier settler with persistent regional residents, and the earlier sleep fix `bc3fd145fe36355aa39c65a47138fe7ee1d380ba`; it is not the first runtime commit with the playable frontier systems); "
     f"the runtime commit is `{R4}` (the last commit before this closing register that changed a shipped runtime file; its regenerated spec-coverage package anchors the new runtime tree); "
     f"the measured app commit for this rerun is `{M4}`, the commit both hosts served for every live capture and the six low-end sessions; "
     f"the lifecycle proof served commit is `{M4}`; the evidence commit `{E1}` first added the six session runs, the runtime-equivalence artifact and the full 3.131.0 summary, and the closing proof-register chain force-adds the gitignored live capture directories for both hosts so clean checkouts contain every referenced proof; `tools/release/README.md` records the same force-add step for future releases. "

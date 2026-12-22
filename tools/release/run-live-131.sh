@@ -53,6 +53,8 @@ for SIDE in $HOST_LIST; do
     LOOP_DIR="$FRONT_DIR/prompt6-loop"
     FRONTIER_BASE_URL="$HOST" FRONTIER_COMMIT="$COMMIT" FRONTIER_VERSION="$VERSION" FRONTIER_OUT="$LOOP_DIR" \
         run_step "prompt6-loop-$SIDE" "$LOOP_DIR/frontier-prompt6-loop.json" node tests/browser/frontier-prompt6-loop.mjs || break
+    ZUG_BASE_URL="$HOST" ZUG_COMMIT="$COMMIT" ZUG_VERSION="$VERSION" ZUG_OUT="frontier-player-proof/live-${SIDE}-${SHORT}" \
+        run_step "frontier-zug-$SIDE" "$FRONT_DIR/frontier-zug-proof.json" node tests/browser/frontier-zug-proof.mjs || break
 done
 if [ ! -s "$STATUS" ]; then echo "ALL_DONE" > "$STATUS"; fi
 say "STATUS $(cat "$STATUS")"
