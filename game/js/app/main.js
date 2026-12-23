@@ -68,7 +68,7 @@ import {BENCHMARK_MIN_FRAMES,BENCHMARK_SAMPLE_MS,BENCHMARK_WARMUP_MS,buildBenchm
 import { initializeWinterForRealm, refreshWinterSnapshot } from "../world/winter-economy.js";
 import { createEndlessState } from "../systems/endless.js";
 import { setupWinterHud } from "../presentation/winter-panel.js";
-import { buildRandomStart } from "./start-randomizer.js";
+import { buildRandomStart, realmNameForSeed } from "./start-randomizer.js";
 import { SCENARIO_CLIMATES, SCENARIO_OBJECTIVES, SCENARIO_PRESETS, SCENARIO_PRESET_LIST, SCENARIO_SEASONS, applyScenarioStart, createCustomScenario, getScenarioStartDayForSeason, refreshScenarioProgress } from "../systems/scenario.js";
 import { addScenarioToLibrary, readScenarioLibrary, removeScenarioFromLibrary } from "../core/scenario-library.js";
 import { getDataPackScenarios, getDataPackSummary, installDataPack, parseDataPackText, removeDataPack } from "../core/data-packs.js";
@@ -936,7 +936,9 @@ function failRealmLoading(){
 }
 
 async function startNewRealm(seed,profile,worldOptions=readWorldOptions(),scenarioDefinition=selectedScenarioDefinition){
-    const foundingName=document.getElementById("realm-name-input")?.value?.trim()||"A New Realm";
+    const nameInput=document.getElementById("realm-name-input");
+    if(nameInput&&!String(nameInput.value||"").trim())nameInput.value=realmNameForSeed(seed);
+    const foundingName=nameInput?.value?.trim()||realmNameForSeed(seed);
     await beginRealmLoading({realmName:foundingName,seed,climate:worldOptions.climate});
     suspendChunkUnloadTracking();
     clearIdleAutoSave();
@@ -1901,10 +1903,20 @@ function bindMenu(){
         const ambienceToggle=document.getElementById("settings-forest-ambience-toggle");
         if(ambienceToggle)ambienceToggle.checked=settings.forestAmbience!==false;
     };
+    // What the player had chosen before the mute, so unmuting gives the realm
+    // back its own music rather than switching both buses on behind their back.
+    let audioBeforeMute=null;
     audioMuteButton?.addEventListener("click",()=>{
         const mute=!audioMuted();
-        settings.musicEnabled=!mute;
-        settings.forestAmbience=!mute;
+        if(mute){
+            audioBeforeMute={music:settings.musicEnabled!==false,ambience:settings.forestAmbience!==false};
+            settings.musicEnabled=false;
+            settings.forestAmbience=false;
+        }else{
+            settings.musicEnabled=audioBeforeMute?audioBeforeMute.music:true;
+            settings.forestAmbience=audioBeforeMute?audioBeforeMute.ambience:true;
+            audioBeforeMute=null;
+        }
         state.settings=settings;
         setMusicEnabled(settings.musicEnabled);
         applyForestAmbienceSettings(forestPresentationSettings());

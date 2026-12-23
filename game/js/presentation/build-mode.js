@@ -272,7 +272,14 @@ export function duplicateSelected() {
     const spot = findFreeTileAround(entity);
     if (!spot) { toast('NO FREE GROUND NEARBY'); return; }
     const result = placeDirectBuilding(entity.type, spot.x, spot.y);
-    if (!result.ok) { toast(String(result.reason || 'SITE REJECTED').toUpperCase()); return; }
+    if (!result.ok) {
+        // REBUILD picks a nearby tile, and in a dense town a large structure
+        // (a keep, a hall) can still be refused after the search said the spot
+        // was clear. "SPACE OCCUPIED" alone leaves the player tapping again.
+        const reason = String(result.reason || 'SITE REJECTED').toUpperCase();
+        toast(reason === 'SPACE OCCUPIED' ? 'NO FREE SITE NEARBY · MOVE OR DEMOLISH A STRUCTURE FIRST' : reason);
+        return;
+    }
     selectBuilding(result.entity);
     toast('CONSTRUCTION SITE OPENED · ' + buildingName(entity.type));
 }

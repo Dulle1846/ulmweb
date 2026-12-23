@@ -53,7 +53,7 @@ function siteCard(site, active, hasLeader) {
     const disabled = Boolean(active);
     const stage = Number(site.chainStage) || 0;
     const followUp = stage === 2 && Boolean(site.claim);
-    const label = followUp ? "SURVEY FOLLOW-UP" : site.cleared ? "SURVEY AGAIN" : "CHARTER";
+    const label = followUp ? "SURVEY FOLLOW-UP" : site.cleared ? "SURVEY AGAIN" : "SEND THE PARTY";
     const stateClass = site.cleared ? " is-cleared" : site.known ? " is-known" : " is-uncharted";
     const chainBadge = stage > 0
         ? '<div class="expedition-site__chain" data-chain-stage="' + stage + '" data-site-claim="' + esc(site.claim || "") + '"><span>FOLLOW-UP · ' + esc(site.chainLabel || "RUMOUR") + '</span>'

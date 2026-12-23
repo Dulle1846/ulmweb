@@ -1,7 +1,8 @@
 // Pointer camera, card placement and modal interaction bindings.
 import { WORLD_W,WORLD_H,CELL } from "../core/config.js";
 import { state } from "../core/state.js";
-import { clampCamera,centerCamera,applyZoomDelta,screenToWorld,setZoomLevel,setZoomTarget,jumpCameraToTile,jumpCameraToKnownPlace,returnToSettlement } from "./camera.js";
+import { clampCamera,centerCamera,applyZoomDelta,screenToWorld,setZoomLevel,setZoomTarget,jumpCameraToTile,jumpCameraToKnownPlace,returnToSettlement,worldMinZoom } from "./camera.js";
+import { ZOOM_PRESETS } from "../core/zoom-model.js";
 import { updateMinimap,toggleMinimapViewMode,minimapPlaceAtFraction,minimapTileAtFraction,syncMinimapControlLabels } from "./rendering/minimap.js";
 import { placeCurrentCard,skipCard,getCardPlacementPreview,selectCard,resolveCardPlacement,cardPlacementReasonText } from "../systems/cards.js";
 import { resolveEventChoice } from "../systems/events.js";
@@ -476,7 +477,19 @@ export function setupInput(){
     syncMinimapControlLabels();
     document.getElementById("zoom-in")?.addEventListener("click",()=>applyZoomDelta(-100,zoomCenterX(),zoomCenterY()));
     document.getElementById("zoom-out")?.addEventListener("click",()=>applyZoomDelta(100,zoomCenterX(),zoomCenterY()));
-    document.querySelectorAll(".zoom-preset").forEach(button=>button.addEventListener("click",()=>setZoomLevel(Number(button.dataset.zoomLevel))));
+    document.querySelectorAll(".zoom-preset").forEach(button=>button.addEventListener("click",()=>{
+        const level=Number(button.dataset.zoomLevel);
+        setZoomLevel(level);
+        // The endless world stops the camera short of the landscape preset, so a
+        // press on "1" looked like a dead button: the view stayed on districts
+        // and nothing said why. Say it.
+        if(frontierEnabled()&&(ZOOM_PRESETS[level-1]||0)<worldMinZoom()){
+            const note="WIDEST VIEW · THE ENDLESS WORLD STOPS AT DISTRICTS";
+            showToast(note);
+            const status=document.getElementById("placement-status");
+            if(status)status.textContent=note;
+        }
+    }));
     document.getElementById("skip-card-btn")?.addEventListener("click",()=>{skipCard();renderUI();});
     document.getElementById("help-btn")?.addEventListener("click",showHelp);
     document.getElementById("tab-0")?.addEventListener("click",()=>switchTab(0));
@@ -564,6 +577,10 @@ export function setupInput(){
             if(count&&!result.upgraded)count.textContent=String(Math.max(0,Number(count.textContent||0)+(type==="remove"?-1:1)));
             if(placementStatus)placementStatus.textContent=type==="remove"?"ROAD REMOVED · "+x+", "+y:result.structure==="bridge"?"BRIDGE PLACED · "+x+", "+y:type.toUpperCase()+" ROAD PLACED · "+x+", "+y;
             renderUI();
+            // The road condition block is built with the road category, so it
+            // kept saying NO ROADS after the first tile until the panel was
+            // reopened. Tell it the network changed.
+            window.dispatchEvent(new CustomEvent("kac:roads-changed"));
         }else if(result.reason!=="Road already exists here"){
             if(placementStatus)placementStatus.textContent=result.reason.toUpperCase();
         }

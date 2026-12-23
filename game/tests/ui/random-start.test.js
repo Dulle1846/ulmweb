@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildRandomStart } from "../../js/app/start-randomizer.js";
+import { buildRandomStart, realmNameForSeed } from "../../js/app/start-randomizer.js";
 import {
     CULTURES, RELIGIONS, TRADITIONS, LEGAL_TRADITIONS,
     LEGITIMACY_DOCTRINES, FOUNDING_PROFILES, BANNERS, EMBLEMS
@@ -60,4 +60,18 @@ test("a generated seed is positive and stays in the safe range", () => {
     assert.ok(Number.isSafeInteger(choices.seed));
     assert.ok(choices.seed > 0);
     assert.ok(choices.seed <= 2_147_483_000);
+});
+
+test("a realm founded without a typed name takes a seeded name that repeats", () => {
+    const seeds = [1, 7, 20261117, 987654321, 4294967295];
+    const names = seeds.map(realmNameForSeed);
+    for (const name of names) {
+        assert.equal(typeof name, "string");
+        assert.ok(name.length > 2, "a generated realm name must be a real word");
+        assert.notEqual(name, "New Realm", "a founded realm must not keep the form placeholder");
+    }
+    assert.deepEqual(seeds.map(realmNameForSeed), names, "the same seed must name the same realm");
+    assert.ok(new Set(names).size > 1, "different seeds must not all share one name");
+    const spread = new Set(Array.from({ length: 64 }, (_, index) => realmNameForSeed(index + 1)));
+    assert.ok(spread.size >= 8, `64 seeds reached only ${spread.size} names`);
 });

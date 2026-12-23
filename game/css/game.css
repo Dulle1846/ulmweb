@@ -1277,4 +1277,18 @@ kbd {padding:4px 6px;border:1px solid rgba(221,190,126,.2);border-radius:5px;bac
         min-height: 44px;
         padding: 0 12px;
     }
+    /* The map layer select is the last control under the 44 px rule on a
+       touch phone (87 x 22 measured in an emulated 390 x 844 window), and it
+       is the control a player uses most while reading terrain. */
+    html body #map-layer-select,
+    html body .map-layer select {
+        min-height: 44px;
+    }
+    /* Every switch in the settings sheet is already 48 x 44 on a touch phone,
+       but the four selects beside them are 32 px and the three sliders 16 px,
+       so a thumb aimed at a volume or a frame limit lands short. */
+    html body .settings-panel select,
+    html body .settings-panel input[type="range"] {
+        min-height: 44px;
+    }
 }

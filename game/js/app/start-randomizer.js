@@ -75,6 +75,18 @@ function slider(random) {
     return SLIDER_MIN + Math.floor(unit(random) * (SLIDER_MAX - SLIDER_MIN + 1));
 }
 
+// A realm founded without a typed name still needs one, and it must be the
+// same name for the same seed so a shared seed tells the same story.
+export function realmNameForSeed(seed) {
+    const value = Number(seed);
+    const base = Number.isSafeInteger(value) && value > 0 ? value : 1;
+    let x = (base ^ 0x9e3779b9) >>> 0;
+    x = Math.imul(x ^ (x >>> 15), 0x85ebca6b) >>> 0;
+    x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+    x = (x ^ (x >>> 16)) >>> 0;
+    return REALM_NAMES[x % REALM_NAMES.length];
+}
+
 export function buildRandomStart({ random = Math.random, seed = null, playerName = "" } = {}) {
     const requestedSeed = Number(seed);
     const chosenSeed = Number.isSafeInteger(requestedSeed) && requestedSeed > 0

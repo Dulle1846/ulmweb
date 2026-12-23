@@ -92,7 +92,7 @@ function showCancel(show){
     document.getElementById("road-build-cancel")?.classList.toggle("hidden",!show);
 }
 function closeModal(){document.getElementById("build-modal")?.classList.add("hidden");}
-function buildingDetail(type){
+export function buildingDetail(type){
     if(isHousingType(type))return HOUSING_TIERS[type].capacity+" residents · comfort "+Math.round(HOUSING_TIERS[type].comfort*100)+"% · warmth "+Math.round(HOUSING_TIERS[type].warmth*100)+"%";
     if(type===89)return "2 workers · 17 regional industries · resin, cork, tannin, charcoal, furniture, paper, silk and more · must stand near a working forest";
     if(type===90)return "3 workers · consumes ship timber, pitch, tar, charcoal and potash · launches hulls for the crown fleet and sea-lane trade";
@@ -104,6 +104,7 @@ function buildingDetail(type){
         const output=Object.entries(recipe.output||{}).map(([good,amount])=>amount+" "+good).join(" + ")||"forest planting";
         return recipe.workers+" workers · "+input+output;
     }
+    if(BUILDING_LABELS[type]==="Town Hall")return "Service: Civic order · needs staff and supplies · adds two ordinance slots";
     const services=Object.entries(SERVICE_DEFINITIONS).filter(([,definition])=>definition.types.includes(type)).map(([,definition])=>definition.label);
     if(services.length)return "Service: "+services.join(" / ")+" · needs staff and supplies";
     if(type===62)return "Physical storage for hauled goods · carriers reserve and deliver from here";
@@ -269,6 +270,15 @@ export function setupBuildUI(){
     };
     window.addEventListener("kac:road-survey",refreshRoadPanel);
     window.addEventListener("kac:settlement-maintenance",refreshRoadPanel);
+    // A road laid by hand must show in the road condition block at once. The
+    // placement path fires this once per tile, so the refresh is debounced to
+    // one rebuild per drag and the low-end budget stays as it was.
+    let roadRefreshTimer=0;
+    window.addEventListener("kac:roads-changed",()=>{
+        if(activeCategory!=="roads"||modal.classList.contains("hidden"))return;
+        window.clearTimeout(roadRefreshTimer);
+        roadRefreshTimer=window.setTimeout(()=>renderBuildOptions(),200);
+    });
     document.getElementById("road-build-cancel")?.addEventListener("click",()=>cancelBuildPlacement());
     document.addEventListener("keydown",event=>{
         if(event.key!=="Escape")return;
