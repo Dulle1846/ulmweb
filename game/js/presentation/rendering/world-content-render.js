@@ -84,7 +84,10 @@ export function drawWorldContentMarkers(ctx, zoom, cam, canvas) {
     const ex = state.exploration;
     if (!ex || !ex.sites || !state.frontier?.enabled) return 0;
     const cellPx = CELL * Number(zoom);
-    if (!(cellPx > 0) || !ctx) return 0;
+    // Far overview zoom packs dozens of markers into a few pixels; skipping
+    // them there keeps the low-end frame budget while normal play zoom shows
+    // every discovery clearly.
+    if (!(cellPx >= 24) || !ctx) return 0;
     const viewW = Number(canvas?.width) || 1;
     const viewH = Number(canvas?.height) || 1;
     const camX = Number(cam?.x) || 0;
@@ -94,8 +97,8 @@ export function drawWorldContentMarkers(ctx, zoom, cam, canvas) {
     const top = camY / cellPx - marginTiles;
     const right = (camX + viewW) / cellPx + marginTiles;
     const bottom = (camY + viewH) / cellPx + marginTiles;
-    const showLabels = cellPx >= 26 && state.mapPanning !== true;
-    const maxLabels = 10;
+    const showLabels = cellPx >= 40 && state.mapPanning !== true;
+    const maxLabels = 5;
     let drawn = 0;
     ctx.save();
     ctx.textBaseline = "middle";

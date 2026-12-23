@@ -19,8 +19,7 @@ import { FRONTIER_CHUNK, frontierChunkKey, frontierHash, frontierInLegacy,
 import { GEOGRAPHY_RARE_CELL, RARE_SURFACE_TINTS, rareRegionForCell } from './geography.js';
 import { isLowEndPan } from '../presentation/weak-pan.js';
 import { clampChunkCoordinate, isChunkCoordinate, tileToChunk } from './coordinates.js';
-import { createLandscapeCellGrid, landscapeIndexFromCellGrid, LANDSCAPE_TINT_FLAT, landscapeVarietyAt } from './world-content.js';
-import { explorationFogTierAt } from '../systems/exploration.js';
+import { createLandscapeCellGrid, landscapeIndexFromCellGrid, LANDSCAPE_TINT_FLAT, landscapeVarietyAt, regionKeyForTile } from './world-content.js';
 
 export const FRONTIER_NEAR_SAMPLES = 2;
 // Landscape chunks are sampled once per tile. The canvas is still 32 x 32
@@ -648,12 +647,28 @@ const FOG_TIER_RGBA = {
     scouted: [26, 34, 22, 12]
 };
 
-function fogRevisionTag() {
-    return (Number(state.frontier?.revision) || 0) + ':' + (Number(state.exploration?.revision) || 0);
+// A chunk lies inside one region, so every unexplored tile in it carries the
+// same region veil. Resolve that veil once: the fog mask only changes when the
+// frontier explored bits or this chunk's region knowledge tier change, not on
+// unrelated exploration reports and records.
+function chunkFogVeil(chunk) {
+    const regions = state.exploration?.regions;
+    const region = regions
+        ? regions[regionKeyForTile(chunk.cx * FRONTIER_CHUNK, chunk.cy * FRONTIER_CHUNK)] || null
+        : null;
+    return region?.scouted ? FOG_TIER_RGBA.scouted
+        : region?.observed ? FOG_TIER_RGBA.observed
+        : (region && (region.farKnown || region.explored > 0)) ? FOG_TIER_RGBA.farKnown
+        : FOG_TIER_RGBA.unknown;
+}
+
+function fogRevisionTag(chunk) {
+    const veil = chunkFogVeil(chunk);
+    return (Number(state.frontier?.revision) || 0) + ':' + veil[3] + ':' + veil[0];
 }
 
 function chunkFog(chunk) {
-    const revision = fogRevisionTag();
+    const revision = fogRevisionTag(chunk);
     if (chunk.fogRevision === revision) return chunk.fog;
     // Exploration writes a new revision several times per second while the
     // player pans. Rebuilding every chunk's 32x32 mask on the same frame made
@@ -694,23 +709,28 @@ function chunkFog(chunk) {
         chunk.fogCtx = ctx;
     }
     const image = sharedFogImage();
-    image.data.fill(0);
-    for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-            const tx = chunk.cx * FRONTIER_CHUNK + x;
+    const rgba = chunkFogVeil(chunk);
+    const hidden = rgba[3] > 0;
+    const veil = ((rgba[3] << 24) | (rgba[2] << 16) | (rgba[1] << 8) | rgba[0]) >>> 0;
+    const words = new Uint32Array(image.data.buffer, image.data.byteOffset, size * size);
+    // Explored ground stays clear forever: the chunk bitsets, not the render
+    // cache, decide what was seen. A chunk with no explored tile is one fast
+    // word fill; only partly explored chunks walk their 1024 tiles.
+    if (!frontierChunkHasExplored(chunk.cx, chunk.cy)) {
+        words.fill(veil);
+        anyHidden = hidden;
+    } else {
+        for (let y = 0; y < size; y++) {
             const ty = chunk.cy * FRONTIER_CHUNK + y;
-            // Explored ground stays clear forever: the chunk bitsets, not the
-            // render cache, decide what was seen.
-            if (frontierExploredAt(tx, ty)) continue;
-            const tier = explorationFogTierAt(tx, ty, { visible: false });
-            const rgba = FOG_TIER_RGBA[tier] || FOG_TIER_RGBA.unknown;
-            if (rgba[3] <= 0) continue;
-            const i = (y * size + x) * 4;
-            image.data[i] = rgba[0];
-            image.data[i + 1] = rgba[1];
-            image.data[i + 2] = rgba[2];
-            image.data[i + 3] = rgba[3];
-            anyHidden = true;
+            for (let x = 0; x < size; x++) {
+                const tx = chunk.cx * FRONTIER_CHUNK + x;
+                if (frontierExploredAt(tx, ty)) {
+                    words[y * size + x] = 0;
+                } else {
+                    words[y * size + x] = veil;
+                    if (hidden) anyHidden = true;
+                }
+            }
         }
     }
     ctx.putImageData(image, 0, 0);
@@ -1211,7 +1231,7 @@ export function frontierVisibleBakeStats(zoom = Number(state.zoom) || 1, cam = s
             if (!chunk) continue;
             result.visible += 1;
             if (!chunk.complete) result.pending += 1;
-            else if (!chunk.full && chunk.fogRevision !== fogRevisionTag()) result.fogPending += 1;
+            else if (!chunk.full && chunk.fogRevision !== fogRevisionTag(chunk)) result.fogPending += 1;
         }
     }
     return result;
