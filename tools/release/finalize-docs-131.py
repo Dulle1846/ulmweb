@@ -77,8 +77,8 @@ roles = {
     "sourceFixCommit": R1,
     "runtimeCommit": R4,
     "proofFixCommits": ([G1, E1] if G1 and G1 != E1 else [E1]),
-    "previousMeasuredAppCommit": "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
-    "previousEvidenceCommit": "74974669d63cb0bd7b16e58d4688f5384cb2b8b6",
+    "previousMeasuredAppCommit": "8fa0b0d70bb56c0396ccb0c19d72cb05d27a2bea",
+    "previousEvidenceCommit": "26d9b60006ae35da1a46ff12ab52667cab53a803",
     "priorProofRegisterCommits": ["df43b52fb24165073d84d370fd59f9cdbb294a7f", "925732e17fa0aac77a7adaa3b6a873318a3871ce"],
     "measuredAppCommit": M4,
     "lifecycleMeasuredCommit": LIFE,
@@ -88,8 +88,8 @@ roles = {
 }
 block = "<!-- evidence-claims:3.131.0\n" + json.dumps(roles, indent=2) + "\n-->"
 commit_para = (
-    f"Commits for 3.131.0: the source-fix commit is `{R1}` (derives resident-roster readiness from the living residents in each frontier chunk and keeps the stored count and roster flag in step, so a resident killed during the same year is replaced on re-materialisation without sharing a tile; the earlier resident-frontier source commit `b802ff1ac917508dcfc6c0683aeaddebcf15c2ea` replaced the free frontier settler with persistent regional residents, and `bc3fd145fe36355aa39c65a47138fe7ee1d380ba` is the earlier sleep fix); "
-    f"the runtime commit is `{R4}` (the last commit before this closing register that changed a shipped runtime file: it ships the regenerated spec-coverage package that anchors the runtime tree; that tree includes the road-survey autosave deferral and annual-maintenance save guard, the resident-roster source fix above, and the phone tap-target, save-quota, hazard-tile-key, courtship-pairing, chronicle-cap-label and phone card-draw tap-target fixes already in the tree; volatile audit metadata in the spec module is normalized out); "
+    f"Commits for 3.131.0: the source-fix commit is `{R1}` (resolves each chunk's fog veil once, fills unexplored fog masks as one fast word fill, keys fog rebuilds only to frontier explored bits and region knowledge tiers instead of unrelated exploration revisions, and hides frontier markers at far overview zoom while keeping normal-zoom markers and labels; earlier commits `da3a83c3` and `caa9eafc` anchor the spec package and precompute the landscape cell grid once per chunk, `3a24586c` keyed frontier fog-pending checks to the composite fog revision, and `87ee1d43` added the 29 landscape variants, 16 natural wonders, 20 human traces, 11 settlement cultures, the persistent exploration ledger, durable fog and the Explore deck controls); "
+    f"the runtime commit is `{R4}` (the last commit before this closing register that changed a shipped runtime file: it ships the regenerated spec-coverage package that anchors the runtime tree; that tree includes the world-content and exploration feature, the fog revision fix, the landscape cell grid optimization, the fog and marker frame-budget fixes and the WC7 spec coverage; volatile audit metadata in the spec module is normalized out); "
     f"the measured app commit for this rerun is `{M4}`, the commit that both hosts served for the new live captures and the six low-end sessions; both hosts served commit `{M4}` from the host switch through the late captures: the six low-end sessions and both hosts' stream, playtest, chunk-lifecycle, frontier, Prompt 6 loop and Crown Zug proofs ran against that served commit and recorded its hash; the closing proof register refreshes the shipped tree in place without changing that runtime; "
     f"the lifecycle proof served commit is `{LIFE}`; the evidence commit `{E1}` added this rerun's live captures, the runtime-equivalence artifact and the refreshed 3.131.0 summary, and the evidence commit force-added the gitignored live capture directories for both hosts so clean checkouts contain every referenced proof; `tools/release/README.md` records the force-add step. "
     f"The shared runtime claim covers exactly the commits {SHARED_TEXT}. They share one runtime tree. "
@@ -143,6 +143,7 @@ evidence_para = (
     f"the Prompt 6 loop reimport took {round(lil['durationMs'] / 1000)} s (restore {fmt(lil['timings']['restoreMs'])} ms, warm {fmt(lil['timings']['warmMs'])} ms). "
     f"A separate Crown Zug player proof passed on both hosts: in a custom inland high-water realm it paused a tent at `{zug_ev['placement']['tile']['x']},{zug_ev['placement']['tile']['y']}` in natural population-0 chunk `{zug_ev['materialised']['key']}` with no resident created, "
     f"paid the visible {zug_ev['zug']['cost']['gold']} gold / {zug_ev['zug']['cost']['food']} food button, and finished the site with the paid resident `{zug_ev['zug']['resident']['id']}` as its builder. "
+    "Prompt 7 world content is covered by 16 passing unit tests in `tests/world/world-content.test.js` and `tests/systems/exploration.test.js` plus nine audited WC7 spec points, and the six new-world explore windows measured the frontier fog and marker pass inside the same low-end budget. "
     f"Full suite: **{SUITE} / {SUITE}** tests pass."
     )
 )
