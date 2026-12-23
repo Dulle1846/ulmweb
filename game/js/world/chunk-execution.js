@@ -292,6 +292,15 @@ export function createChunkStreamer(options = {}) {
             return;
         }
         if (queued.has(record.key) || inFlight.has(record.key) || localJob?.record?.key === record.key) return;
+        // Backpressure: a full queue defers this request to a later update
+        // instead of dropping already queued work. The record returns to
+        // NOT_GENERATED so the next planner pass requests it again.
+        if (queue.length >= (Number(profile.maxQueue) || 24)) {
+            if (record.state === CHUNK_STATE.QUEUED) {
+                transition(record, CHUNK_STATE.NOT_GENERATED, 'queue-backpressure');
+            }
+            return;
+        }
         queued.add(record.key);
         queue.push({ key: record.key, priority: record.priority, seq: sequence++ });
         while (queue.length > profile.maxQueue) {
