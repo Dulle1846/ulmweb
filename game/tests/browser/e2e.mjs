@@ -1465,7 +1465,7 @@ try{
     // The archive note is the final chunk. Waiting for it proves that all
     // earlier entry nodes have been appended, so the delegated filter below
     // cannot race still-hydrating records and leave them unfiltered.
-    await page.locator("#command-panel-content").getByText(/The living timeline retains up to 2,400 pages/).waitFor({state:"attached",timeout:5000});
+    await page.locator("#command-panel-content").getByText(/The living timeline retains up to 1,200 pages/).waitFor({state:"attached",timeout:5000});
     await page.locator("#chronicle-search").fill("E2E CHRONICLE ENTRY");
     assert.equal(await page.locator("#command-panel-content .chronicle-entry:not(.is-filtered)").count(),1,"chronicle search must filter actual event text");
     await page.locator("#chronicle-search").fill("");

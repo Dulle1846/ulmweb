@@ -2,7 +2,7 @@
 // scrubbing the range or opening an event never mutates the simulation.
 import { state } from "../core/state.js";
 import {
-    TIMELINE_CATEGORIES, TIMELINE_CATEGORY_LABELS, findTimelineEvent,
+    MAX_TIMELINE_EVENTS, TIMELINE_CATEGORIES, TIMELINE_CATEGORY_LABELS, findTimelineEvent,
     timelineDateLabel, timelineImpactLabel
 } from "../core/event-timeline.js";
 
@@ -125,7 +125,7 @@ export function renderLivingTimelineChunks({ cardLimit = MAX_VISIBLE_TIMELINE_CA
         ["data-timeline-rendered", String(limit)]
     ];
     const chunks = [
-        () => '<div class="timeline-heading"><div><span class="command-ribbon">THE LIVING CHRONICLE</span><h4>Every small event, kept in order</h4><p>Drag the year back to reread a day exactly as the realm recorded it. Reading history never changes the present.</p></div><div class="timeline-status"><strong>' + number(events.length) + ' RETAINED</strong><span>' + number(timeline.totalGenerated || events.length) + ' GENERATED · CAP 2,400</span></div></div>',
+        () => '<div class="timeline-heading"><div><span class="command-ribbon">THE LIVING CHRONICLE</span><h4>Every small event, kept in order</h4><p>Drag the year back to reread a day exactly as the realm recorded it. Reading history never changes the present.</p></div><div class="timeline-status"><strong>' + number(events.length) + ' RETAINED</strong><span>' + number(timeline.totalGenerated || events.length) + ' GENERATED · CAP ' + number(MAX_TIMELINE_EVENTS) + '</span></div></div>',
         () => '<div class="timeline-summary"><span><small>VIEWING</small><strong>YEAR ' + year + (historical ? ' · HISTORY' : ' · PRESENT') + '</strong></span><span><small>EVENTS THIS YEAR</small><strong>' + number(rows.length) + '</strong></span><span><small>NAMED EVENTS</small><strong>' + number(rows.filter(event => event.participants?.length).length) + '</strong></span><span><small>LAST RECORD</small><strong>' + (events[0] ? esc(timelineDateLabel(events[0])) : "AWAITING THE FIRST PAGE") + '</strong></span></div>',
         () => '<div class="timeline-navigation"><button type="button" class="timeline-arrow" data-timeline-step="-1" aria-label="Previous year">◀</button><div class="timeline-year-rail" role="group" aria-label="Recorded years">' + (railYears.map(value =>
             '<button type="button" class="timeline-year' + (value === year ? " is-current" : "") + '" data-timeline-year="' + value + '"' + (value === year ? ' aria-current="date"' : '') + '>YEAR ' + value + '</button>'
@@ -135,7 +135,7 @@ export function renderLivingTimelineChunks({ cardLimit = MAX_VISIBLE_TIMELINE_CA
             '<option value="' + category + '"' + (view.filter === category ? " selected" : "") + '>' + TIMELINE_CATEGORY_LABELS[category] + '</option>'
         )].join("") + '</select><button type="button" class="timeline-live-button" data-timeline-live' + (historical ? "" : " disabled") + '>RETURN TO THE PRESENT</button></div>',
         () => '<div class="timeline-layout"><div class="timeline-events">' + (limit > 0 ? cardBatch(rows, 0, limit) : (loading ? '<div class="timeline-loading">OPENING THE ARCHIVE…</div>' : '<div class="timeline-empty-year"><strong>NO PAGE IN THIS YEAR</strong><p>No event from this family was recorded in year ' + year + '. Move the scrubber or choose another family.</p></div>')) + (hiddenCount ? '<p class="command-note">Showing the newest ' + MAX_VISIBLE_TIMELINE_CARDS + ' of ' + number(rows.length) + ' events in this year. The remaining records stay in the save.</p>' : "") + '</div>' + detailCard() + '</div>',
-        () => '<p class="timeline-note">The archive is a record, not a command. Events are generated from the realm’s actual people, settlements, resources and season; they are capped at 2,400 retained pages and retain their real simulation tick.</p>'
+        () => '<p class="timeline-note">The archive is a record, not a command. Events are generated from the realm’s actual people, settlements, resources and season; they are capped at ' + number(MAX_TIMELINE_EVENTS) + ' retained pages and retain their real simulation tick.</p>'
     ];
     return { attributes, chunks };
 }

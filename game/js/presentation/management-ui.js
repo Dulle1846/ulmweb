@@ -1,4 +1,5 @@
 // Strategy management command deck: government, politics, royal decisions, cards and economy.
+import { MAX_TIMELINE_EVENTS } from "../core/event-timeline.js";
 import { state } from "../core/state.js";
 import { hasResourcesFor } from "../systems/resources.js";
 import { MANAGEMENT_TABS } from "./management-tabs.js";
@@ -1781,7 +1782,7 @@ function chronicleSectionsChunks(){
   renderAiArchiveSection(),
   '<div class="command-section-title">RECORDED CHRONICLE</div><div class="chronicle-filters"><label for="chronicle-search">SEARCH RECORDS</label><input id="chronicle-search" type="search" maxlength="80" placeholder="Search event text or category"><label for="chronicle-kind-filter">CATEGORY</label><select id="chronicle-kind-filter">'+options+'</select></div>',
   '<div class="chronicle-list">'+(rows||'<p class="command-note">No chronicle entries have been recorded yet.</p>')+'</div>',
-  '<p class="command-note">The living timeline retains up to 2,400 pages; the decision log below retains up to 100 recent records. This screen does not claim unread tracking or permanent archival beyond the simulation save; both records are restored from the save.</p>'
+  '<p class="command-note">The living timeline retains up to '+(Number(MAX_TIMELINE_EVENTS)||0).toLocaleString("en-US")+' pages; the decision log below retains up to 100 recent records. This screen does not claim unread tracking or permanent archival beyond the simulation save; both records are restored from the save.</p>'
  ];
 }
 function chronicle(){

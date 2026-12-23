@@ -1270,4 +1270,11 @@ kbd {padding:4px 6px;border:1px solid rgba(221,190,126,.2);border-radius:5px;bac
         min-width: 44px;
         min-height: 44px;
     }
+    /* The card drawer in the Royal Deck is the one panel button that still
+       renders at 34 px on a phone, so a thumb aimed at it lands short. */
+    html body .command-actions button,
+    html body .command-actions .command-button {
+        min-height: 44px;
+        padding: 0 12px;
+    }
 }
