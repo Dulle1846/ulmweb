@@ -1242,3 +1242,32 @@ kbd {padding:4px 6px;border:1px solid rgba(221,190,126,.2);border-radius:5px;bac
     .item-lexicon__entry>summary{padding:6px 7px}
     .item-lexicon__detail{padding:0 7px 8px 18px}
 }
+
+/* Phone play: the header controls, the speed group and the zoom tools render
+   at 28 to 34 px on a touch screen, under the 44 px target the rest of the
+   phone UI keeps. The selectors carry the same weight as the narrow-layout
+   overrides in hud-v3.css, so this block wins where those rules set a smaller
+   height. A fine pointer (mouse or trackpad) keeps the current density. */
+@media (pointer: coarse) {
+    html body .header-actions .control-button,
+    html body .header-actions .speed-button,
+    html body .control-button {
+        min-height: 44px;
+        padding: 0 10px;
+    }
+    html body .speed-group .speed-button,
+    html body .speed-button {
+        min-width: 44px;
+        height: 44px;
+    }
+    html body .zoom-panel .zoom-button,
+    html body .zoom-button {
+        width: 44px;
+        height: 44px;
+    }
+    html body .zoom-presets .zoom-preset,
+    html body .zoom-preset {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}

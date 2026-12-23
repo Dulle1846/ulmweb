@@ -71,13 +71,15 @@ test("close family members can develop social ties but never an autonomous partn
 test("social work is capped even when one workplace contains many residents",()=>{
     resetState(); state.worldSeed=992; state.year=2;
     const workplace={id:"workshop-1",dead:false};
-    for(let index=0;index<20;index++){
+    // Enough residents that the civic group holds more pairs than the budget,
+    // so the yearly cap is what limits the pass.
+    for(let index=0;index<32;index++){
         const resident=spawnEntity(30+index,40,TYPE.VILLAGER);
         resident.workplace=workplace;
     }
     const result=updateSocialLife();
     assert.equal(result.interactions,MAX_SOCIAL_PAIRS_PER_YEAR);
-    assert.ok(result.interactions<=120);
+    assert.ok(result.interactions<=MAX_SOCIAL_PAIRS_PER_YEAR);
 });
 
 

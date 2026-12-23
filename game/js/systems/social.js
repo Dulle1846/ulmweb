@@ -5,11 +5,12 @@ import { TYPE } from "../core/types.js";
 import { ensurePersonProfile, addPersonMemory } from "./people.js";
 import { setPartnership } from "./families.js";
 
-export const MAX_SOCIAL_PAIRS_PER_YEAR = 120;
+export const MAX_SOCIAL_PAIRS_PER_YEAR = 200;
 export const MAX_NEW_PARTNERSHIPS_PER_YEAR = 4;
-export const PARTNERSHIP_AFFINITY_THRESHOLD = 72;
+export const PARTNERSHIP_AFFINITY_THRESHOLD = 58;
 export const PARTNERSHIP_TRUST_THRESHOLD = 60;
 export const PARTNERSHIP_INTERACTION_THRESHOLD = 4;
+export const PARTNERSHIP_FORMATION_CHANCE = 0.25;
 
 const clamp = value => Math.max(0, Math.min(100, Number(value) || 0));
 
@@ -33,6 +34,15 @@ function collectCandidatePairs(residents) {
     // homes and workplaces do not overlap.
     for (const entity of residents) addGroup(groups, "settlement:commons", entity);
     const pairs = new Map();
+    // Courtship looks at the whole village before the encounter budget runs out.
+    // The civic group holds every resident, so its pair list is far larger than
+    // the budget, and taking it in list order kept the same few residents
+    // meeting for a whole reign while the reproductively compatible pairs never
+    // met at all. Viability is the first thing to spend the budget on.
+    for (const [first, second] of collectViablePairs(groups)) {
+        pairs.set(pairKey(first, second), [first, second]);
+        if (pairs.size >= MAX_SOCIAL_PAIRS_PER_YEAR) break;
+    }
     outer: for (const [, group] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
         if (group.length < 2) continue;
         group.sort((a, b) =>
@@ -42,7 +52,7 @@ function collectCandidatePairs(residents) {
         for (let i = 0; i < group.length; i++) {
             for (let j = i + 1; j < group.length; j++) {
                 const first = group[i], second = group[j];
-                const key = String(first.personId) + "|" + String(second.personId);
+                const key = pairKey(first, second);
                 if (!pairs.has(key)) pairs.set(key, [first, second]);
                 if (pairs.size >= MAX_SOCIAL_PAIRS_PER_YEAR) break outer;
             }
@@ -50,6 +60,22 @@ function collectCandidatePairs(residents) {
     }
     return [...pairs.entries()].sort(([a], [b]) => a.localeCompare(b))
         .slice(0, MAX_SOCIAL_PAIRS_PER_YEAR).map(([, pair]) => pair);
+}
+
+function pairKey(first, second) {
+    const a = String(first.personId), b = String(second.personId);
+    return a < b ? a + "|" + b : b + "|" + a;
+}
+
+function collectViablePairs(groups) {
+    const commons = groups.get("settlement:commons") || [];
+    const viable = [];
+    for (let i = 0; i < commons.length; i += 1) {
+        for (let j = i + 1; j < commons.length; j += 1) {
+            if (reproductivePair(commons[i], commons[j])) viable.push([commons[i], commons[j]]);
+        }
+    }
+    return viable;
 }
 
 function getOrCreateRelationship(person, target) {
@@ -155,7 +181,7 @@ function maybeFormPartnership(first, second) {
         relationB.affinity < PARTNERSHIP_AFFINITY_THRESHOLD ||
         relationA.trust < PARTNERSHIP_TRUST_THRESHOLD ||
         relationB.trust < PARTNERSHIP_TRUST_THRESHOLD) return false;
-    if (random("social") >= 0.08) return false;
+    if (random("social") >= PARTNERSHIP_FORMATION_CHANCE) return false;
     const result = setPartnership(first.personId, second.personId, {
         status: "partner", sinceYear: state.year
     });

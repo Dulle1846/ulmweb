@@ -4,7 +4,7 @@ import { resetState, state } from "../../js/core/state.js";
 import { createEnvironmentalHazardState, getHazardTerrainShield, restoreEnvironmentalHazardState, serializeEnvironmentalHazardState, shouldHazardTerrainConvert } from "../../js/systems/environmental-hazards.js";
 import { TYPE } from "../../js/core/types.js";
 import {
-    getHazardMoistureOffsetAt, getHazardScarSnapshot, getHazardTerrainAt,
+    addHazardScar, getHazardMoistureOffsetAt, getHazardScarSnapshot, getHazardTerrainAt,
     isHazardTileBlocked, recordFloodScar, recordLavaScar, recordWildfireScar
 } from "../../js/systems/hazard-scars.js";
 import {
@@ -166,4 +166,15 @@ test("a new save round-trips terrain, capacity damage, nodes and blockades exact
     assert.equal(getResourceNodeAt(forest.x, forest.y).forestStock, forestAfter.forestStock);
     assert.equal(getResourceNodeAt(stone.x, stone.y).forestCapacity, stoneAfter.forestCapacity);
     assert.equal(getResourceNodeAt(stone.x, stone.y).forestStock, stoneAfter.forestStock);
+});
+
+test("hazard moisture follows the tile centre on the negative frontier", () => {
+    const entry = setup();
+    addHazardScar(entry, "lava", -1, -1, state.year);
+    assert.ok(getHazardMoistureOffsetAt(-1, -1) < 0, "the integer tile must read its scar");
+    // The renderer and the forest, grassland and construction systems all ask
+    // for a tile by its centre, so a frontier tile at x = -1 is asked for as
+    // -0.5. With a truncating key that read landed on tile 0 and found nothing.
+    assert.ok(getHazardMoistureOffsetAt(-0.5, -0.5) < 0, "the tile centre must read the same scar");
+    assert.equal(getHazardMoistureOffsetAt(0.5, 0.5), 0, "the neighbour tile must stay unmarked");
 });

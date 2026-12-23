@@ -148,6 +148,7 @@ export function writeLocalSave(profileId, snapshot) {
         // primary still cannot fit, keep the original failure so the UI can
         // report it instead of pretending the realm was saved.
         try { localStorage.removeItem(backupKey(profileId)); } catch { /* storage unavailable */ }
+        pruneForeignBackups(profileId);
         try {
             writeJson(saveKey(profileId), envelope);
         } catch {
@@ -155,6 +156,27 @@ export function writeLocalSave(profileId, snapshot) {
         }
     }
     return envelope.savedAt;
+}
+
+// A backup slot is a recovery copy, never the only copy of a realm. When the
+// origin is full because a player has left other realms behind, their recovery
+// copies are dead weight: drop those before refusing the realm being played. A
+// primary save slot is never touched here.
+function pruneForeignBackups(profileId) {
+    const prefixes = ["kings-and-cards:save-backup:v" + SAVE_VERSION + ":", ...LEGACY_SAVE_VERSIONS.map(version => "kings-and-cards:save-backup:v" + version + ":")];
+    const own = backupKey(profileId);
+    try {
+        const doomed = [];
+        for (let index = 0; index < localStorage.length; index += 1) {
+            const key = localStorage.key(index);
+            if (!key || key === own) continue;
+            if (prefixes.some(prefix => key.startsWith(prefix))) doomed.push(key);
+        }
+        for (const key of doomed) localStorage.removeItem(key);
+        return doomed.length;
+    } catch {
+        return 0;
+    }
 }
 
 export function readLocalSave(profileId) {

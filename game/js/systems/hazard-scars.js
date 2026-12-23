@@ -107,7 +107,11 @@ export function ensureHazardScars(entry) {
 // when both were folded through state.worldW, which could paint a far lava
 // scar onto an unrelated start-region tile.
 function tileKey(x, y) {
-    return int(x) + ":" + int(y);
+    // Floor, never truncate. Callers pass tile centres such as x + 0.5, and a
+    // tile on the negative frontier (x = -1, centre -0.5) truncated to "0",
+    // so its scar was looked up under the neighbour tile and never found.
+    const fx = Number(x), fy = Number(y);
+    return Math.floor(Number.isFinite(fx) ? fx : 0) + ":" + Math.floor(Number.isFinite(fy) ? fy : 0);
 }
 
 function tileIndex(x, y) {

@@ -33,7 +33,9 @@ function installQuotaStorage(limit) {
             values.set(key,incoming);
         },
         removeItem:key=>values.delete(key),
-        clear:()=>values.clear()
+        clear:()=>values.clear(),
+        get length(){return values.size;},
+        key:index=>[...values.keys()][index]??null
     };
     return values;
 }
@@ -219,4 +221,24 @@ test("an unset motion preference follows the system and a set one overrides it",
     } finally {
         delete globalThis.matchMedia;
     }
+});
+
+test("a full origin drops the recovery copies of realms that are not being played",()=>{
+    const values=installQuotaStorage(1700);
+    // Two realms, as a player who founded a second one has. Each keeps a save
+    // and a recovery backup, which together fill the origin.
+    writeLocalSave("profile-a",{worldSeed:11,tick:120,blob:"a".repeat(300)});
+    writeLocalSave("profile-a",{worldSeed:11,tick:240,blob:"b".repeat(300)});
+    writeLocalSave("profile-b",{worldSeed:12,tick:60,blob:"c".repeat(300)});
+    const foreignSave="kings-and-cards:save:v"+SAVE_VERSION+":profile-a";
+    const foreignBackup="kings-and-cards:save-backup:v"+SAVE_VERSION+":profile-a";
+    assert.ok(values.has(foreignBackup),"the other realm starts with its own recovery copy");
+    // Growing the realm being played no longer fits next to the other realm's
+    // recovery copy, but it must still save.
+    const savedAt=writeLocalSave("profile-b",{worldSeed:12,tick:180,blob:"d".repeat(900)});
+    assert.ok(savedAt);
+    assert.equal(readLocalSave("profile-b").snapshot.tick,180);
+    assert.equal(values.has(foreignBackup),false,"only the idle realm's recovery copy is dropped");
+    assert.ok(values.has(foreignSave),"the idle realm's own save is never touched");
+    assert.equal(readLocalSave("profile-a").snapshot.tick,240);
 });
