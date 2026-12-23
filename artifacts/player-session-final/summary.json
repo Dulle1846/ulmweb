@@ -38,7 +38,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4435.915751721298,
         "storedBefore": 55,
         "storedAfter": 60,
@@ -82,7 +82,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4436.062111759193,
         "storedBefore": 55,
         "storedAfter": 60,
@@ -126,7 +126,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4436.062111759193,
         "storedBefore": 55,
         "storedAfter": 60,
@@ -170,7 +170,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4436.062111759193,
         "storedBefore": 55,
         "storedAfter": 60,
@@ -214,7 +214,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4435.915751721298,
         "storedBefore": 55,
         "storedAfter": 60,
@@ -258,7 +258,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4436.062111759193,
         "storedBefore": 55,
         "storedAfter": 60,
@@ -4076,5 +4076,10 @@
       "capture": "artifacts/frontier-player-proof/live-mirror-8fa0b0d7/frontier-player-proof.json",
       "prompt6Loop": "artifacts/frontier-player-proof/live-mirror-8fa0b0d7/prompt6-loop/frontier-prompt6-loop.json"
     }
+  },
+  "liveCaptureStaging": {
+    "version": "3.131.0",
+    "tree": "world-content-3.131.0",
+    "startedAt": "2026-12-23T15:00:00.000Z"
   }
 }

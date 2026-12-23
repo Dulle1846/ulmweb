@@ -8,6 +8,7 @@ import { state } from "./state.js";
 import { TYPE } from "./types.js";
 import { WORLD_W } from "./config.js";
 import { serializeFrontierState, restoreFrontierState } from "../world/frontier.js";
+import { serializeExplorationState, restoreExplorationState } from "../systems/exploration.js";
 import { buildWorldEnvelope } from "../world/world-envelope.js";
 import { getRandomStreamSnapshot, restoreRandomStreams } from "./random.js";
 import { compactCraftedItemsForSave, normalizeCraftedItems } from "../systems/item-lexicon.js";
@@ -251,6 +252,7 @@ function createSaveSnapshotBody() {
         zoom: state.zoom / (Number(state.renderScale) || 1),
         explored: state.explored.map(column => column.map(Boolean)),
         frontier: serializeFrontierState(),
+        exploration: serializeExplorationState(),
         roads: serializeRoads(),
         resourceGeography: serializeResourceGeography(),
         forestFauna: serializeForestFauna(),
@@ -622,6 +624,10 @@ export function restoreSaveSnapshot(snapshot) {
     // beyond them is generated on demand. A new save restores its visited
     // outside tiles instead of re-fogging them.
     restoreFrontierState(snapshot.frontier, { legacy: snapshot.frontier === undefined || snapshot.frontier === null });
+    // Exploration reads the restored frontier chunks as its ground truth. An
+    // older save has no field and starts with an empty ledger that recounts on
+    // the next survey pass without touching explored ground.
+    restoreExplorationState(snapshot.exploration);
     const hasSavedCamera = snapshot.camera && Number.isFinite(snapshot.camera.x) && Number.isFinite(snapshot.camera.y);
     const savedScale = Number(state.renderScale) || 1;
     if (hasSavedCamera) state.camera = { x: snapshot.camera.x * savedScale, y: snapshot.camera.y * savedScale };

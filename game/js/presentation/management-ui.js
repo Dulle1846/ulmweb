@@ -69,6 +69,8 @@ import { renderWorldMapPanel, renderWorldMapPanelParts } from "./world-map-panel
 import { closeTradeRoute, getWorldMapSnapshot, grantProvinceCharter, openTradeRoute, pressRegionClaim, refuseProvincePetition, revokeProvinceCharter, setFrontierWatch, sendFrontierEnvoy, negotiateFrontierEnvoy, ratifyFrontierEnvoy, openFrontierTradeRoute } from "../systems/world-map.js";
 import { sponsorFrontierZug } from "../systems/frontier-materialization.js";
 import { jumpCameraToTile } from "./camera.js";
+import { appointCartographer, appointScout, dispatchChartExpedition, dispatchScoutExpedition, orderRegionWatch, studyWonder, exploreHumanTrace, contactSettlement, ensureExploration } from "../systems/exploration.js";
+import { findExplorationSite, explorationRegionCenter } from "./exploration-panel.js";
 import { revealFrontierArea } from "../world/frontier.js";
 import { getSettlementSeats, SETTLEMENT_SEAT_LIMIT, SETTLEMENT_TERRITORY_RADIUS } from "../systems/settlement-owners.js";
 import { renderHazardPanel, renderHazardPanelParts } from "./hazard-panel.js";
@@ -2388,9 +2390,35 @@ function render(resetScroll=false){
   });
  }
 }
+function handleExplorationCommand(a,v){
+ if(a==="exploration-appoint-cartographer")return appointCartographer();
+ if(a==="exploration-appoint-scout")return appointScout();
+ if(a==="exploration-chart"||a==="exploration-scout"||a==="exploration-observe"){
+  const [rx,ry]=String(v||"").split(",").map(Number);
+  if(!Number.isFinite(rx)||!Number.isFinite(ry))return {ok:false,reason:"unknown-region"};
+  return a==="exploration-chart"?dispatchChartExpedition(rx,ry):a==="exploration-scout"?dispatchScoutExpedition(rx,ry):orderRegionWatch(rx,ry);
+ }
+ if(a==="exploration-study")return studyWonder(v);
+ if(a==="exploration-explore")return exploreHumanTrace(v);
+ if(a==="exploration-contact")return contactSettlement(v);
+ if(a==="exploration-travel-region"){
+  const center=explorationRegionCenter(v); if(!center)return {ok:false,reason:"unknown-region"};
+  if(!jumpCameraToTile(center.x,center.y,{zoom:1,source:"exploration-atlas"}))return {ok:false,reason:"cannot-travel"};
+  revealFrontierArea(center.x,center.y,12); ensureExploration(); setCommandModalOpen(false);
+  return {ok:true,message:"TRAVELLING TO REGION "+center.rx+", "+center.ry};
+ }
+ if(a==="exploration-travel-site"){
+  const site=findExplorationSite(v); if(!site)return {ok:false,reason:"unknown-site"};
+  if(!jumpCameraToTile(site.x,site.y,{zoom:1,source:"exploration-atlas"}))return {ok:false,reason:"cannot-travel"};
+  revealFrontierArea(site.x,site.y,10); ensureExploration(); setCommandModalOpen(false);
+  return {ok:true,message:"TRAVELLING TO "+String(site.name||site.label||"SITE").toUpperCase()};
+ }
+ return null;
+}
 function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,reason:"unknown-action"}; const focus=captureCommandFocus(b);
-
- if(a==="realm-cycle")r=resolveRealmCyclePetition(v);
+ const explorationResult=a.startsWith("exploration-")?handleExplorationCommand(a,v):null;
+ if(explorationResult)r=explorationResult;
+ else if(a==="realm-cycle")r=resolveRealmCyclePetition(v);
  else if(a==="noble-charter")r=grantNobleCharter(v);
  else if(a==="noble-levy")r=callNobleLevy(v);
  else if(a==="noble-host-order")r=orderNobleHost(v,b.dataset.order);
@@ -2504,6 +2532,7 @@ function act(b){ const a=b.dataset.command,v=b.dataset.value;let r={ok:false,rea
   else if(a==="special-biome-quest")toast("ATLAS QUEST RESOLVED · "+String(r.choice||"CHOICE").toUpperCase()+(r.followUp?" · FOLLOW-UP "+String(r.followUp.title).toUpperCase():""));
   else if(a==="special-biome-quest-followup")toast(r.ok?"ATLAS FOLLOW-UP CLOSED · "+String(r.choice||"CHOICE").toUpperCase():String(r.reason||"FOLLOW-UP FAILED").replaceAll("-"," ").toUpperCase());
   else if(a==="special-blight-choice")toast("BLIGHT DECREE ANSWERED · "+String(r.choice||"CHOICE").toUpperCase()+(r.siteChain?" · FOLLOW-UP "+String(r.siteChain.siteName).toUpperCase():""));
+  else if(a.startsWith("exploration-"))toast(String(r.message||r.reason||"EXPLORATION UPDATED").replaceAll("-"," ").toUpperCase());
   else if(a.startsWith("special-biome-"))toast("RARE BIOME UPDATED");
   else if(a.startsWith("biome-"))toast(String(r.message||"BIOME ATLAS UPDATED").toUpperCase());
   else if(a.startsWith("hazard-"))toast(String(r.message||"HAZARD RESPONSE RECORDED").toUpperCase());

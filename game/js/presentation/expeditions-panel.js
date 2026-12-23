@@ -4,6 +4,7 @@
 import { state } from "../core/state.js";
 import { FRONTIER_LIMIT, frontierEnabled } from "../world/frontier.js";
 import { getExpeditionSnapshot } from "../systems/expeditions.js";
+import { explorationSectionParts } from "./exploration-panel.js";
 import { getSpecialBiomeSnapshot } from "../systems/special-biome-state.js";
 import { getTransitionSurvey, transitionAt, transitionGameplayFor } from "../world/transition-biomes.js";
 import {
@@ -1292,6 +1293,7 @@ export function renderExpeditionsPanelParts() {
         ...(late.treeParts || (late.treeParts = treeVegetationSectionParts())),
         () => '<section class="geology-section" data-geology-section>' + geologyDeckSection() + '</section>',
         ...specialBiomeSectionParts(),
+        ...explorationSectionParts(),
         '<p class="command-note">Expeditions are deliberately bounded: eight sites per world, one active party, 24 reports and 40 fragments. Each landmark carries at most one four-stage chain with eight short field notes. A cleared site can be surveyed again for a smaller cache, but its principal discovery is recorded only once.</p>'
     ];
 }

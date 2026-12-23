@@ -1481,6 +1481,118 @@ const SYSTEM_SPECS = [
         ],
         tests: ["tests/world/frontier-materialization.test.js", "tests/world/living-frontier.test.js", "tests/browser/frontier-player-proof.mjs"],
         note: "Release 3.131.0 (schema 19 unchanged). Materialisation turns caught-up regional chunks into ordinary persisted game entities; the regional record keeps an additive materialized marker and live counts folded on unload."
+    }),
+    section("WC7", "World content, exploration and visible discoveries (Prompt 7)", [
+        {
+            id: "7W.1", label: "29 regional landscape variants carry biome, climate, terrain ranges, palette tint, ecology and a coherent jittered-cell frontier wash without touching legacy pixels",
+            evidence: [
+                { file: "js/world/world-content-data.js", symbol: "LANDSCAPE_VARIETIES", role: "landscape-catalog" },
+                { file: "js/world/world-content.js", symbol: "landscapeVarietyAt", role: "coherent-selection" },
+                { file: "js/world/world-content.js", symbol: "matchesLandscapeVariant", role: "terrain-rules" },
+                { file: "js/world/chunk-store.js", symbol: "varieties[index] = sample.legacy ? 0 : landscapeIndexAt(wx, wy, sample) + 1", role: "frontier-bake-variety" },
+                { file: "js/world/chunk-store.js", symbol: "varietyWash", role: "smoothed-tint-mix" }
+            ],
+            tests: ["tests/world/world-content.test.js"]
+        },
+        {
+            id: "7W.2", label: "16 natural wonders are placed on dry frontier sites by their own terrain rules with lore, rewards and permanent unlocks",
+            evidence: [
+                { file: "js/world/world-content-data.js", symbol: "NATURAL_WONDERS", role: "wonder-catalog" },
+                { file: "js/world/world-content.js", symbol: "generateWorldRegionContent", role: "region-content" },
+                { file: "js/systems/exploration.js", symbol: "studyWonder", role: "study-action" },
+                { file: "js/systems/exploration.js", symbol: "resolveExplorationSite", role: "reward-and-unlock" }
+            ],
+            tests: ["tests/world/world-content.test.js", "tests/systems/exploration.test.js"]
+        },
+        {
+            id: "7W.3", label: "20 human trace types carry risk, story, resource rewards and unlocks and resolve once on the map",
+            evidence: [
+                { file: "js/world/world-content-data.js", symbol: "HUMAN_TRACES", role: "trace-catalog" },
+                { file: "js/systems/exploration.js", symbol: "TRACE_BY_ID", role: "trace-lookup" },
+                { file: "js/systems/exploration.js", symbol: "exploreHumanTrace", role: "explore-action" }
+            ],
+            tests: ["tests/world/world-content.test.js", "tests/systems/exploration.test.js"]
+        },
+        {
+            id: "7W.4", label: "11 settlement and culture archetypes are grounded in terrain, water, resources, climate, trade, access, dangers, population, culture and economy",
+            evidence: [
+                { file: "js/world/world-content-data.js", symbol: "SETTLEMENT_TYPES", role: "settlement-catalog" },
+                { file: "js/world/world-content.js", symbol: "groundwork", role: "settlement-grounds" },
+                { file: "js/systems/exploration.js", symbol: "contactSettlement", role: "contact-action" }
+            ],
+            tests: ["tests/world/world-content.test.js", "tests/systems/exploration.test.js"]
+        },
+        {
+            id: "7W.5", label: "Persistent exploration tracks regions, progress, charting and scouting expeditions, cartographers, scouts, reports, geographic records, known and unknown routes, kingdoms and special resources",
+            evidence: [
+                { file: "js/systems/exploration.js", symbol: "syncExplorationFromFrontier", role: "frontier-sync" },
+                { file: "js/systems/exploration.js", symbol: "dispatchExpedition", role: "expedition-dispatch" },
+                { file: "js/systems/exploration.js", symbol: "appointCartographer", role: "cartographer" },
+                { file: "js/systems/exploration.js", symbol: "appointScout", role: "scout" },
+                { file: "js/systems/exploration.js", symbol: "getExplorationSnapshot", role: "snapshot" },
+                { file: "js/systems/exploration.js", symbol: "markRouteKnown", role: "route-discovery" },
+                { file: "js/systems/exploration.js", symbol: "EXPLORATION_PROGRESS_TARGET", role: "progress-target" }
+            ],
+            tests: ["tests/systems/exploration.test.js"]
+        },
+        {
+            id: "7W.6", label: "Six persistent fog and knowledge tiers are read from the frontier bitsets and ledger, never the render cache, so explored ground never re-fogs after chunk unload or reload",
+            evidence: [
+                { file: "js/world/world-content-data.js", symbol: "KNOWLEDGE_TIERS", role: "tier-catalog" },
+                { file: "js/systems/exploration.js", symbol: "explorationFogTierAt", role: "tile-tier" },
+                { file: "js/systems/exploration.js", symbol: "regionKnowledgeTier", role: "region-tier" },
+                { file: "js/world/chunk-store.js", symbol: "FOG_TIER_RGBA", role: "fog-colours" },
+                { file: "js/world/chunk-store.js", symbol: "chunkFog", role: "fog-mask" },
+                { file: "js/systems/exploration.js", symbol: "recountRegionsFromChunks", role: "bitset-recount" }
+            ],
+            tests: ["tests/systems/exploration.test.js"]
+        },
+        {
+            id: "7W.7", label: "Discoveries have real consequences: resources, permanent unlocks, known trade routes, kingdom records, insight and annual scholars' fees and waystation trade",
+            evidence: [
+                { file: "js/systems/exploration.js", symbol: "addUnlock", role: "unlock-ledger" },
+                { file: "js/systems/exploration.js", symbol: "updateExplorationAnnual", role: "annual-rewards" },
+                { file: "js/systems/exploration.js", symbol: "updateExploration", role: "daily-arrival" },
+                { file: "js/simulation/simulation.js", symbol: "annual.exploration = updateExplorationAnnual()", role: "annual-task" },
+                { file: "js/simulation/simulation.js", symbol: "updateExploration();", role: "daily-task" }
+            ],
+            tests: ["tests/systems/exploration.test.js"]
+        },
+        {
+            id: "7W.8", label: "Known discoveries render as bounded map markers above fog and the Explore deck exposes a progress bar, legend, staff, nearby targets, region cards, site actions, routes, reports, records and unlocks",
+            evidence: [
+                { file: "js/presentation/rendering/world-content-render.js", symbol: "drawWorldContentMarkers", role: "map-markers" },
+                { file: "js/presentation/rendering/terrain.js", symbol: "drawWorldContentMarkers(ctx, zoom, cam, canvas)", role: "renderer-hook" },
+                { file: "js/presentation/exploration-panel.js", symbol: "explorationSectionParts", role: "explore-deck" },
+                { file: "js/presentation/expeditions-panel.js", symbol: "...explorationSectionParts()", role: "explore-tab-mount" },
+                { file: "js/presentation/management-ui.js", symbol: "handleExplorationCommand", role: "visible-command-wiring" },
+                { file: "css/exploration.css", symbol: ".exploration-regions", role: "panel-styles" }
+            ],
+            tests: ["tests/systems/exploration.test.js", "tests/ui/master-ui-contract.test.js"]
+        },
+        {
+            id: "7W.9", label: "The exploration ledger is additive on schema 19, validated and sanitised on load, bounds all lists and restores safely for saves that predate the field",
+            evidence: [
+                { file: "js/core/state.js", symbol: "exploration:null", role: "state-slot" },
+                { file: "js/core/save-runtime.js", symbol: "serializeExplorationState()", role: "save-body" },
+                { file: "js/core/save-runtime.js", symbol: "restoreExplorationState(snapshot.exploration)", role: "restore" },
+                { file: "js/core/save-validation.js", symbol: "validateExplorationSnapshot", role: "save-validation" },
+                { file: "js/systems/exploration.js", symbol: "normalizeExplorationState", role: "normalizer" },
+                { file: "js/systems/exploration.js", symbol: "validateExplorationSnapshot", role: "validator" }
+            ],
+            tests: ["tests/systems/exploration.test.js"]
+        }
+    ], {
+        source: "docs/WORLD_CONTENT_EXPLORATION.md",
+        consumers: [
+            { file: "js/world/world-content-data.js", symbol: "LANDSCAPE_VARIETIES", role: "content-catalogues" },
+            { file: "js/world/world-content.js", symbol: "generateWorldRegionContent", role: "deterministic-region-content" },
+            { file: "js/systems/exploration.js", symbol: "syncExplorationFromFrontier", role: "persistent-exploration" },
+            { file: "js/world/chunk-store.js", symbol: "FOG_TIER_RGBA", role: "persistent-fog-tiers" },
+            { file: "js/presentation/exploration-panel.js", symbol: "explorationSectionParts", role: "explore-deck-section" }
+        ],
+        tests: ["tests/world/world-content.test.js", "tests/systems/exploration.test.js"],
+        note: "Prompt 7 world content and exploration layer (schema 19 unchanged). Frontier chunk bitsets stay the authority for explored ground; the exploration ledger is additive and optional."
     })
 ];
 

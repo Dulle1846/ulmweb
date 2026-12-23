@@ -13,6 +13,32 @@ This is the canonical release and change record for the game. It is intentionall
 _This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
 <!-- release-facts:end -->
 
+## 3.132.0-dev — World Content and Exploration (Prompt 7)
+
+Fill the endless frontier with playable content and persistent knowledge:
+
+- **Regional landscape identity** (`js/world/world-content-data.js`,
+  `js/world/world-content.js`): 29 landscape variants with ecological traits
+  and a jittered-cell Voronoi region map, rendered as a soft 16 percent
+  regional tint wash on frontier land.
+- **Natural wonders, human traces and settlement cultures**: 16 wonders,
+  20 traces and 11 settlement archetypes seeded deterministically per 64 x 64
+  tile region, with lore, rewards, unlocks and local routes.
+- **Persistent exploration ledger** (`js/systems/exploration.js`): regions,
+  charted sites, six knowledge tiers, survey staff, charting/scout/watch
+  expeditions, reports, geographic records, known and unknown trade routes,
+  permanent unlocks and bounded totals; stored additively in saves.
+- **Durable fog and map markers** (`js/world/chunk-store.js`,
+  `js/presentation/rendering/world-content-render.js`): explored frontier
+  ground never fades back to fog when a chunk unloads, and visible wonders,
+  traces and settlements carry distinct map markers.
+- **Explore deck section** (`js/presentation/exploration-panel.js`,
+  `css/exploration.css`): real controls to appoint a cartographer and scout,
+  dispatch expeditions, study wonders, explore traces, contact settlements and
+  travel to charted regions.
+- **Documentation and spec audit**: `docs/WORLD_CONTENT_EXPLORATION.md` and
+  spec section WC7 (9 new audited points).
+
 ## 3.131.0 — Playable Frontier
 
 Make discovered frontier land a place the player can live in: visible chunks

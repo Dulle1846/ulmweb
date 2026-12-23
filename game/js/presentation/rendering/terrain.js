@@ -151,6 +151,7 @@ import { BIOME_GROUND_GRAIN, BIOME_IDENTITY } from '../../world/biome-generation
 import { BIOME_MAP_ORDER } from '../../world/biome-generation.js';
 import { drawBiomeIdentityOverlay } from './biome-identity-render.js';
 import { drawFrontierFog, drawFrontierGround, drawFrontierRareAccents } from '../../world/chunk-store.js';
+import { drawWorldContentMarkers } from './world-content-render.js';
 import { frontierEnabled } from '../../world/frontier.js';
 
 const colorTriplet = hex => [
@@ -569,6 +570,8 @@ export function drawTerrain(ctx) {
         if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
             drawFrontierFog(ctx, zoom, cam, canvas);
         }
+        // Prompt 7: known discoveries sit above fog and below the HUD.
+        drawWorldContentMarkers(ctx, zoom, cam, canvas);
         return;
     }
 
@@ -614,6 +617,7 @@ export function drawTerrain(ctx) {
         if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
             drawFrontierFog(ctx, zoom, cam, canvas);
         }
+        drawWorldContentMarkers(ctx, zoom, cam, canvas);
         return;
     }
     setTerrainLayerVisible(state.terrainCanvasEl, false);
@@ -638,6 +642,7 @@ export function drawTerrain(ctx) {
     if (viewsFrontier && drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
         drawFrontierFog(ctx, zoom, cam, canvas);
     }
+    if (viewsFrontier) drawWorldContentMarkers(ctx, zoom, cam, canvas);
 }
 
 // Seasonal land tint over the baked colour field. The base raster is authored

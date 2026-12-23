@@ -63,6 +63,7 @@ import { settleCrownSupply } from "../systems/crown-supply.js";
 import { spoilForestGoods } from "../systems/forest-gathering.js";
 import { updateMicroEvents } from "../systems/micro-events.js";
 import { updateExpeditions } from "../systems/expeditions.js";
+import { updateExploration, updateExplorationAnnual } from "../systems/exploration.js";
 import { updateVolcanoHazards } from "../world/volcano-hazards.js";
 import { updateCoastHazards } from "../world/coast-hazards.js";
 import { updateSnowHazards } from "../world/snow-hazards.js";
@@ -191,7 +192,11 @@ const ANNUAL_TASKS = [
     // 1.5: one bounded water year after the ground has settled. It reads the
     // province aquifers, works and weather, not the tile grid; flood and drought
     // damage still reaches the same buildings, fields and roads as every hazard.
-    { name: "water", run(annual) { annual.water = updateWater(); } }
+    { name: "water", run(annual) { annual.water = updateWater(); } },
+    // Prompt 7: one bounded exploration year. It recounts changed frontier
+    // chunks, pays scholars' fees for studied wonders and waystation trade
+    // along known routes, and charts at most two pending region rosters.
+    { name: "exploration", run(annual) { annual.exploration = updateExplorationAnnual(); } }
 ];
 
 let annualSlicingEnabled = false;
@@ -669,6 +674,9 @@ function finishDailyRealmPostHealth() {
     // per season are enough to unlock a region without scanning the full map
     // on every tick; the annual pass always fixes any borderline coverage.
     if (state.tick % 100 === 0) syncBiomeDiscovery();
+    // Prompt 7: daily arrival and knowledge pass. It skips the chunk recount
+    // when the frontier revision has not changed.
+    updateExploration();
     // Procedural chronicle events are independent of the decision-bearing
     // issue inbox. They never open a modal or wait for the player; the bounded
     // timeline and presentation queue keep them off the simulation hot path.

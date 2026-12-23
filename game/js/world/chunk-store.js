@@ -19,6 +19,8 @@ import { FRONTIER_CHUNK, frontierChunkKey, frontierHash, frontierInLegacy,
 import { GEOGRAPHY_RARE_CELL, RARE_SURFACE_TINTS, rareRegionForCell } from './geography.js';
 import { isLowEndPan } from '../presentation/weak-pan.js';
 import { clampChunkCoordinate, isChunkCoordinate, tileToChunk } from './coordinates.js';
+import { landscapeIndexAt, LANDSCAPE_TINT_FLAT, landscapeVarietyAt } from './world-content.js';
+import { explorationFogTierAt } from '../systems/exploration.js';
 
 export const FRONTIER_NEAR_SAMPLES = 2;
 // Landscape chunks are sampled once per tile. The canvas is still 32 x 32
@@ -196,6 +198,8 @@ function createChunkBake(cx, cy, tier) {
         moistures: new Float32Array(gridW * gridW),
         temperatures: new Float32Array(gridW * gridW),
         biomes: new Uint8Array(gridW * gridW),
+        // Prompt 7: 0 = no variety (legacy or water), 1..29 = a regional landscape.
+        varieties: new Uint8Array(gridW * gridW),
         seed, sea, climate, highRelief, season, snow, seasonStrength, seasonKey,
         gridRow: 0, gridX: 0, pixelRow: 0, pixelX: 0, complete: false,
         bakedFrame: -1,
@@ -254,6 +258,14 @@ function ensureChunkPlaceholder(chunk) {
                 green = green * (1 - alpha) + faceG * alpha;
                 blue = blue * (1 - alpha) + faceB * alpha;
             }
+            if (sample.h >= chunk.sea) {
+                const variety = landscapeVarietyAt(wx, wy, sample);
+                if (variety) {
+                    red = red * 0.84 + variety.tint[0] * 0.16;
+                    green = green * 0.84 + variety.tint[1] * 0.16;
+                    blue = blue * 0.84 + variety.tint[2] * 0.16;
+                }
+            }
             const i = (py * n + px) * 4;
             data[i] = red < 0 ? 0 : red > 255 ? 255 : red;
             data[i + 1] = green < 0 ? 0 : green > 255 ? 255 : green;
@@ -280,7 +292,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
     chunk.bakedFrame = frame;
     const started = performance.now();
     const {
-        size, gridW, heights, moistures, temperatures, biomes, data,
+        size, gridW, heights, moistures, temperatures, biomes, varieties, data,
         seed, sea, climate, highRelief, season, snow, seasonStrength,
     } = chunk;
     for (;;) {
@@ -300,6 +312,9 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
                 moistures[index] = sample.m;
                 temperatures[index] = sample.t;
                 biomes[index] = BIOME_INDEX.get(sample.biome) ?? 0;
+                // Legacy samples and open water keep 0 so the heartland bake
+                // and every sea lane stay pixel-identical to earlier builds.
+                varieties[index] = sample.legacy ? 0 : landscapeIndexAt(wx, wy, sample) + 1;
             }
             chunk.gridX = gridEnd;
             if (gridEnd >= gridW) {
@@ -359,6 +374,23 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
                     green = green * (1 - alpha) + faceG * alpha;
                     blue = blue * (1 - alpha) + faceB * alpha;
                 }
+                // Prompt 7 regional wash: a smoothed mix of the four nearest
+                // grid samples' landscape tints, frontier land only.
+                if (h >= sea) {
+                    let vr = 0, vg = 0, vb = 0, vn = 0;
+                    const v00 = varieties[at], v10 = varieties[at + 1];
+                    const v01 = varieties[at + gridW], v11 = varieties[at + gridW + 1];
+                    if (v00) { const vi = (v00 - 1) * 3; vr += LANDSCAPE_TINT_FLAT[vi]; vg += LANDSCAPE_TINT_FLAT[vi + 1]; vb += LANDSCAPE_TINT_FLAT[vi + 2]; vn++; }
+                    if (v10) { const vi = (v10 - 1) * 3; vr += LANDSCAPE_TINT_FLAT[vi]; vg += LANDSCAPE_TINT_FLAT[vi + 1]; vb += LANDSCAPE_TINT_FLAT[vi + 2]; vn++; }
+                    if (v01) { const vi = (v01 - 1) * 3; vr += LANDSCAPE_TINT_FLAT[vi]; vg += LANDSCAPE_TINT_FLAT[vi + 1]; vb += LANDSCAPE_TINT_FLAT[vi + 2]; vn++; }
+                    if (v11) { const vi = (v11 - 1) * 3; vr += LANDSCAPE_TINT_FLAT[vi]; vg += LANDSCAPE_TINT_FLAT[vi + 1]; vb += LANDSCAPE_TINT_FLAT[vi + 2]; vn++; }
+                    if (vn) {
+                        const varietyWash = 0.16;
+                        red = red * (1 - varietyWash) + (vr / vn) * varietyWash;
+                        green = green * (1 - varietyWash) + (vg / vn) * varietyWash;
+                        blue = blue * (1 - varietyWash) + (vb / vn) * varietyWash;
+                    }
+                }
                 if (farTier && h > sea + 0.08) {
                     const band = Math.floor((h - sea) * 24);
                     const bandL = Math.floor((heights[at - 1] - sea) * 24);
@@ -395,6 +427,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         chunk.moistures = null;
         chunk.temperatures = null;
         chunk.biomes = null;
+        chunk.varieties = null;
         chunk.data = null;
         chunk.image = null;
         chunk.sample = null;
@@ -599,8 +632,18 @@ function pendingFog() {
     return pendingFogCanvas;
 }
 
+// Persistent knowledge fog colours. Unknown is the opaque dark sheet; the
+// other tiers are veils over ground that is already known to exist from the
+// far view, an observation watch or a scout report.
+const FOG_TIER_RGBA = {
+    unknown: [10, 18, 10, 255],
+    farKnown: [10, 18, 10, 168],
+    observed: [26, 34, 22, 40],
+    scouted: [26, 34, 22, 12]
+};
+
 function chunkFog(chunk) {
-    const revision = Number(state.frontier?.revision) || 0;
+    const revision = (Number(state.frontier?.revision) || 0) + ':' + (Number(state.exploration?.revision) || 0);
     if (chunk.fogRevision === revision) return chunk.fog;
     // Exploration writes a new revision several times per second while the
     // player pans. Rebuilding every chunk's 32x32 mask on the same frame made
@@ -646,12 +689,17 @@ function chunkFog(chunk) {
         for (let x = 0; x < size; x++) {
             const tx = chunk.cx * FRONTIER_CHUNK + x;
             const ty = chunk.cy * FRONTIER_CHUNK + y;
+            // Explored ground stays clear forever: the chunk bitsets, not the
+            // render cache, decide what was seen.
             if (frontierExploredAt(tx, ty)) continue;
+            const tier = explorationFogTierAt(tx, ty, { visible: false });
+            const rgba = FOG_TIER_RGBA[tier] || FOG_TIER_RGBA.unknown;
+            if (rgba[3] <= 0) continue;
             const i = (y * size + x) * 4;
-            image.data[i] = 10;
-            image.data[i + 1] = 18;
-            image.data[i + 2] = 10;
-            image.data[i + 3] = 255;
+            image.data[i] = rgba[0];
+            image.data[i + 1] = rgba[1];
+            image.data[i + 2] = rgba[2];
+            image.data[i + 3] = rgba[3];
             anyHidden = true;
         }
     }

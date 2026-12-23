@@ -36,6 +36,7 @@ import { validateSpecialBiomeState } from "../systems/special-biome-state.js";
 import { validateBiomeAtlasSnapshot } from "../systems/biome-resource-state.js";
 import { validateForestLegacySnapshot } from "../systems/forest-legacy.js";
 import { validateBiomeFrontierSnapshot } from "../systems/biome-frontiers.js";
+import { validateExplorationSnapshot } from "../systems/exploration.js";
 import { validateAiChronicleState } from "./ai-chronicle-state.js";
 import { validateEventTimelineState } from "./event-timeline.js";
 import { validateScenarioState } from "../systems/scenario.js";
@@ -351,6 +352,7 @@ export function validateSaveSnapshot(snapshot) {
     if (snapshot.biomeAtlas !== undefined) validateDomainSnapshot(snapshot.biomeAtlas, "biomeAtlas", validateBiomeAtlasSnapshot);
     if (snapshot.forestLegacy !== undefined) validateDomainSnapshot(snapshot.forestLegacy, "forestLegacy", validateForestLegacySnapshot);
     if (snapshot.biomeFrontiers !== undefined) validateDomainSnapshot(snapshot.biomeFrontiers, "biomeFrontiers", validateBiomeFrontierSnapshot);
+    if (snapshot.exploration !== undefined && snapshot.exploration !== null) validateDomainSnapshot(snapshot.exploration, "exploration", validateExplorationSnapshot);
     if (snapshot.forestFauna !== undefined) validateDomainSnapshot(snapshot.forestFauna, "forestFauna", validateForestFaunaSnapshot);
     if (snapshot.goblinTide !== undefined) validateDomainSnapshot(snapshot.goblinTide, "goblinTide", validateGoblinTideSnapshot);
     if (snapshot.forestGathering !== undefined) validateDomainSnapshot(snapshot.forestGathering, "forestGathering", validateForestGatheringSnapshot);

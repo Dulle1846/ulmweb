@@ -2,16 +2,16 @@
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
   "scope": "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract, the shipped 8.0 Tabletop Atlas, the shipped 3.127.0 durable chunk storage with save integrity (Prompt 5), the 3.129.0 real-browser chunk persistence lifecycle proof, the shipped 3.130.0 living frontier simulation and transport integration (Prompt 6) and the shipped 3.131.0 playable frontier materialisation, court diplomacy and low-end player proof (Prompt 7).",
-  "evidenceCommit": "26d9b60006ae35da1a46ff12ab52667cab53a803",
-  "sourceState": "committed-tree",
-  "sourceHash": "f91f83adc607c2e998e6f5beb4a3bcf2719b899c8289ec741d4f7d2682711a49",
-  "generatedAt": "2026-12-23T07:29:21.846Z",
-  "baseCommitDate": "2026-12-23T07:29:13+00:00",
+  "evidenceCommit": "cac393fdbb1dd924b759d64867e3528343228eb0",
+  "sourceState": "working-tree-on-base",
+  "sourceHash": "38076855b746a2b5085e8f3bb50215ce8c5b669821ae21d5674b6c10a28e4c7c",
+  "generatedAt": "2026-12-23T14:37:17.855Z",
+  "baseCommitDate": "2026-12-23T07:30:28+00:00",
   "totals": {
-    "total": 1907,
-    "implemented": 1907,
+    "total": 1916,
+    "implemented": 1916,
     "open": 0,
-    "sections": 57
+    "sections": 58
   },
   "collisions": [
     {
@@ -53804,6 +53804,525 @@
       "implemented": 4,
       "open": 0,
       "total": 4
+    },
+    {
+      "id": "WC7",
+      "title": "World content, exploration and visible discoveries (Prompt 7)",
+      "points": [
+        {
+          "id": "7W.1",
+          "label": "29 regional landscape variants carry biome, climate, terrain ranges, palette tint, ecology and a coherent jittered-cell frontier wash without touching legacy pixels",
+          "evidence": [
+            {
+              "file": "js/world/world-content-data.js",
+              "symbol": "LANDSCAPE_VARIETIES",
+              "role": "landscape-catalog"
+            },
+            {
+              "file": "js/world/world-content.js",
+              "symbol": "landscapeVarietyAt",
+              "role": "coherent-selection"
+            },
+            {
+              "file": "js/world/world-content.js",
+              "symbol": "matchesLandscapeVariant",
+              "role": "terrain-rules"
+            },
+            {
+              "file": "js/world/chunk-store.js",
+              "symbol": "varieties[index] = sample.legacy ? 0 : landscapeIndexAt(wx, wy, sample) + 1",
+              "role": "frontier-bake-variety"
+            },
+            {
+              "file": "js/world/chunk-store.js",
+              "symbol": "varietyWash",
+              "role": "smoothed-tint-mix"
+            }
+          ],
+          "tests": [
+            "tests/world/world-content.test.js",
+            "tests/systems/exploration.test.js",
+            "tests/world/world-content.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/world-content-data.js#LANDSCAPE_VARIETIES (content-catalogues)",
+            "js/world/world-content.js#generateWorldRegionContent (deterministic-region-content)",
+            "js/systems/exploration.js#syncExplorationFromFrontier (persistent-exploration)",
+            "js/world/chunk-store.js#FOG_TIER_RGBA (persistent-fog-tiers)",
+            "js/presentation/exploration-panel.js#explorationSectionParts (explore-deck-section)",
+            "js/world/world-content-data.js#LANDSCAPE_VARIETIES (landscape-catalog)",
+            "js/world/world-content.js#landscapeVarietyAt (coherent-selection)",
+            "js/world/world-content.js#matchesLandscapeVariant (terrain-rules)",
+            "js/world/chunk-store.js#varieties[index] = sample.legacy ? 0 : landscapeIndexAt(wx, wy, sample) + 1 (frontier-bake-variety)",
+            "js/world/chunk-store.js#varietyWash (smoothed-tint-mix)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "7W.2",
+          "label": "16 natural wonders are placed on dry frontier sites by their own terrain rules with lore, rewards and permanent unlocks",
+          "evidence": [
+            {
+              "file": "js/world/world-content-data.js",
+              "symbol": "NATURAL_WONDERS",
+              "role": "wonder-catalog"
+            },
+            {
+              "file": "js/world/world-content.js",
+              "symbol": "generateWorldRegionContent",
+              "role": "region-content"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "studyWonder",
+              "role": "study-action"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "resolveExplorationSite",
+              "role": "reward-and-unlock"
+            }
+          ],
+          "tests": [
+            "tests/world/world-content.test.js",
+            "tests/systems/exploration.test.js",
+            "tests/world/world-content.test.js",
+            "tests/systems/exploration.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/world-content-data.js#LANDSCAPE_VARIETIES (content-catalogues)",
+            "js/world/world-content.js#generateWorldRegionContent (deterministic-region-content)",
+            "js/systems/exploration.js#syncExplorationFromFrontier (persistent-exploration)",
+            "js/world/chunk-store.js#FOG_TIER_RGBA (persistent-fog-tiers)",
+            "js/presentation/exploration-panel.js#explorationSectionParts (explore-deck-section)",
+            "js/world/world-content-data.js#NATURAL_WONDERS (wonder-catalog)",
+            "js/world/world-content.js#generateWorldRegionContent (region-content)",
+            "js/systems/exploration.js#studyWonder (study-action)",
+            "js/systems/exploration.js#resolveExplorationSite (reward-and-unlock)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "7W.3",
+          "label": "20 human trace types carry risk, story, resource rewards and unlocks and resolve once on the map",
+          "evidence": [
+            {
+              "file": "js/world/world-content-data.js",
+              "symbol": "HUMAN_TRACES",
+              "role": "trace-catalog"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "TRACE_BY_ID",
+              "role": "trace-lookup"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "exploreHumanTrace",
+              "role": "explore-action"
+            }
+          ],
+          "tests": [
+            "tests/world/world-content.test.js",
+            "tests/systems/exploration.test.js",
+            "tests/world/world-content.test.js",
+            "tests/systems/exploration.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/world-content-data.js#LANDSCAPE_VARIETIES (content-catalogues)",
+            "js/world/world-content.js#generateWorldRegionContent (deterministic-region-content)",
+            "js/systems/exploration.js#syncExplorationFromFrontier (persistent-exploration)",
+            "js/world/chunk-store.js#FOG_TIER_RGBA (persistent-fog-tiers)",
+            "js/presentation/exploration-panel.js#explorationSectionParts (explore-deck-section)",
+            "js/world/world-content-data.js#HUMAN_TRACES (trace-catalog)",
+            "js/systems/exploration.js#TRACE_BY_ID (trace-lookup)",
+            "js/systems/exploration.js#exploreHumanTrace (explore-action)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "7W.4",
+          "label": "11 settlement and culture archetypes are grounded in terrain, water, resources, climate, trade, access, dangers, population, culture and economy",
+          "evidence": [
+            {
+              "file": "js/world/world-content-data.js",
+              "symbol": "SETTLEMENT_TYPES",
+              "role": "settlement-catalog"
+            },
+            {
+              "file": "js/world/world-content.js",
+              "symbol": "groundwork",
+              "role": "settlement-grounds"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "contactSettlement",
+              "role": "contact-action"
+            }
+          ],
+          "tests": [
+            "tests/world/world-content.test.js",
+            "tests/systems/exploration.test.js",
+            "tests/world/world-content.test.js",
+            "tests/systems/exploration.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/world-content-data.js#LANDSCAPE_VARIETIES (content-catalogues)",
+            "js/world/world-content.js#generateWorldRegionContent (deterministic-region-content)",
+            "js/systems/exploration.js#syncExplorationFromFrontier (persistent-exploration)",
+            "js/world/chunk-store.js#FOG_TIER_RGBA (persistent-fog-tiers)",
+            "js/presentation/exploration-panel.js#explorationSectionParts (explore-deck-section)",
+            "js/world/world-content-data.js#SETTLEMENT_TYPES (settlement-catalog)",
+            "js/world/world-content.js#groundwork (settlement-grounds)",
+            "js/systems/exploration.js#contactSettlement (contact-action)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "7W.5",
+          "label": "Persistent exploration tracks regions, progress, charting and scouting expeditions, cartographers, scouts, reports, geographic records, known and unknown routes, kingdoms and special resources",
+          "evidence": [
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "syncExplorationFromFrontier",
+              "role": "frontier-sync"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "dispatchExpedition",
+              "role": "expedition-dispatch"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "appointCartographer",
+              "role": "cartographer"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "appointScout",
+              "role": "scout"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "getExplorationSnapshot",
+              "role": "snapshot"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "markRouteKnown",
+              "role": "route-discovery"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "EXPLORATION_PROGRESS_TARGET",
+              "role": "progress-target"
+            }
+          ],
+          "tests": [
+            "tests/world/world-content.test.js",
+            "tests/systems/exploration.test.js",
+            "tests/systems/exploration.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/world-content-data.js#LANDSCAPE_VARIETIES (content-catalogues)",
+            "js/world/world-content.js#generateWorldRegionContent (deterministic-region-content)",
+            "js/systems/exploration.js#syncExplorationFromFrontier (persistent-exploration)",
+            "js/world/chunk-store.js#FOG_TIER_RGBA (persistent-fog-tiers)",
+            "js/presentation/exploration-panel.js#explorationSectionParts (explore-deck-section)",
+            "js/systems/exploration.js#syncExplorationFromFrontier (frontier-sync)",
+            "js/systems/exploration.js#dispatchExpedition (expedition-dispatch)",
+            "js/systems/exploration.js#appointCartographer (cartographer)",
+            "js/systems/exploration.js#appointScout (scout)",
+            "js/systems/exploration.js#getExplorationSnapshot (snapshot)",
+            "js/systems/exploration.js#markRouteKnown (route-discovery)",
+            "js/systems/exploration.js#EXPLORATION_PROGRESS_TARGET (progress-target)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "7W.6",
+          "label": "Six persistent fog and knowledge tiers are read from the frontier bitsets and ledger, never the render cache, so explored ground never re-fogs after chunk unload or reload",
+          "evidence": [
+            {
+              "file": "js/world/world-content-data.js",
+              "symbol": "KNOWLEDGE_TIERS",
+              "role": "tier-catalog"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "explorationFogTierAt",
+              "role": "tile-tier"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "regionKnowledgeTier",
+              "role": "region-tier"
+            },
+            {
+              "file": "js/world/chunk-store.js",
+              "symbol": "FOG_TIER_RGBA",
+              "role": "fog-colours"
+            },
+            {
+              "file": "js/world/chunk-store.js",
+              "symbol": "chunkFog",
+              "role": "fog-mask"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "recountRegionsFromChunks",
+              "role": "bitset-recount"
+            }
+          ],
+          "tests": [
+            "tests/world/world-content.test.js",
+            "tests/systems/exploration.test.js",
+            "tests/systems/exploration.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/world-content-data.js#LANDSCAPE_VARIETIES (content-catalogues)",
+            "js/world/world-content.js#generateWorldRegionContent (deterministic-region-content)",
+            "js/systems/exploration.js#syncExplorationFromFrontier (persistent-exploration)",
+            "js/world/chunk-store.js#FOG_TIER_RGBA (persistent-fog-tiers)",
+            "js/presentation/exploration-panel.js#explorationSectionParts (explore-deck-section)",
+            "js/world/world-content-data.js#KNOWLEDGE_TIERS (tier-catalog)",
+            "js/systems/exploration.js#explorationFogTierAt (tile-tier)",
+            "js/systems/exploration.js#regionKnowledgeTier (region-tier)",
+            "js/world/chunk-store.js#FOG_TIER_RGBA (fog-colours)",
+            "js/world/chunk-store.js#chunkFog (fog-mask)",
+            "js/systems/exploration.js#recountRegionsFromChunks (bitset-recount)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "7W.7",
+          "label": "Discoveries have real consequences: resources, permanent unlocks, known trade routes, kingdom records, insight and annual scholars' fees and waystation trade",
+          "evidence": [
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "addUnlock",
+              "role": "unlock-ledger"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "updateExplorationAnnual",
+              "role": "annual-rewards"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "updateExploration",
+              "role": "daily-arrival"
+            },
+            {
+              "file": "js/simulation/simulation.js",
+              "symbol": "annual.exploration = updateExplorationAnnual()",
+              "role": "annual-task"
+            },
+            {
+              "file": "js/simulation/simulation.js",
+              "symbol": "updateExploration();",
+              "role": "daily-task"
+            }
+          ],
+          "tests": [
+            "tests/world/world-content.test.js",
+            "tests/systems/exploration.test.js",
+            "tests/systems/exploration.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/world-content-data.js#LANDSCAPE_VARIETIES (content-catalogues)",
+            "js/world/world-content.js#generateWorldRegionContent (deterministic-region-content)",
+            "js/systems/exploration.js#syncExplorationFromFrontier (persistent-exploration)",
+            "js/world/chunk-store.js#FOG_TIER_RGBA (persistent-fog-tiers)",
+            "js/presentation/exploration-panel.js#explorationSectionParts (explore-deck-section)",
+            "js/systems/exploration.js#addUnlock (unlock-ledger)",
+            "js/systems/exploration.js#updateExplorationAnnual (annual-rewards)",
+            "js/systems/exploration.js#updateExploration (daily-arrival)",
+            "js/simulation/simulation.js#annual.exploration = updateExplorationAnnual() (annual-task)",
+            "js/simulation/simulation.js#updateExploration(); (daily-task)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "7W.8",
+          "label": "Known discoveries render as bounded map markers above fog and the Explore deck exposes a progress bar, legend, staff, nearby targets, region cards, site actions, routes, reports, records and unlocks",
+          "evidence": [
+            {
+              "file": "js/presentation/rendering/world-content-render.js",
+              "symbol": "drawWorldContentMarkers",
+              "role": "map-markers"
+            },
+            {
+              "file": "js/presentation/rendering/terrain.js",
+              "symbol": "drawWorldContentMarkers(ctx, zoom, cam, canvas)",
+              "role": "renderer-hook"
+            },
+            {
+              "file": "js/presentation/exploration-panel.js",
+              "symbol": "explorationSectionParts",
+              "role": "explore-deck"
+            },
+            {
+              "file": "js/presentation/expeditions-panel.js",
+              "symbol": "...explorationSectionParts()",
+              "role": "explore-tab-mount"
+            },
+            {
+              "file": "js/presentation/management-ui.js",
+              "symbol": "handleExplorationCommand",
+              "role": "visible-command-wiring"
+            },
+            {
+              "file": "css/exploration.css",
+              "symbol": ".exploration-regions",
+              "role": "panel-styles"
+            }
+          ],
+          "tests": [
+            "tests/world/world-content.test.js",
+            "tests/systems/exploration.test.js",
+            "tests/systems/exploration.test.js",
+            "tests/ui/master-ui-contract.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/world-content-data.js#LANDSCAPE_VARIETIES (content-catalogues)",
+            "js/world/world-content.js#generateWorldRegionContent (deterministic-region-content)",
+            "js/systems/exploration.js#syncExplorationFromFrontier (persistent-exploration)",
+            "js/world/chunk-store.js#FOG_TIER_RGBA (persistent-fog-tiers)",
+            "js/presentation/exploration-panel.js#explorationSectionParts (explore-deck-section)",
+            "js/presentation/rendering/world-content-render.js#drawWorldContentMarkers (map-markers)",
+            "js/presentation/rendering/terrain.js#drawWorldContentMarkers(ctx, zoom, cam, canvas) (renderer-hook)",
+            "js/presentation/exploration-panel.js#explorationSectionParts (explore-deck)",
+            "js/presentation/expeditions-panel.js#...explorationSectionParts() (explore-tab-mount)",
+            "js/presentation/management-ui.js#handleExplorationCommand (visible-command-wiring)",
+            "css/exploration.css#.exploration-regions (panel-styles)"
+          ],
+          "probe": null
+        },
+        {
+          "id": "7W.9",
+          "label": "The exploration ledger is additive on schema 19, validated and sanitised on load, bounds all lists and restores safely for saves that predate the field",
+          "evidence": [
+            {
+              "file": "js/core/state.js",
+              "symbol": "exploration:null",
+              "role": "state-slot"
+            },
+            {
+              "file": "js/core/save-runtime.js",
+              "symbol": "serializeExplorationState()",
+              "role": "save-body"
+            },
+            {
+              "file": "js/core/save-runtime.js",
+              "symbol": "restoreExplorationState(snapshot.exploration)",
+              "role": "restore"
+            },
+            {
+              "file": "js/core/save-validation.js",
+              "symbol": "validateExplorationSnapshot",
+              "role": "save-validation"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "normalizeExplorationState",
+              "role": "normalizer"
+            },
+            {
+              "file": "js/systems/exploration.js",
+              "symbol": "validateExplorationSnapshot",
+              "role": "validator"
+            }
+          ],
+          "tests": [
+            "tests/world/world-content.test.js",
+            "tests/systems/exploration.test.js",
+            "tests/systems/exploration.test.js"
+          ],
+          "status": "implemented",
+          "missing": [],
+          "consumers": [
+            "js/world/world-content-data.js#LANDSCAPE_VARIETIES (content-catalogues)",
+            "js/world/world-content.js#generateWorldRegionContent (deterministic-region-content)",
+            "js/systems/exploration.js#syncExplorationFromFrontier (persistent-exploration)",
+            "js/world/chunk-store.js#FOG_TIER_RGBA (persistent-fog-tiers)",
+            "js/presentation/exploration-panel.js#explorationSectionParts (explore-deck-section)",
+            "js/core/state.js#exploration:null (state-slot)",
+            "js/core/save-runtime.js#serializeExplorationState() (save-body)",
+            "js/core/save-runtime.js#restoreExplorationState(snapshot.exploration) (restore)",
+            "js/core/save-validation.js#validateExplorationSnapshot (save-validation)",
+            "js/systems/exploration.js#normalizeExplorationState (normalizer)",
+            "js/systems/exploration.js#validateExplorationSnapshot (validator)"
+          ],
+          "probe": null
+        }
+      ],
+      "consumers": [
+        {
+          "file": "js/world/world-content-data.js",
+          "symbol": "LANDSCAPE_VARIETIES",
+          "role": "content-catalogues",
+          "valid": true
+        },
+        {
+          "file": "js/world/world-content.js",
+          "symbol": "generateWorldRegionContent",
+          "role": "deterministic-region-content",
+          "valid": true
+        },
+        {
+          "file": "js/systems/exploration.js",
+          "symbol": "syncExplorationFromFrontier",
+          "role": "persistent-exploration",
+          "valid": true
+        },
+        {
+          "file": "js/world/chunk-store.js",
+          "symbol": "FOG_TIER_RGBA",
+          "role": "persistent-fog-tiers",
+          "valid": true
+        },
+        {
+          "file": "js/presentation/exploration-panel.js",
+          "symbol": "explorationSectionParts",
+          "role": "explore-deck-section",
+          "valid": true
+        }
+      ],
+      "tests": [
+        {
+          "file": "tests/world/world-content.test.js",
+          "valid": true
+        },
+        {
+          "file": "tests/systems/exploration.test.js",
+          "valid": true
+        }
+      ],
+      "source": "docs/WORLD_CONTENT_EXPLORATION.md",
+      "note": "Prompt 7 world content and exploration layer (schema 19 unchanged). Frontier chunk bitsets stay the authority for explored ground; the exploration ledger is additive and optional.",
+      "probeFunction": null,
+      "probeClimate": "temperate",
+      "probeExtra": {},
+      "implemented": 9,
+      "open": 0,
+      "total": 9
     }
   ]
 }

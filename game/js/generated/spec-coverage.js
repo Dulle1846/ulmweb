@@ -2,16 +2,16 @@
 export const SPEC_COVERAGE = Object.freeze({
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
-  "evidenceCommit": "26d9b60006ae35da1a46ff12ab52667cab53a803",
-  "sourceState": "committed-tree",
-  "sourceHash": "f91f83adc607c2e998e6f5beb4a3bcf2719b899c8289ec741d4f7d2682711a49",
-  "generatedAt": "2026-12-23T07:29:21.846Z",
-  "baseCommitDate": "2026-12-23T07:29:13+00:00",
+  "evidenceCommit": "cac393fdbb1dd924b759d64867e3528343228eb0",
+  "sourceState": "working-tree-on-base",
+  "sourceHash": "38076855b746a2b5085e8f3bb50215ce8c5b669821ae21d5674b6c10a28e4c7c",
+  "generatedAt": "2026-12-23T14:37:17.855Z",
+  "baseCommitDate": "2026-12-23T07:30:28+00:00",
   "totals": {
-    "total": 1907,
-    "implemented": 1907,
+    "total": 1916,
+    "implemented": 1916,
     "open": 0,
-    "sections": 57
+    "sections": 58
   },
   "nextSection": null,
   "collisions": [
@@ -808,6 +808,14 @@ export const SPEC_COVERAGE = Object.freeze({
       "implemented": 4,
       "open": 0,
       "source": "docs/LIVING_FRONTIER.md"
+    },
+    {
+      "id": "WC7",
+      "title": "World content, exploration and visible discoveries (Prompt 7)",
+      "total": 9,
+      "implemented": 9,
+      "open": 0,
+      "source": "docs/WORLD_CONTENT_EXPLORATION.md"
     }
   ],
   "openPoints": []
