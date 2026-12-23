@@ -642,8 +642,12 @@ const FOG_TIER_RGBA = {
     scouted: [26, 34, 22, 12]
 };
 
+function fogRevisionTag() {
+    return (Number(state.frontier?.revision) || 0) + ':' + (Number(state.exploration?.revision) || 0);
+}
+
 function chunkFog(chunk) {
-    const revision = (Number(state.frontier?.revision) || 0) + ':' + (Number(state.exploration?.revision) || 0);
+    const revision = fogRevisionTag();
     if (chunk.fogRevision === revision) return chunk.fog;
     // Exploration writes a new revision several times per second while the
     // player pans. Rebuilding every chunk's 32x32 mask on the same frame made
@@ -1201,7 +1205,7 @@ export function frontierVisibleBakeStats(zoom = Number(state.zoom) || 1, cam = s
             if (!chunk) continue;
             result.visible += 1;
             if (!chunk.complete) result.pending += 1;
-            else if (!chunk.full && chunk.fogRevision !== (Number(state.frontier?.revision) || 0)) result.fogPending += 1;
+            else if (!chunk.full && chunk.fogRevision !== fogRevisionTag()) result.fogPending += 1;
         }
     }
     return result;
