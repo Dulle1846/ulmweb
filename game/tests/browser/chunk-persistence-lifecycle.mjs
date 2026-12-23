@@ -3402,6 +3402,17 @@ try {
     const mainPage = page;
     await pauseRealm();
     await clearEvents();
+    // A paused realm can still have an in-flight annual/daily maintenance
+    // window. Settle it before sampling the reference, or createSaveSnapshot
+    // would complete that window and change resources between the reference
+    // and the migrated load.
+    const legacyMaintenanceSettled = await page.evaluate(async () => {
+        const simulation = await import("./js/simulation/simulation.js");
+        if (!simulation.hasPendingAnnualMaintenance()) return false;
+        simulation.finishAnnualMaintenanceForSave();
+        return true;
+    });
+    if (legacyMaintenanceSettled) await page.waitForTimeout(150);
     // The finite-world fixture drops materialised frontier entities below, so
     // its reference snapshot must drop them too.
     const legacyReference = await legacyStateSummary({ excludeMaterialized: true });
