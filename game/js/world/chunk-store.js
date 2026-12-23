@@ -19,7 +19,7 @@ import { FRONTIER_CHUNK, frontierChunkKey, frontierHash, frontierInLegacy,
 import { GEOGRAPHY_RARE_CELL, RARE_SURFACE_TINTS, rareRegionForCell } from './geography.js';
 import { isLowEndPan } from '../presentation/weak-pan.js';
 import { clampChunkCoordinate, isChunkCoordinate, tileToChunk } from './coordinates.js';
-import { landscapeIndexAt, LANDSCAPE_TINT_FLAT, landscapeVarietyAt } from './world-content.js';
+import { createLandscapeCellGrid, landscapeIndexFromCellGrid, LANDSCAPE_TINT_FLAT, landscapeVarietyAt } from './world-content.js';
 import { explorationFogTierAt } from '../systems/exploration.js';
 
 export const FRONTIER_NEAR_SAMPLES = 2;
@@ -200,6 +200,7 @@ function createChunkBake(cx, cy, tier) {
         biomes: new Uint8Array(gridW * gridW),
         // Prompt 7: 0 = no variety (legacy or water), 1..29 = a regional landscape.
         varieties: new Uint8Array(gridW * gridW),
+        varietyGrid: null,
         seed, sea, climate, highRelief, season, snow, seasonStrength, seasonKey,
         gridRow: 0, gridX: 0, pixelRow: 0, pixelX: 0, complete: false,
         bakedFrame: -1,
@@ -295,6 +296,10 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         size, gridW, heights, moistures, temperatures, biomes, varieties, data,
         seed, sea, climate, highRelief, season, snow, seasonStrength,
     } = chunk;
+    // Precompute the few landscape cells around the chunk once so the grid
+    // sampling below is plain arithmetic instead of thousands of cell lookups.
+    const varietyGrid = chunk.varietyGrid
+        || (chunk.varietyGrid = createLandscapeCellGrid(chunk.cx * FRONTIER_CHUNK, chunk.cy * FRONTIER_CHUNK, size, size, { seed, sea, climate }));
     for (;;) {
         // Sample only the grid rows the next pixel row needs. The south tint
         // lookup needs one row beyond the current pixel row. Work in small
@@ -314,7 +319,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
                 biomes[index] = BIOME_INDEX.get(sample.biome) ?? 0;
                 // Legacy samples and open water keep 0 so the heartland bake
                 // and every sea lane stay pixel-identical to earlier builds.
-                varieties[index] = sample.legacy ? 0 : landscapeIndexAt(wx, wy, sample) + 1;
+                varieties[index] = landscapeIndexFromCellGrid(varietyGrid, wx, wy, sample) + 1;
             }
             chunk.gridX = gridEnd;
             if (gridEnd >= gridW) {
@@ -428,6 +433,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         chunk.temperatures = null;
         chunk.biomes = null;
         chunk.varieties = null;
+        chunk.varietyGrid = null;
         chunk.data = null;
         chunk.image = null;
         chunk.sample = null;

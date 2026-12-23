@@ -1489,7 +1489,8 @@ const SYSTEM_SPECS = [
                 { file: "js/world/world-content-data.js", symbol: "LANDSCAPE_VARIETIES", role: "landscape-catalog" },
                 { file: "js/world/world-content.js", symbol: "landscapeVarietyAt", role: "coherent-selection" },
                 { file: "js/world/world-content.js", symbol: "matchesLandscapeVariant", role: "terrain-rules" },
-                { file: "js/world/chunk-store.js", symbol: "varieties[index] = sample.legacy ? 0 : landscapeIndexAt(wx, wy, sample) + 1", role: "frontier-bake-variety" },
+                { file: "js/world/world-content.js", symbol: "landscapeIndexFromCellGrid", role: "chunk-cell-grid" },
+                { file: "js/world/chunk-store.js", symbol: "varieties[index] = landscapeIndexFromCellGrid(varietyGrid, wx, wy, sample) + 1", role: "frontier-bake-variety" },
                 { file: "js/world/chunk-store.js", symbol: "varietyWash", role: "smoothed-tint-mix" }
             ],
             tests: ["tests/world/world-content.test.js"]

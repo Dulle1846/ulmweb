@@ -175,13 +175,11 @@ function varietyForCell(cx, cy, ctx) {
  * Voronoi so neighbouring samples share one regional identity. Legacy tiles
  * and open water return null.
  */
-export function landscapeVarietyAt(wx, wy, sample, context = {}) {
-    if (sample && sample.legacy) return null;
-    if (sample && sample.biome === "water") return null;
+function landscapeIndexAtPosition(wx, wy, sample, context = {}) {
     const ctx = contextDefaults(context);
     const gx = Number(wx) / LANDSCAPE_CELL_TILES;
     const gy = Number(wy) / LANDSCAPE_CELL_TILES;
-    if (!Number.isFinite(gx) || !Number.isFinite(gy)) return null;
+    if (!Number.isFinite(gx) || !Number.isFinite(gy)) return -1;
     const ix = Math.floor(gx), iy = Math.floor(gy);
     let best = -2, bestDist = Infinity;
     for (let oy = 0; oy <= 1; oy++) {
@@ -197,17 +195,84 @@ export function landscapeVarietyAt(wx, wy, sample, context = {}) {
         }
     }
     if (best === -2) {
-        if (!sample) return null;
-        const fallback = fallbackLandscapeIndex({ ...sample, sea: sample.sea ?? ctx.sea }, ctx.seed);
-        return fallback >= 0 ? LANDSCAPE_VARIETIES[fallback] : null;
+        if (!sample) return -1;
+        const fallback = fallbackLandscapeIndex(sample.sea === undefined ? { ...sample, sea: ctx.sea } : sample, ctx.seed);
+        return fallback >= 0 ? fallback : -1;
     }
-    return LANDSCAPE_VARIETIES[best] || null;
+    return best >= 0 ? best : -1;
+}
+
+export function landscapeVarietyAt(wx, wy, sample, context = {}) {
+    if (sample && (sample.legacy || sample.biome === "water")) return null;
+    const index = landscapeIndexAtPosition(wx, wy, sample, context);
+    return LANDSCAPE_VARIETIES[index] || null;
 }
 
 export function landscapeIndexAt(wx, wy, sample, context = {}) {
-    if (sample && sample.legacy) return -1;
-    const entry = landscapeVarietyAt(wx, wy, sample, context);
-    return entry ? LANDSCAPE_VARIETIES.indexOf(entry) : -1;
+    if (sample && (sample.legacy || sample.biome === "water")) return -1;
+    return landscapeIndexAtPosition(wx, wy, sample, context);
+}
+
+/**
+ * Precomputes the few Voronoi cells around one chunk so a bake can resolve the
+ * regional landscape for thousands of grid samples without repeating cell
+ * hashes, cache keys or object graph work on the low-end frame budget.
+ */
+export function createLandscapeCellGrid(x0, y0, width, height, context = {}) {
+    const ctx = contextDefaults(context);
+    const cell = LANDSCAPE_CELL_TILES;
+    const baseCx = Math.floor((Number(x0) - 1) / cell);
+    const baseCy = Math.floor((Number(y0) - 1) / cell);
+    const lastCx = Math.floor((Number(x0) + Number(width)) / cell) + 1;
+    const lastCy = Math.floor((Number(y0) + Number(height)) / cell) + 1;
+    const cols = Math.max(1, Math.min(6, lastCx - baseCx + 1));
+    const rows = Math.max(1, Math.min(6, lastCy - baseCy + 1));
+    const centres = new Float64Array(cols * rows * 2);
+    const indices = new Int16Array(cols * rows);
+    for (let cy = 0; cy < rows; cy++) {
+        for (let cx = 0; cx < cols; cx++) {
+            const gx = baseCx + cx, gy = baseCy + cy;
+            const [px, py] = cellCentre(gx, gy, ctx.seed);
+            const p = (cy * cols + cx) * 2;
+            centres[p] = px;
+            centres[p + 1] = py;
+            indices[cy * cols + cx] = varietyForCell(gx, gy, ctx);
+        }
+    }
+    return { ctx, baseCx, baseCy, cols, rows, centres, indices };
+}
+
+export function landscapeIndexFromCellGrid(grid, wx, wy, sample) {
+    if (sample && (sample.legacy || sample.biome === "water")) return -1;
+    if (!grid) return landscapeIndexAt(wx, wy, sample);
+    const x = Number(wx), y = Number(wy);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return -1;
+    const cell = LANDSCAPE_CELL_TILES;
+    const ix = Math.floor(x / cell) - grid.baseCx;
+    const iy = Math.floor(y / cell) - grid.baseCy;
+    let best = -2, bestDist = Infinity;
+    for (let oy = 0; oy <= 1; oy++) {
+        const cy = iy + oy;
+        if (cy < 0 || cy >= grid.rows) continue;
+        for (let ox = 0; ox <= 1; ox++) {
+            const cx = ix + ox;
+            if (cx < 0 || cx >= grid.cols) continue;
+            const at = cy * grid.cols + cx;
+            const p = at * 2;
+            const dx = grid.centres[p] - x, dy = grid.centres[p + 1] - y;
+            const dist = dx * dx + dy * dy;
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = grid.indices[at];
+            }
+        }
+    }
+    if (best === -2) {
+        if (!sample) return -1;
+        const fallback = fallbackLandscapeIndex(sample.sea === undefined ? { ...sample, sea: grid.ctx.sea } : sample, grid.ctx.seed);
+        return fallback >= 0 ? fallback : -1;
+    }
+    return best >= 0 ? best : -1;
 }
 
 export { LANDSCAPE_TINT_FLAT };
