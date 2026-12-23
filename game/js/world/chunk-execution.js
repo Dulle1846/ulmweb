@@ -294,7 +294,8 @@ export function createChunkStreamer(options = {}) {
         if (queued.has(record.key) || inFlight.has(record.key) || localJob?.record?.key === record.key) return;
         // Backpressure: a full queue defers this request to a later update
         // instead of dropping already queued work. The record returns to
-        // NOT_GENERATED so the next planner pass requests it again.
+        // NOT_GENERATED so the next planner pass requests it again. No queued
+        // job is discarded at this cap; queueDrops stays 0.
         if (queue.length >= (Number(profile.maxQueue) || 24)) {
             if (record.state === CHUNK_STATE.QUEUED) {
                 transition(record, CHUNK_STATE.NOT_GENERATED, 'queue-backpressure');
