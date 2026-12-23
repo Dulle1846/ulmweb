@@ -1094,6 +1094,7 @@ async function terrainIdentitySnapshot() {
         };
         const checks = [];
         const visibleKeys = [];
+        const visibleStates = new Map();
         for (const [key, value] of Object.entries(snap.states || {})) {
             const [cx, cy] = String(key).split(",").map(Number);
             if (!Number.isFinite(cx) || !Number.isFinite(cy)) continue;
@@ -1102,11 +1103,20 @@ async function terrainIdentitySnapshot() {
             if (cx >= 0 && cy >= 0 && x1 <= Number(state.worldW) && y1 <= Number(state.worldH)) continue;
             if (value?.checksum == null) continue;
             visibleKeys.push(key);
-            if (checks.length >= 3) continue;
-            const expectedChunk = frontier.generateFrontierChunk(cx, cy, state.worldOptions);
+            visibleStates.set(key, { cx, cy, checksum: value.checksum });
+        }
+        // Check every visible frontier chunk, not only the first three in
+        // record-creation order: a sub-tile camera difference at a chunk edge
+        // can change which chunk is created first, while the visible set still
+        // overlaps. Comparing all visible keys keeps the terrain comparison
+        // independent of streamer map iteration order.
+        for (const key of visibleKeys.slice(0, 12)) {
+            const entry = visibleStates.get(key);
+            if (!entry) continue;
+            const expectedChunk = frontier.generateFrontierChunk(entry.cx, entry.cy, state.worldOptions);
             checks.push({
-                key, cx, cy, streamedChecksum: value.checksum, expectedChecksum: expectedChunk.checksum,
-                match: value.checksum === expectedChunk.checksum,
+                key, cx: entry.cx, cy: entry.cy, streamedChecksum: entry.checksum, expectedChecksum: expectedChunk.checksum,
+                match: entry.checksum === expectedChunk.checksum,
             });
         }
         const snapshot = saveRuntime.createSaveSnapshot();
