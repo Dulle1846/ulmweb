@@ -1051,6 +1051,16 @@ function verifyPlayerChanges(label, fingerprint, { allowTreeGrowth = false, expe
     }
 }
 
+async function waitForVisibleFrontierSnapshot(maxMs = 15000) {
+    const started = Date.now();
+    let snapshot = await terrainIdentitySnapshot();
+    while (((snapshot.visibleKeys || []).length === 0 || (snapshot.checks || []).length === 0) && Date.now() - started < maxMs) {
+        await page.waitForTimeout(300);
+        snapshot = await terrainIdentitySnapshot();
+    }
+    return snapshot;
+}
+
 async function terrainIdentitySnapshot() {
     return page.evaluate(async () => {
         const [{ state }, streamer, frontier, saveRuntime] = await Promise.all([
@@ -2988,7 +2998,10 @@ try {
     check(auditAfterReloadSave.uniqueChunkKeys === auditAfterReloadSave.chunkKeys, "flow (e): resave must not duplicate meta chunk keys");
     check(auditAfterReloadSave.orphanChunkKeys.length === 0 && auditAfterReloadSave.foreignChunkKeys === 0, "flow (e): resave must not leave orphan records");
     check(Number(auditAfterReloadSave.metaRevision) === Number(revisionAfterResaveFirst), "flow (e): an unchanged save after reload must keep the committed revision unchanged");
-    const terrainAfterReload = await terrainIdentitySnapshot();
+    // After a mass reload the streamer can publish its states a few frames after
+    // the restore report, and this proof used to read the terrain snapshot once
+    // and fail with an empty visible set when the frame had not landed yet.
+    const terrainAfterReload = await waitForVisibleFrontierSnapshot();
     const terrainReloadMatch = compareTerrainSnapshots(terrainAfterMass, terrainAfterReload);
     check(terrainReloadMatch.commonCount > 0, "flow (e): mass reload must render at least one of the same visible frontier chunks for terrain comparison");
     check(terrainReloadMatch.allMatch, `flow (e): terrain checksums must be identical before and after the mass reload: ${JSON.stringify(terrainReloadMatch)}`);
