@@ -87,6 +87,7 @@ export function drawWorldContentMarkers(ctx, zoom, cam, canvas) {
     // Far overview zoom packs dozens of markers into a few pixels; skipping
     // them there keeps the low-end frame budget while normal play zoom shows
     // every discovery clearly.
+    // Marker cutoff: below 24 px per cell the draw pass returns 0 markers.
     if (!(cellPx >= 24) || !ctx) return 0;
     const viewW = Number(canvas?.width) || 1;
     const viewH = Number(canvas?.height) || 1;
