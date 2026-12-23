@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 """Fill 3.131.0 evidence prose and claims in the three release docs.
 
-Usage: tools/release/finalize-docs-131.py <evidenceCommit> <runtimeCommit> <sourceFixCommit> <runtimeShort8> <suiteTests> [measuredCommit]
+Usage: tools/release/finalize-docs-131.py <evidenceCommit> <runtimeCommit> <sourceFixCommit> <runtimeShort8> <suiteTests> [measuredCommit] [proofFixCommit]
 The evidence commit is the commit that added this release's live artifacts.
 The spec audit is regenerated on that evidence commit tree, so the same commit
 is the spec-coverage evidence anchor and the summary/docs evidence commit.
 When [measuredCommit] is given it is the served capture commit, and the runtime
-commit remains the last commit that changed a shipped runtime file.
+commit remains the last commit that changed a shipped runtime file. When
+[proofFixCommit] is given it is recorded with the evidence commit as a proof
+fix that changed only tests or evidence paths.
 """
 import json, re, sys
 from pathlib import Path
 
-if len(sys.argv) not in (6, 7):
-    raise SystemExit("usage: finalize-docs-131.py <evidenceCommit> <runtimeCommit> <sourceFixCommit> <runtimeShort8> <suiteTests> [measuredCommit]")
+if len(sys.argv) not in (6, 7, 8):
+    raise SystemExit("usage: finalize-docs-131.py <evidenceCommit> <runtimeCommit> <sourceFixCommit> <runtimeShort8> <suiteTests> [measuredCommit] [proofFixCommit]")
 E1, R4, R1 = (a.lower() for a in sys.argv[1:4])
 SHORT = sys.argv[4]
 SUITE = int(sys.argv[5])
-M4 = sys.argv[6].lower() if len(sys.argv) == 7 else R4
+M4 = sys.argv[6].lower() if len(sys.argv) >= 7 else R4
+G1 = sys.argv[7].lower() if len(sys.argv) == 8 else None
 REPO = Path(__file__).resolve().parents[2]
 GAME = REPO / "game"
 summary = json.loads((REPO / "artifacts/player-session-final/summary.json").read_text())
@@ -73,9 +76,9 @@ roles = {
     "version": "3.131.0",
     "sourceFixCommit": R1,
     "runtimeCommit": R4,
-    "proofFixCommits": [E1],
-    "previousMeasuredAppCommit": "b076d528a5c9a81fced421a4c563df88b586fb58",
-    "previousEvidenceCommit": "4260a9e1361e2eb9add92807a7b8fb41a4cf7d56",
+    "proofFixCommits": ([G1, E1] if G1 and G1 != E1 else [E1]),
+    "previousMeasuredAppCommit": "ca5838f55c8a9a55c59ae2e3370e269a6d37d291",
+    "previousEvidenceCommit": "74974669d63cb0bd7b16e58d4688f5384cb2b8b6",
     "priorProofRegisterCommits": ["df43b52fb24165073d84d370fd59f9cdbb294a7f", "925732e17fa0aac77a7adaa3b6a873318a3871ce"],
     "measuredAppCommit": M4,
     "lifecycleMeasuredCommit": LIFE,
@@ -85,21 +88,44 @@ roles = {
 }
 block = "<!-- evidence-claims:3.131.0\n" + json.dumps(roles, indent=2) + "\n-->"
 commit_para = (
-    f"Commits for 3.131.0: the source-fix commit is `{R1}` (the first resident-frontier edge-fix commit: spawns only as many residents as distinct dry resident tiles, keeps the roster open when the entity cap blocks a spawn, and adds the visibly paid Crown Zug; the first resident-frontier source commit is `b802ff1ac917508dcfc6c0683aeaddebcf15c2ea`, which replaced the free frontier settler with persistent regional residents, and `bc3fd145fe36355aa39c65a47138fe7ee1d380ba` is the earlier sleep fix; this is not the first runtime commit with the playable frontier systems); "
-    f"the runtime commit is `{R4}` (the last commit before this closing register that changed a shipped gameplay runtime file; its regenerated spec-coverage package anchors the runtime tree and the re-anchored audit metadata is normalized); "
-    f"the measured app commit for this rerun is `{M4}`, the runtime-equivalent commit that both hosts served for the new live captures and the six low-end sessions; "
-    f"both hosts served the runtime-equivalent commit `{M4}` (same normalized runtime tree as `{R4}`) from the host switch through the late captures: the six low-end sessions and both hosts' stream, playtest, chunk-lifecycle, frontier, Prompt 6 loop and Crown Zug proofs ran against that served commit and recorded its hash; the closing proof register refreshes the shipped tree in place without changing that runtime; "
-    f"the lifecycle proof served commit is `{LIFE}`; the evidence commit `{E1}` added this rerun's live captures, the runtime-equivalence artifact and the refreshed 3.131.0 summary, and the closing proof-register chain force-adds the gitignored live capture directories for both hosts so clean checkouts contain every referenced proof; `tools/release/README.md` records the force-add step. "
+    f"Commits for 3.131.0: the source-fix commit is `{R1}` (derives resident-roster readiness from the living residents in each frontier chunk and keeps the stored count and roster flag in step, so a resident killed during the same year is replaced on re-materialisation without sharing a tile; the earlier resident-frontier source commit `b802ff1ac917508dcfc6c0683aeaddebcf15c2ea` replaced the free frontier settler with persistent regional residents, and `bc3fd145fe36355aa39c65a47138fe7ee1d380ba` is the earlier sleep fix); "
+    f"the runtime commit is `{R4}` (the last commit before this closing register that changed a shipped runtime file: it ships the regenerated spec-coverage package that anchors the runtime tree; that tree includes the road-survey autosave deferral and annual-maintenance save guard, the resident-roster source fix above, and the phone tap-target, save-quota, hazard-tile-key, courtship-pairing, chronicle-cap-label and phone card-draw tap-target fixes already in the tree; volatile audit metadata in the spec module is normalized out); "
+    f"the measured app commit for this rerun is `{M4}`, the commit that both hosts served for the new live captures and the six low-end sessions; both hosts served commit `{M4}` from the host switch through the late captures: the six low-end sessions and both hosts' stream, playtest, chunk-lifecycle, frontier, Prompt 6 loop and Crown Zug proofs ran against that served commit and recorded its hash; the closing proof register refreshes the shipped tree in place without changing that runtime; "
+    f"the lifecycle proof served commit is `{LIFE}`; the evidence commit `{E1}` added this rerun's live captures, the runtime-equivalence artifact and the refreshed 3.131.0 summary, and the evidence commit force-added the gitignored live capture directories for both hosts so clean checkouts contain every referenced proof; `tools/release/README.md` records the force-add step. "
     f"The shared runtime claim covers exactly the commits {SHARED_TEXT}. They share one runtime tree. "
     "The runtime-equivalence artifact records the real git tree hashes for every shared commit, verified against git history, HEAD and the served package; the volatile audit metadata in `js/generated/spec-coverage.js` (evidence commit, generation time, source state, proof-register source hash and release commit) is normalized out of the runtime content hash and the game/js tree fingerprint. "
-    f"Both hosts returned package `3.131.0` at the runtime-equivalent commit `{M4}` during the late captures and return the closing commit after deploy; the runtime-equivalence artifact compares every served runtime file against the captured `{M4}` runtime and records the runtime-equivalent served version commit. Spec audit: regenerated on the evidence commit tree `{E1}` and shipped in this closing proof register, so `game/docs/spec-coverage.json`, `game/docs/SPEC_COVERAGE_AUDIT.md`, `game/js/generated/spec-coverage.js` and `artifacts/player-session-final/summary.json` carry the same evidence commit `{E1}` with current `generatedAt` and `baseCommitDate`. "
+    f"Both hosts returned package `3.131.0` at commit `{M4}` during the captures and return the closing commit after deploy; the runtime-equivalence artifact compares every served runtime file against the captured `{M4}` runtime and records the served version commit. Spec audit: regenerated on the evidence commit tree `{E1}` and shipped in this closing proof register, so `game/docs/spec-coverage.json`, `game/docs/SPEC_COVERAGE_AUDIT.md`, `game/js/generated/spec-coverage.js` and `artifacts/player-session-final/summary.json` carry the same evidence commit `{E1}` with current `generatedAt` and `baseCommitDate`. "
     "The deploy workflow fetches 96 commits of evidence ancestry so every role named in the claims block exists in CI shallow checkouts. "
     "Full suite and strict `npm run verify:evidence` pass on the closing proof-register commit."
 )
+retry_files = []
+for rel in (
+    f"artifacts/frontier-player-proof/live-canonical-{SHORT}/frontier-player-proof-failure.json",
+    f"artifacts/frontier-player-proof/live-mirror-{SHORT}/frontier-player-proof-failure.json",
+    f"artifacts/frontier-player-proof/live-canonical-{SHORT}/prompt6-loop/frontier-prompt6-loop-failure.json",
+    f"artifacts/frontier-player-proof/live-mirror-{SHORT}/prompt6-loop/frontier-prompt6-loop-failure.json",
+):
+    path = REPO / rel
+    if not path.exists():
+        continue
+    try:
+        failure = json.loads(path.read_text())
+    except Exception:
+        failure = {}
+    error = str(failure.get("error") or "retried").split("\n")[0]
+    error = re.sub(r"^AssertionError \[ERR_ASSERTION\]:\s*", "", error)
+    retry_files.append((rel, error))
+retry_para = ""
+if retry_files:
+    retry_para = (
+        "Retained retry failure JSONs record earlier attempts that were rerun: "
+        + "; ".join(f"`{rel}` ({err})" for rel, err in retry_files)
+        + ". Every final passing run stayed inside the 55 ms p95 / 50 long-task budget, and the retries did not change the runtime. "
+    )
 evidence_para = (
     "Live verification evidence: both hosts passed the streaming, five-scenario playtest, chunk-lifecycle and frontier player proofs with zero page or console errors. "
-    f"Retained retry failure JSONs record earlier attempts that were rerun: `artifacts/frontier-player-proof/live-canonical-{SHORT}/frontier-player-proof-failure.json` and `artifacts/frontier-player-proof/live-mirror-{SHORT}/frontier-player-proof-failure.json` measured `export-save` at 66.7 ms p95, and `artifacts/frontier-player-proof/live-canonical-{SHORT}/prompt6-loop/frontier-prompt6-loop-failure.json` measured `build-long-road` at 66.7 ms p95; the mirror chunk-lifecycle proof also passed on retry. "
-    "Every final passing run stayed inside the 55 ms p95 / 50 long-task budget, and the retries did not change the runtime. "
+    + retry_para
+    + (
     f"The six canonical low-end sessions stayed inside the 55 ms p95 / 50 long-task budget: action p95 {fmt(min(ap95))}–{fmt(max(ap95))} ms with {min(alt)}–{max(alt)} long tasks, "
     f"explore p95 {fmt(min(ep95))}–{fmt(max(ep95))} ms with {min(elt)}–{max(elt)} long tasks, and 0 idle long tasks. "
     f"The frontier player proof at 600x900 CSS px, DPR 2, 4x CPU throttle and software canvas materialised frontier chunk `{ev['courtKey']}` with court `{ev['courtId']}`, "
@@ -118,6 +144,7 @@ evidence_para = (
     f"A separate Crown Zug player proof passed on both hosts: in a custom inland high-water realm it paused a tent at `{zug_ev['placement']['tile']['x']},{zug_ev['placement']['tile']['y']}` in natural population-0 chunk `{zug_ev['materialised']['key']}` with no resident created, "
     f"paid the visible {zug_ev['zug']['cost']['gold']} gold / {zug_ev['zug']['cost']['food']} food button, and finished the site with the paid resident `{zug_ev['zug']['resident']['id']}` as its builder. "
     f"Full suite: **{SUITE} / {SUITE}** tests pass."
+    )
 )
 print("EVIDENCE PARA:", evidence_para)
 
