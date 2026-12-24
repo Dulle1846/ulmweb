@@ -19,7 +19,7 @@ replace the former git-ignored copies under `game/artifacts/p4-tools/`.
   and low-end session. It changes only release tooling and the committed-tree
   spec audit metadata on top of `987b2190`, so it shares the `987b2190` runtime
   tree.
-- **evidence commit** (`E`): `<E>`, the commit that first adds this register's
+- **evidence commit** (`E`): `54c8812a4d347066702755982f10717eadcac150`, the commit that first adds this register's
   six low-end sessions, the live captures under `live-*-08f280ad/`, both Prompt 7
   world-content proofs under `artifacts/p7-world-content/live-*-08f280ad/`,
   `runtime-equivalence-08f280ad.json` and the refreshed summary.
@@ -122,10 +122,10 @@ All commands run from the repository root unless noted.
 
    ```sh
    cd game && npm run spec:audit && cd ..
-   node tools/release/sync-summary-audit.mjs <E> <suiteTests>
+   node tools/release/sync-summary-audit.mjs 54c8812a4d347066702755982f10717eadcac150 <suiteTests>
    KAC_RUNTIME_CODE_COMMIT=<RT> KAC_SERVED_VERSION_COMMIT=<R> \
-     node tools/release/build-runtime-equivalence.mjs <R> 3.131.0 artifacts/player-session-final/runtime-equivalence-<R8>.json <E>
-   python3 tools/release/finalize-docs-131.py <E> <RT> 987b219080d89fa576536376dab039d1cbdf228b <R8> <suiteTests> <R>
+     node tools/release/build-runtime-equivalence.mjs <R> 3.131.0 artifacts/player-session-final/runtime-equivalence-<R8>.json 54c8812a4d347066702755982f10717eadcac150
+   python3 tools/release/finalize-docs-131.py 54c8812a4d347066702755982f10717eadcac150 <RT> 987b219080d89fa576536376dab039d1cbdf228b <R8> <suiteTests> <R>
    ```
 
 7. Run the full local suite and the strict evidence gate, then commit the
@@ -142,5 +142,5 @@ All commands run from the repository root unless noted.
 
    ```sh
    KAC_RUNTIME_CODE_COMMIT=<RT> KAC_SERVED_VERSION_COMMIT=<HEAD> \
-     node tools/release/build-runtime-equivalence.mjs <HEAD> 3.131.0 /tmp/runtime-equivalence-final.json <R> <E>
+     node tools/release/build-runtime-equivalence.mjs <HEAD> 3.131.0 /tmp/runtime-equivalence-final.json <R> 54c8812a4d347066702755982f10717eadcac150
    ```
