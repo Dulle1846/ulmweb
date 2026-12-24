@@ -95,7 +95,7 @@ commit_para = (
     f"The shared runtime claim covers exactly the commits {SHARED_TEXT}. They share one runtime tree. "
     "The runtime-equivalence artifact records the real git tree hashes for every shared commit, verified against git history, HEAD and the served package; the volatile audit metadata in `js/generated/spec-coverage.js` (evidence commit, generation time, source state, proof-register source hash and release commit) is normalized out of the runtime content hash and the game/js tree fingerprint. "
     f"Both hosts returned package `3.131.0` at commit `{M4}` during the captures and return the closing commit after deploy; the runtime-equivalence artifact compares every served runtime file against the captured `{M4}` runtime and records the served version commit. Spec audit: regenerated on the evidence commit tree `{E1}` and shipped in this closing proof register, so `game/docs/spec-coverage.json`, `game/docs/SPEC_COVERAGE_AUDIT.md`, `game/js/generated/spec-coverage.js` and `artifacts/player-session-final/summary.json` carry the same evidence commit `{E1}` with current `generatedAt` and `baseCommitDate`. "
-    "The deploy workflow fetches 96 commits of evidence ancestry so every role named in the claims block exists in CI shallow checkouts. "
+    "The deploy workflow fetches 160 commits of evidence ancestry so every role named in the claims block exists in CI shallow checkouts. "
     "Full suite and strict `npm run verify:evidence` pass on the closing proof-register commit."
 )
 retry_files = []

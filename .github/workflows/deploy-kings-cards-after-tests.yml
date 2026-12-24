@@ -45,7 +45,7 @@ jobs:
           # claims against real git history. Deepen the commit/tree-only history
           # (no blobs) so those ancestor and diff checks have the full release
           # chain, including previous-release roles named in the claims block.
-          git -C .. fetch --no-tags --filter=blob:none --deepen=96 origin ulmweb-branch
+          git -C .. fetch --no-tags --filter=blob:none --deepen=160 origin ulmweb-branch
 
       - name: Run full game tests
         working-directory: game
