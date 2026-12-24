@@ -137,6 +137,15 @@ for rel in (
     error = str(failure.get("error") or "retried").split("\n")[0]
     error = re.sub(r"^AssertionError \[ERR_ASSERTION\]:\s*", "", error)
     retry_files.append((rel, error))
+for rel_path in sorted((REPO / "artifacts/p7-world-content").glob(f"live-*-{SHORT}/proof-failed-attempt-*.json")):
+    rel = rel_path.relative_to(REPO).as_posix()
+    try:
+        failure = json.loads(rel_path.read_text())
+    except Exception:
+        failure = {}
+    raw = "; ".join(str(item) for item in (failure.get("failures") or [])) or str(failure.get("error") or "retried")
+    error = re.sub(r"^CHECK FAILED:\s*", "", raw.split("\n")[0])
+    retry_files.append((rel, error))
 retry_para = ""
 if retry_files:
     retry_para = (
@@ -155,7 +164,7 @@ p7_para = (
     f"settlement {p7_settlement['name']} ({p7_settlement['typeId']}, reward {reward_text(p7_settlement)}, unlocks {unlock_text(p7_settlement)}, {len(p7_settlement['newRoutes'])} new trade route). "
     f"Four rendered stills compare the landscapes {', '.join(p7_shot_landscapes)} with the culture labels {', '.join(l['culture'] for l in p7c['landscapeShots'])}. "
     f"The cartographer and scout were appointed through the deck for {p7c['staff']['goldSpent']} gold and {p7c['staff']['foodSpent']} food; the scout patrol to {p7_disp['scout']['name']} cost {abs(p7_disp['scout']['goldDelta'])} gold and {abs(p7_disp['scout']['foodDelta'])} food, the observation watch to {p7_disp['observe']['name']} cost {abs(p7_disp['observe']['goldDelta'])} gold and {abs(p7_disp['observe']['foodDelta'])} food and the charting expedition to {p7_disp['chart']['name']} cost {abs(p7_disp['chart']['goldDelta'])} gold and {abs(p7_disp['chart']['foodDelta'])} food, and all three arrived: "
-    f"region {p7_out['scout']['id']} is {p7_out['scout']['tier']} with {p7_out['scout']['known']}/{p7_out['scout']['sites']} sites known, region {p7_out['observe']['id']} is {p7_out['observe']['tier']} with {p7_out['observe']['known']}/{p7_out['observe']['sites']} sites known and region {p7_out['chart']['id']} is charted with {p7_out['chart']['sitesCharted']} site charting and {p7_out['routesKnown']} known routes. "
+    f"region {p7_out['scout']['id']} is {p7_out['scout']['tier']} with {p7_out['scout']['known']}/{p7_out['scout']['sites']} sites known, region {p7_out['observe']['id']} is {p7_out['observe']['tier']} with {p7_out['observe']['known']}/{p7_out['observe']['sites']} sites known and region {p7_out['chart']['id']} is charted with its sites charted ({p7_out['chart']['explored']} tiles explored) and {p7_out['routesKnown']} known routes. "
     f"All six fog tiers were read from the live ledger and the map view: unknown, far-known, once seen, currently visible (the returned site reads `{p7c['unload']['returnedTier']['tierView']}`), long observed and scouted. "
     f"After travelling {p7c['unload']['distanceTiles']} tiles to region {p7c['unloadTravel']['name']} with the visible TRAVEL button, the first site's chunk `{p7c['unload']['chunkKey']}` read `{p7c['unload']['streamState']}` and its tile stayed explored in the `{p7c['unload']['tierHidden']}` tier. "
     f"The save exported through Settings, the page reloaded and the save imported through the start-screen Settings dialog with zero digest mismatches across exploration totals, regions, sites, staff, unlocks, routes, reports and tier views; the reloaded Explore deck showed {p7c['reload']['panelProgress']} progress and the remembered marker. "

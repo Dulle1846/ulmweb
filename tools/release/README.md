@@ -97,7 +97,9 @@ All commands run from the repository root unless noted.
 
    Each host writes `artifacts/p7-world-content/live-<side>-<R8>/proof.json`
    with its screenshots. The runner skips a host whose proof already passed
-   and retries a failed attempt up to three times.
+   and retries a failed attempt up to three times. When a failed attempt wrote
+   a proof, the runner keeps it beside the passing proof as
+   `proof-failed-attempt-<n>.json`; the docs retry paragraph lists it.
 
 5. Build the runtime-equivalence artifact and committed-tree spec audit, then
    commit the evidence `E` locally:
