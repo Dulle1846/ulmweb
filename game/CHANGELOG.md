@@ -55,11 +55,13 @@ Fill the endless frontier with playable content and persistent knowledge:
 - **Varied landscapes and always-visible markers** (`js/world/world-content.js`,
   `js/presentation/rendering/world-content-render.js`,
   `js/presentation/exploration-panel.js`, `js/systems/exploration.js`): the
-  landscape picker uses tolerant habitat probes, region headlines with
-  neighbour exclusion and a recursive anti-repeat, so the 200-press sweep
-  shows 17 of the 29 landscapes across 46 visited cells with no same-label
-  run longer than 2 cells and 10 distinct region headlines; restored saves
-  refresh their landscape labels. Site markers draw in three zoom bands (full
+  landscape picker uses tolerant habitat probes, five-probe region headlines
+  and a repeating priority-tile anti-repeat, so the 200-press sweep shows 16
+  of the 29 landscapes across 46 visited cells with no same-label run longer
+  than 2 cells, 1 same-label neighbour pair and 10 distinct region headlines;
+  the chunk cell grid resolves each cell lazily inside the sliced bake, so a
+  cold chunk costs about 5 ms across slices instead of 15-35 ms in one call;
+  restored saves refresh their landscape labels. Site markers draw in three zoom bands (full
   glyph at close zoom, a kind badge at landscape zoom and a kind pip at
   overview zoom) with dark kind marks, cream or dark resolved rings and
   dark-plate labels, so wonders, traces and settlements stay visible and

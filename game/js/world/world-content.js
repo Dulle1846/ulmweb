@@ -71,15 +71,28 @@ const POCKET_TILT = Object.freeze({
     "salt-marshes": 1.4
 });
 
-// Nine region probes at the same tiles the charted-region probes always used,
-// weighted so the region heart speaks loudest and the corners soften it.
+// Five region probes: the heart speaks loudest and the four edge midpoints
+// soften it. Five probes keep a cold region pool cheap while still reading
+// every shore and pocket that can host the headline.
 const REGION_PROBES = Object.freeze([
-    [32, 32, 4], [32, 6, 2], [6, 32, 2], [58, 32, 2], [32, 58, 2],
-    [6, 6, 1], [58, 6, 1], [6, 58, 1], [58, 58, 1]
+    [32, 32, 4], [32, 6, 2], [6, 32, 2], [58, 32, 2], [32, 58, 2]
 ]);
 const REGION_NEIGHBOURS = CELL_NEIGHBOURS;
 const REGION_HEADLINE_BOOST = 2.6;
+// Discount per neighbouring pool top that leads with the same label. The 1.6
+// discount thins out generalists while pocket labels keep their ground.
+const CELL_REPEAT_DISCOUNT = 1.6;
+// Cells resolve their choice in a fixed repeating priority tile of the four
+// parity classes: even-even yields to all three, even-odd yields to odd-even
+// and odd-odd, odd-even yields to odd-odd, and odd-odd takes its preference
+// as is. Every touching pair has a different parity, so the higher cell
+// resolves first and the lower one picks around it. The tile repeats, so a
+// cold cell resolves at most seventeen cells within three cells of it (four
+// deep) and never walks the whole map. The region headline uses the same tile.
+const CELL_TILE_RANK = Object.freeze([0, 2, 1, 3]);
 
+// Grid slots start at this sentinel; real choices are -2 or a variety index.
+const CELL_UNRESOLVED = -9;
 const cellCache = new Map();
 const poolCache = new Map();
 const prefCache = new Map();
@@ -282,11 +295,11 @@ function cellTopFor(cx, cy, ctx) {
 
 // ── region headline landscape ───────────────────────────────────────────────
 // A 64-tile charted region has one headline landscape for its card and its
-// TRAVEL landing view. Its candidates come from the nine probes; adjacent
-// regions resolve against each other in priority order (same rule as cells),
-// so no two touching regions wear the same headline and a run of one label
-// across region cards cannot form. Cells inside the region give the headline
-// a boosted draw so the region reads as that landscape on the map.
+// TRAVEL landing view. Its candidates come from five weighted probes; adjacent
+// regions resolve against each other in priority order (same tile and rule as
+// cells), so touching regions rarely share a headline and a run of one label
+// across region cards cannot form. Cells inside the region give its weighted
+// roll a boosted draw so the region reads as that landscape on the map.
 function regionPoolFor(rx, ry, ctx) {
     const key = `${ctx.seed}|${ctx.climate}|${ctx.shape}|${rx},${ry}`;
     const cached = regionPoolCache.get(key);
@@ -313,7 +326,7 @@ function regionPoolFor(rx, ry, ctx) {
         for (const [index, raw] of fit) {
             const base = LANDSCAPE_VARIETIES[index].weight || 1;
             const spread = Math.min(1, raw / base / weightSum);
-            const weight = Math.max(1, Math.round(raw * (1 + 2 * spread) * (1 + 0.6 * (1 - spread))));
+            const weight = Math.max(1, Math.round(raw * (1 + 2 * spread) * (1 + 1.6 * (1 - spread) * (1 - spread)) * (POCKET_TILT[LANDSCAPE_VARIETIES[index].id] || 1)));
             ranked.push({ index, weight, tie: hash32(ctx.seed + 12289, rx * 13 + index, ry * 17) });
             total += weight;
         }
@@ -331,43 +344,26 @@ function regionPoolFor(rx, ry, ctx) {
     return pool;
 }
 
+// A region's preference is a weighted roll over its own five-probe pool and
+// its priority is a seed hash. It reads no neighbour pool, so the headline of
+// a fresh region costs one pool.
 function regionPreferenceFor(rx, ry, ctx) {
     const key = `RF|${ctx.seed}|${ctx.climate}|${ctx.shape}|${rx},${ry}`;
     const cached = regionPrefCache.get(key);
     if (cached !== undefined) return cached;
     const pool = regionPoolFor(rx, ry, ctx);
-    let preference = null;
-    if (pool) {
-        const used = new Map();
-        for (let oy = -1; oy <= 1; oy++) {
-            for (let ox = -1; ox <= 1; ox++) {
-                if (ox === 0 && oy === 0) continue;
-                const other = regionPoolFor(rx + ox, ry + oy, ctx);
-                if (!other) continue;
-                used.set(other.top, (used.get(other.top) || 0) + 1);
-            }
-        }
-        const ranked = pool.ranked.map(candidate => ({
-            index: candidate.index,
-            weight: candidate.weight / (1 + 0.55 * (used.get(candidate.index) || 0)),
-            tie: candidate.tie
-        }));
-        let total = 0;
-        for (const candidate of ranked) total += candidate.weight;
-        let roll = unit(ctx.seed + 786433, rx, ry) * total;
-        let pref = ranked[ranked.length - 1].index;
-        for (const candidate of ranked) {
-            roll -= candidate.weight;
-            if (roll <= 0) { pref = candidate.index; break; }
-        }
-        ranked.sort((a, b) => (b.weight - a.weight) || (a.tie - b.tie));
-        preference = { pref, prio: hash32(ctx.seed + 917503, rx, ry), ranked };
-    }
+    const preference = pool
+        ? { pref: pool.top, prio: hash32(ctx.seed + 917503, rx, ry), ranked: pool.ranked }
+        : null;
     if (regionPrefCache.size >= 512) regionPrefCache.clear();
     regionPrefCache.set(key, preference);
     return preference;
 }
 
+// A region keeps its preference unless a higher-priority touching region has
+// already taken it; then it picks the heaviest candidate none of them hold,
+// preferring a fresh landscape group. The priority tile repeats like the cell
+// tile, so a cold headline resolves at most seventeen regions, four deep.
 function regionVarietyFor(rx, ry, ctx) {
     const key = `${ctx.seed}|${ctx.climate}|${ctx.shape}|${rx},${ry}`;
     const cached = regionChoiceCache.get(key);
@@ -376,29 +372,25 @@ function regionVarietyFor(rx, ry, ctx) {
     let result = -2;
     if (mine) {
         result = mine.pref;
+        const rank = CELL_TILE_RANK[((ry & 1) << 1) | (rx & 1)];
         const taken = new Set();
         const takenGroups = new Set();
         for (const [dx, dy] of REGION_NEIGHBOURS) {
             const nx = rx + dx, ny = ry + dy;
-            const other = regionPreferenceFor(nx, ny, ctx);
-            if (!other) continue;
-            const higher = other.prio > mine.prio || (other.prio === mine.prio && (nx > rx || (nx === rx && ny > ry)));
-            if (!higher) continue;
+            if (CELL_TILE_RANK[((ny & 1) << 1) | (nx & 1)] <= rank) continue;
             const theirs = regionVarietyFor(nx, ny, ctx);
             if (theirs < 0) continue;
             taken.add(theirs);
             takenGroups.add(LANDSCAPE_VARIETIES[theirs].group);
         }
         if (taken.has(result)) {
-            const allowed = [];
-            const fresh = [];
+            let pick = null;
             for (const candidate of mine.ranked) {
                 if (taken.has(candidate.index)) continue;
-                allowed.push(candidate);
-                if (!takenGroups.has(LANDSCAPE_VARIETIES[candidate.index].group)) fresh.push(candidate);
+                if (!pick) pick = candidate;
+                if (!takenGroups.has(LANDSCAPE_VARIETIES[candidate.index].group)) { pick = candidate; break; }
             }
-            const pick = fresh.length ? fresh : allowed;
-            if (pick.length) result = pick[0].index;
+            if (pick) result = pick.index;
         }
     }
     if (regionChoiceCache.size >= 256) regionChoiceCache.clear();
@@ -407,9 +399,9 @@ function regionVarietyFor(rx, ry, ctx) {
 }
 
 // Step 2: neighbourhood diversity. The weighted draw is repeated with each
-// candidate discounted by how many of the 24 cells within two steps lead with
-// the same label, and the region's headline landscape gets a boost. Generalists
-// that fit every cell thin out, and a label that only fits a few cells wins the
+// candidate discounted by how many of the eight cells around it lead with the
+// same label, and the region's landscape roll gets a boost. Generalists that
+// fit every cell thin out, and a label that only fits a few cells wins the
 // ground where it actually occurs, so no label can stretch into a long
 // contiguous belt.
 function cellPreferenceFor(cx, cy, ctx) {
@@ -420,8 +412,8 @@ function cellPreferenceFor(cx, cy, ctx) {
     let preference = null;
     if (pool) {
         const used = new Map();
-        for (let dy = -2; dy <= 2; dy++) {
-            for (let dx = -2; dx <= 2; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
                 if (dx === 0 && dy === 0) continue;
                 const other = cellTopFor(cx + dx, cy + dy, ctx);
                 if (!other) continue;
@@ -430,10 +422,13 @@ function cellPreferenceFor(cx, cy, ctx) {
         }
         const regionX = Math.floor((cx * LANDSCAPE_CELL_TILES + LANDSCAPE_CELL_TILES * 0.5) / REGION_TILES);
         const regionY = Math.floor((cy * LANDSCAPE_CELL_TILES + LANDSCAPE_CELL_TILES * 0.5) / REGION_TILES);
-        const headline = regionVarietyFor(regionX, regionY, ctx);
+        // The cell boost reads the region's own weighted roll (one pool), not
+        // its resolved headline, so a cold chunk never waits on a chain of
+        // touching regions; the headline itself is resolved for region cards.
+        const headline = regionPreferenceFor(regionX, regionY, ctx)?.pref ?? -2;
         const ranked = pool.ranked.map(candidate => ({
             index: candidate.index,
-            weight: candidate.weight / (1 + 0.9 * (used.get(candidate.index) || 0))
+            weight: candidate.weight / (1 + CELL_REPEAT_DISCOUNT * (used.get(candidate.index) || 0))
                 * (candidate.index === headline ? REGION_HEADLINE_BOOST : 1),
             tie: candidate.tie
         }));
@@ -453,12 +448,12 @@ function cellPreferenceFor(cx, cy, ctx) {
     return preference;
 }
 
-// Step 3: a cell keeps its preference unless a higher-priority neighbour has
-// already taken it. Every cell resolves its choice against its higher-priority
-// neighbours' choices; because that dependency only walks up the strict
-// priority order, the resolution is acyclic and deterministic for any cell in
-// any order. A lower-priority neighbour always yields, so two adjacent cells
-// never share a landscape and a long contiguous run of one label cannot form.
+// Step 3: a cell keeps its preference unless a higher-priority neighbour picks
+// it first. Priority comes from a repeating 2x2 tile so every touching pair has
+// a fixed winner and a fixed loser: the winner resolves on its own preference,
+// the loser picks the heaviest candidate the winner did not take. The tile
+// repeats, so a cold cell resolves at most seventeen cells, four deep, and the
+// result is the same no matter what order the map asks for cells.
 let resolutionDepth = 0;
 let resolutionMaxDepth = 0;
 let resolutionCells = 0;
@@ -474,14 +469,12 @@ function varietyForCell(cx, cy, ctx) {
     if (resolutionDepth > resolutionMaxDepth) resolutionMaxDepth = resolutionDepth;
     if (mine) {
         result = mine.pref;
+        const rank = CELL_TILE_RANK[((cy & 1) << 1) | (cx & 1)];
         const taken = new Set();
         const takenGroups = new Set();
         for (const [dx, dy] of CELL_NEIGHBOURS) {
             const nx = cx + dx, ny = cy + dy;
-            const other = cellPreferenceFor(nx, ny, ctx);
-            if (!other) continue;
-            const higher = other.prio > mine.prio || (other.prio === mine.prio && (nx > cx || (nx === cx && ny > cy)));
-            if (!higher) continue;
+            if (CELL_TILE_RANK[((ny & 1) << 1) | (nx & 1)] <= rank) continue;
             const theirChoice = varietyForCell(nx, ny, ctx);
             if (theirChoice < 0) continue;
             taken.add(theirChoice);
@@ -658,9 +651,11 @@ export function landscapeIndexAt(wx, wy, sample, context = {}) {
 }
 
 /**
- * Precomputes the few Voronoi cells around one chunk so a bake can resolve the
+ * Plans the few Voronoi cells around one chunk so a bake can resolve the
  * regional landscape for thousands of grid samples without repeating cell
- * hashes, cache keys or object graph work on the low-end frame budget.
+ * hashes, cache keys or object graph work on the low-end frame budget. Cell
+ * choices stay unresolved until the bake loop first asks for them, so the
+ * cold pool work lands inside the sliced bake instead of one blocking call.
  */
 export function createLandscapeCellGrid(x0, y0, width, height, context = {}) {
     const ctx = contextDefaults(context);
@@ -672,7 +667,10 @@ export function createLandscapeCellGrid(x0, y0, width, height, context = {}) {
     const cols = Math.max(1, Math.min(6, lastCx - baseCx + 1));
     const rows = Math.max(1, Math.min(6, lastCy - baseCy + 1));
     const centres = new Float64Array(cols * rows * 2);
-    const indices = new Int16Array(cols * rows);
+    // A cell index stays CELL_UNRESOLVED until the bake loop first asks for
+    // it, so creating the grid plans the work and each slice pays only for the
+    // cells it touches.
+    const indices = new Int16Array(cols * rows).fill(CELL_UNRESOLVED);
     for (let cy = 0; cy < rows; cy++) {
         for (let cx = 0; cx < cols; cx++) {
             const gx = baseCx + cx, gy = baseCy + cy;
@@ -680,7 +678,6 @@ export function createLandscapeCellGrid(x0, y0, width, height, context = {}) {
             const p = (cy * cols + cx) * 2;
             centres[p] = px;
             centres[p + 1] = py;
-            indices[cy * cols + cx] = varietyForCell(gx, gy, ctx);
         }
     }
     return { ctx, baseCx, baseCy, cols, rows, centres, indices };
@@ -707,7 +704,12 @@ export function landscapeIndexFromCellGrid(grid, wx, wy, sample) {
             const dist = dx * dx + dy * dy;
             if (dist < bestDist) {
                 bestDist = dist;
-                best = grid.indices[at];
+                let index = grid.indices[at];
+                if (index === CELL_UNRESOLVED) {
+                    index = varietyForCell(grid.baseCx + cx, grid.baseCy + cy, grid.ctx);
+                    grid.indices[at] = index;
+                }
+                best = index;
             }
         }
     }
@@ -796,10 +798,10 @@ function siteId(prefix, rx, ry, index) {
 function buildRegionContent(rx, ry, ctx) {
     const seed = hash32(ctx.seed + 8191, rx, ry);
     const name = regionName(ctx.seed, rx, ry);
-    // Regional landscape: the headline chosen from the region's nine probes,
-    // resolved against touching regions. It is the same variety the cells in
-    // this region are boosted toward, so the card label, the TRAVEL landing
-    // view and the map all name one landscape.
+    // Regional landscape: the headline chosen from the region's five probes,
+    // resolved against touching regions. Cells in this region boost the same
+    // five-probe roll, so the card label, the TRAVEL landing view and the map
+    // normally name one landscape.
     const headlineIndex = regionVarietyFor(rx, ry, ctx);
     const landscape = headlineIndex >= 0 ? LANDSCAPE_VARIETIES[headlineIndex] : null;
     const culture = CULTURES[hash32(seed + 13, rx, ry) % CULTURES.length];

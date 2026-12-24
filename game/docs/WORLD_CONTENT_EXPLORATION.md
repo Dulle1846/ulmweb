@@ -37,26 +37,45 @@ query order:
    two probes (a local pocket), with a small `POCKET_TILT` for the lake-shore
    and salt-marsh signals.
 2. **Preference.** A weighted draw discounts each candidate by how many of the
-   24 cells within two steps lead with the same label and gives the cell's
-   region headline a 2.6x boost, so generalists thin out and pockets win the
-   ground where they occur.
+   eight cells around it lead with the same label (1.6 per neighbour) and gives
+   the cell's region landscape roll a 2.6x boost, so generalists thin out and
+   pockets win the ground where they occur.
 3. **Anti-repeat.** A cell keeps its preference unless a higher-priority cell
    among its eight neighbours already holds the same landscape; it then takes
-   its heaviest free candidate, preferring a different landscape group. Each
-   cell resolves against its higher-priority neighbours' choices only, so the
-   rule is acyclic and deterministic, and two adjacent cells never share a
-   landscape unless a cramped cell has no free candidate at all.
+   its heaviest free candidate, preferring a different landscape group.
+   Priority comes from a fixed repeating 2x2 tile of the four parity classes
+   (even-even yields to all three, even-odd yields to odd-even and odd-odd,
+   odd-even yields to odd-odd, odd-odd takes its preference as is). Every
+   touching pair has a different parity, so the rule is acyclic and
+   deterministic, and two adjacent cells never share a landscape unless a
+   cramped cell has no free candidate at all. Because the tile repeats, a cold
+   cell resolves at most seventeen cells within three cells of it, four deep,
+   instead of walking the map.
 
-A 64-tile charted region has one **headline** landscape, chosen the same way
-from nine weighted probes (heart 4, edge middles 2, corners 1) across touching
-regions, so touching regions never wear the same headline. Cells inside a
-region draw toward its headline, and the region card, the TRAVEL landing view
-and the map therefore name one landscape. In the shipped seed 204 temperate
+A 64-tile charted region has one **headline** landscape, built from five
+weighted probes (heart 4, four edge middles 2) and resolved across touching
+regions with the same priority tile, so touching regions rarely share a
+headline (the only ties are cramped regions with no free candidate). Cells
+inside a region boost the region's five-probe roll, and the region card, the
+TRAVEL landing view and the map normally name one landscape. The cell rule
+reads only probe pools and that roll, never a resolved headline.
+
+The chunk bake stays inside the low-end frame budget: `createLandscapeCellGrid`
+plans the centres of the cells around a chunk and leaves their choices
+unresolved, and `landscapeIndexFromCellGrid` resolves each cell the first time
+the sliced bake loop asks for it. A cold chunk therefore costs a few probe
+pools per slice instead of one blocking grid call: measured on the shipped
+profile the old eager rule blocked a cold chunk for 15-35 ms on a desktop CPU
+(108 ms terrain in the CI pan guard), while the lazy rule spends about 5 ms in
+total across slices with a first-slice burst under 3 ms. In the shipped seed 204 temperate
 inland world the player proof sweep (explored ground after a wide keyboard
-sweep) meets 17 of the 29 authored labels, with no contiguous run longer than
-two cells, and ten different headlines across the eleven entered land
-regions. `tests/world/world-content.test.js` pins that sweep at 15 or more
-labels, a longest run of at most two cells and eight or more region headlines.
+sweep) meets 16 of the 29 authored labels, with no contiguous run longer than
+two cells and one same-label neighbour pair, and ten different headlines
+across the entered land regions. `tests/world/world-content.test.js` pins the
+band at 15 or more labels, a longest run of at most two cells and eight or more
+region headlines, and checks that query order never changes a cell and that
+touching regions rarely share a headline (only a cramped region with no free
+candidate can repeat a neighbour).
 Sites, routes, names, cultures and kingdoms come from their own hashes and stay
 byte-identical to 3.131.0, so existing saves keep every placed site; only the
 landscape label, headline and tint refresh (section 9).
@@ -224,7 +243,7 @@ the same headline as the map.
   wonder reachability and weighted share across 14 climates, route hints and
   region key alignment, the seed 204 temperate inland sweep (15+ labels, no
   run longer than two cells, lake and wetland pockets present), order
-  independence and touching-region headlines, and the marker summary at
+  independence, the touching-region headline repeat rate, and the marker summary at
   overview, landscape and close zoom.
 - `tests/systems/exploration.test.js`: frontier sync, progress, all six fog
   tiers, unload-safe restore, malformed save rejection, staff, expedition
