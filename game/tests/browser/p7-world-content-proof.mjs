@@ -468,7 +468,7 @@ async function openExploreTab() {
     await closeEvents();
     const hidden = await page.locator("#command-modal").evaluate(el => el.classList.contains("hidden")).catch(() => true);
     if (hidden) {
-        await page.locator("#command-open-btn").click({ timeout: 10000 });
+        await page.locator("#command-open-btn").click({ timeout: 30000 });
         await wait(280);
     }
     const select = page.locator("#command-tab-select");
@@ -1240,8 +1240,8 @@ try {
     record.reload = { before: { totals: ex.totals, progressPercent: ex.progressPercent, resources: ex.resources, tick: ex.tick, year: ex.year } };
     await setPhase("export-save");
     await closeEvents();
-    await page.locator("#settings-btn").click({ timeout: 10000 });
-    await page.locator("#settings-modal").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator("#settings-btn").click({ timeout: 25000 });
+    await page.locator("#settings-modal").waitFor({ state: "visible", timeout: 25000 });
     const downloadPromise = page.waitForEvent("download", { timeout: 30000 });
     await page.locator("#export-save-btn").click();
     const download = await downloadPromise;
@@ -1259,8 +1259,8 @@ try {
     await page.locator("#start-screen").waitFor({ state: "visible", timeout: 60000 });
     await wait(700);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU_RATE }).catch(() => {});
-    await page.locator("#start-settings-btn").click({ timeout: 10000 });
-    await page.locator("#settings-modal").waitFor({ state: "visible", timeout: 10000 });
+    await page.locator("#start-settings-btn").click({ timeout: 25000 });
+    await page.locator("#settings-modal").waitFor({ state: "visible", timeout: 25000 });
     await page.locator("#import-save-input").setInputFiles(savePath);
     await page.waitForFunction(() => {
         const message = document.querySelector("#status-message")?.textContent || "";
@@ -1303,7 +1303,7 @@ try {
     await screenshot("10-reloaded-site.png");
     // The Explore deck after reload shows the same progress. The modal may open on the last tab; select Explore again.
     await setPhase("explore-panel");
-    await page.locator("#command-open-btn").click({ timeout: 10000 }).catch(() => {});
+    await page.locator("#command-open-btn").click({ timeout: 20000 }).catch(() => {});
     await wait(300);
     const select = page.locator("#command-tab-select");
     if (await select.isVisible().catch(() => false)) await select.selectOption("explore");

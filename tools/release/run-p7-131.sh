@@ -18,6 +18,9 @@ LOG="${KAC_P7_LOG:-/tmp/p7-131.log}"
 STATUS="${KAC_P7_STATUS:-/tmp/p7-131-status}"
 ATTEMPTS="${KAC_P7_ATTEMPTS:-3}"
 say() { echo "[$(date -u +%H:%M:%S)] $*" >> "$LOG"; }
+proof_ok() {
+    node -e 'try { const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); process.exit(j && j.ok === true && Array.isArray(j.failures) && j.failures.length === 0 ? 0 : 1); } catch { process.exit(1); }' "$1"
+}
 : > "$STATUS"
 HOST_LIST="${KAC_P7_HOSTS:-canonical mirror}"
 for SIDE in $HOST_LIST; do
@@ -25,17 +28,25 @@ for SIDE in $HOST_LIST; do
     OUT_DIR="../artifacts/p7-world-content/live-${SIDE}-${SHORT}"
     ok=0
     for attempt in $(seq 1 "$ATTEMPTS"); do
-        if [ -s "$OUT_DIR/proof.json" ] && grep -q '"ok": true' "$OUT_DIR/proof.json"; then
+        if [ -s "$OUT_DIR/proof.json" ] && proof_ok "$OUT_DIR/proof.json"; then
             say "SKIP p7-$SIDE ($OUT_DIR/proof.json already passed)"
             ok=1
             break
         fi
+        if [ -s "$OUT_DIR/proof.json" ] && ! proof_ok "$OUT_DIR/proof.json"; then
+            cp "$OUT_DIR/proof.json" "/tmp/p7-prev-$SIDE.json" 2>/dev/null || true
+        fi
         rm -rf "$OUT_DIR"
+        if [ -s "/tmp/p7-prev-$SIDE.json" ]; then
+            mkdir -p "$OUT_DIR"
+            cp "/tmp/p7-prev-$SIDE.json" "$OUT_DIR/proof-failed-attempt-$((attempt - 1)).json" 2>/dev/null || true
+            rm -f "/tmp/p7-prev-$SIDE.json"
+        fi
         say "START p7-$SIDE attempt=$attempt"
         P7_BASE_URL="$HOST" P7_EXPECT_COMMIT="$COMMIT" P7_EXPECT_VERSION="$VERSION" P7_OUT="$OUT_DIR" \
             node tests/browser/p7-world-content-proof.mjs >> "$LOG" 2>&1
         code=$?
-        if [ $code -eq 0 ] && [ -s "$OUT_DIR/proof.json" ] && grep -q '"ok": true' "$OUT_DIR/proof.json"; then
+        if [ $code -eq 0 ] && [ -s "$OUT_DIR/proof.json" ] && proof_ok "$OUT_DIR/proof.json"; then
             say "DONE p7-$SIDE attempt=$attempt"
             ok=1
             break
