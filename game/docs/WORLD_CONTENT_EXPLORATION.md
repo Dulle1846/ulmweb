@@ -22,10 +22,11 @@ ranges it can occupy, a palette tint, ecological ratings (soil, water, timber,
 forage, game, hazard) and a short trait line. `landscapeVarietyAt` chooses the
 variant on a jittered-cell Voronoi field (`LANDSCAPE_CELL_TILES = 26`) so
 neighbouring tiles share one regional identity instead of per-pixel noise.
-`js/world/chunk-store.js` mixes a smoothed 16% wash of the four nearest grid
-samples into the frontier bake only; legacy samples and open water store 0 and
-stay pixel-identical. `tests/world/world-content.test.js` observes all 29
-variants across the shipped climates.
+`js/world/chunk-store.js` mixes a smoothed 32% wash of the four nearest grid
+samples into the frontier bake only, so neighbouring landscapes of the same
+base biome still read as different ground at region zoom; legacy samples and
+open water store 0 and stay pixel-identical. `tests/world/world-content.test.js`
+observes all 29 variants across the shipped climates.
 
 ## 2. Rare places and natural wonders
 
@@ -37,7 +38,12 @@ crater, great river delta, mysterious moor, rare resource outcrop and great
 wildlife habitat. `generateWorldRegionContent` places up to two wonders per
 64 x 64-tile region on dry frontier land after matching the wonder's terrain
 rule (river strength, lake basin, elevation, temperature, coast, volcano or
-wet ground signal).
+wet ground signal). The rule window for each wonder is wide enough that every
+wonder family appears in a 14-climate survey, and the draw is weighted: a
+wonder named in `WONDER_LANDSCAPE_AFFINITY` for the region's landscape is three
+times as likely and the generic wonders (`WONDER_GENERIC_IDS`) are half as
+likely as the rest, so a volcanic field favours its crater, a coast favours its
+archipelago and no single wonder dominates a wide sweep.
 
 ## 3. Human traces
 
@@ -88,7 +94,11 @@ its sites.
 
 Discovery sync is bounded: each pass recounts changed chunks and charts at most
 a small budget of region rosters, so a long pan never triggers a multi-region
-survey in one frame. The daily tick calls `updateExploration()`; the annual
+survey in one frame. Ground discovery is a separate bounded pass
+(`GROUND_SITE_CHECK_BUDGET`, 8 regions per tick): only regions whose explored
+tile count grew since their last check are visited, so a queued survey can
+never starve it and a walking player sees each site under their feet revealed
+on the next day tick. The daily tick calls `updateExploration()`; the annual
 maintenance calls `updateExplorationAnnual()`, which pays bounded scholars'
 fees for studied wonders and waystation trade along known routes.
 
@@ -105,8 +115,13 @@ the restored frontier chunks.
 
 ## 7. Discoveries with consequences
 
-Wonders, traces and settlements grant real resources, permanent unlocks,
-kingdom and culture records, known trade routes and insight. Contacting a
+Walking onto a site's tile reveals it even before its region is charted: the
+site becomes known, writes a report with its lore, records the kingdom of a
+settlement and announces `DISCOVERED · <NAME>` on the event log. A site that is
+still hidden when its region roster is charted is revealed by that chart
+(explored ground, a full survey of 1,024+ tiles or a region-wide scout)
+instead. Wonders, traces and settlements grant real resources, permanent
+unlocks, kingdom and culture records, known trade routes and insight. Contacting a
 settlement opens its routes and adds an alliance envoy unlock. The annual pass
 turns studied wonders into gold and known routes into food. Every effect is
 recorded in reports and the geographic record; nothing is a decorative counter.
@@ -114,14 +129,19 @@ recorded in reports and the geographic record; nothing is a decorative counter.
 ## 8. Visual presentation
 
 Known sites draw as map markers through
-`js/presentation/rendering/world-content-render.js`: gold diamonds for
-wonders, standing stones for traces and roofed houses for settlements, with
-labels at near zoom and a dimmer ring once resolved. Markers never draw under
-unknown or far-known fog. The Explore deck section
-(`js/presentation/exploration-panel.js`, styles in `css/exploration.css`)
-shows the progress bar, six-tier legend, staff, nearby targets, active
-expeditions, charted region cards with site actions, routes, reports, records
-and unlocks. All actions use visible buttons in the command deck
+`js/presentation/rendering/world-content-render.js`. Every one of the 47 site
+types has its own pictogram (waterfall, massif, cave, flag, tower, mine, sail,
+crown and so on) drawn inside a ring, and the three families differ by colour:
+gold for wonders, cool stone grey for human traces and warm cream for
+settlements. Markers appear from 24 px per tile upward, take their opacity from
+the real fog tier of the site tile (`visible` 1.0 down to `farKnown` 0.62) and
+skip only tiles that are still unknown; labels show at 40 px per tile and up,
+and a resolved site keeps a darker inner ring with dimmer alpha. The Explore
+deck section (`js/presentation/exploration-panel.js`, styles in
+`css/exploration.css`) sits directly under the Royal expeditions intro and
+summary: progress bar, six-tier legend, marker key, staff, nearby targets,
+active expeditions, charted region cards with site actions, routes, reports,
+records and unlocks. All actions use visible buttons in the command deck
 (`js/presentation/management-ui.js`).
 
 ## 9. Persistence and compatibility
@@ -138,8 +158,14 @@ with an empty ledger that recounts on the next pass.
 - `tests/world/world-content.test.js`: catalogue counts and fields, all 29
   landscapes across climates, deterministic coherent selection, legacy and
   water exclusion, deterministic dry-site region content, site families,
-  route hints and region key alignment.
+  wonder reachability and weighted share across 14 climates, route hints and
+  region key alignment.
 - `tests/systems/exploration.test.js`: frontier sync, progress, all six fog
   tiers, unload-safe restore, malformed save rejection, staff, expedition
-  costs/timing/reveals, once-only site payouts and unlocks, snapshot shape,
-  bounded sync budget and annual rewards.
+  costs/timing/reveals, once-only site payouts and unlocks, ground discovery of
+  a hidden site, snapshot shape, bounded sync budget and annual rewards.
+- `tests/browser/p7-world-content-proof.mjs`: player-visible proof on both
+  hosts (wide keyboard sweep, Explore deck, STUDY/EXPLORE/CONTACT and GO
+  travel, landscape comparison shots, staff, all three expeditions, six fog
+  tiers, chunk unload, save export, reload and import) with low-end budget
+  checks.

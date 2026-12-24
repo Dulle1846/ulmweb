@@ -318,6 +318,58 @@ test("studying wonders, exploring traces and contacting settlements pay out once
     assert.equal(studyWonder(wonder.key).reason, "unknown-site");
 });
 
+test("walking onto a hidden site's tile reveals it after the region roster is charted", () => {
+    setupRealm();
+    revealFrontierArea(224, 224, 14);
+    const ex = syncExplorationFromFrontier({ budget: 3 });
+    const region = ex.regions["3,3"];
+    assert.equal(region.sitesCharted, true, "the survey charts the region once");
+    const content = regionContents("3,3");
+    assert.ok(content.sites.length >= 2, "region has a site roster");
+    // On-ground sites are revealed together with the chart; a site off the
+    // walked ground stays hidden until a player or party reaches its tile.
+    const hidden = content.sites.find(site => !isTileExplored(site.x, site.y));
+    assert.ok(hidden, "the region roster holds sites beyond the walked ground");
+    const recordBefore = ex.sites["3,3|" + hidden.id] || null;
+    assert.equal(recordBefore?.known ?? false, false, "an unwalked site stays hidden after charting");
+    const knownCount = () => Object.values(ensureExploration().sites).filter(site => site.known).length;
+    const knownBefore = knownCount();
+    // A sync with no new ground must not reveal the hidden site.
+    syncExplorationFromFrontier({ budget: 3 });
+    assert.equal(knownCount(), knownBefore, "nothing new is revealed without new ground");
+    assert.equal(ensureExploration().sites["3,3|" + hidden.id]?.known ?? false, false);
+    // Walking onto the hidden site's tile reveals it on the next sync.
+    revealFrontierArea(hidden.x, hidden.y, 2);
+    const after = syncExplorationFromFrontier({ budget: 3 });
+    const record = after.sites["3,3|" + hidden.id];
+    assert.ok(record, "the site record exists once its ground is walked");
+    assert.equal(record.known, true, "stepping on the hidden site reveals it");
+    assert.equal(after.regions["3,3"].sitesCharted, true, "the region was already charted before the walk");
+    assert.ok(after.reports.some(report => report.title === hidden.name), "the discovery writes a report");
+    assert.match(JSON.stringify(state.eventLog), /DISCOVERED/, "the discovery is announced in the event log");
+    assert.ok(knownCount() > knownBefore, "the known site count grows");
+    if (hidden.kind === "settlement") {
+        assert.ok(after.records.kingdoms.some(entry => entry.name === (content.kingdom || hidden.name)), "a ground-found settlement records its kingdom");
+    }
+    // Walking the same ground again never duplicates the report.
+    const reportsAfter = after.reports.length;
+    revealFrontierArea(hidden.x + 40, hidden.y + 40, 1);
+    syncExplorationFromFrontier({ budget: 3 });
+    const discoveryReports = ensureExploration().reports.filter(report => report.title === hidden.name);
+    assert.equal(discoveryReports.length, 1, "a site is reported once");
+    assert.ok(ensureExploration().reports.length >= reportsAfter);
+    // A restored realm discovers a hidden site on already walked ground again.
+    const snapshot = JSON.parse(JSON.stringify(serializeExplorationState()));
+    snapshot.sites["3,3|" + hidden.id].known = false;
+    snapshot.reports = snapshot.reports.filter(report => !(report.title === hidden.name && report.regionKey === "3,3"));
+    const frontier = state.frontier;
+    resetExplorationState();
+    state.frontier = frontier;
+    restoreExplorationState(snapshot);
+    const restored = syncExplorationFromFrontier({ budget: 3 });
+    assert.equal(restored.sites["3,3|" + hidden.id].known, true, "a restored ledger re-checks walked ground");
+});
+
 test("snapshot exposes bounded regions, targets, routes, reports, records and progress", () => {
     setupRealm();
     revealFrontierArea(224, 224, 14);

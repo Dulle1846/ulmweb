@@ -35,6 +35,9 @@ const MAX_UNLOCKS = 48;
 const MAX_ACTIVE_EXPEDITIONS = 4;
 
 const SITE_KIND_ORDER = { wonder: 0, trace: 1, settlement: 2 };
+// Ground discovery bookkeeping: one check per region and explored-tile count.
+const groundCheckExplored = new Map();
+const GROUND_SITE_CHECK_BUDGET = 8;
 const WONDER_BY_ID = new Map(NATURAL_WONDERS.map(entry => [entry.id, entry]));
 const TRACE_BY_ID = new Map(HUMAN_TRACES.map(entry => [entry.id, entry]));
 const SETTLEMENT_BY_ID = new Map(SETTLEMENT_TYPES.map(entry => [entry.id, entry]));
@@ -326,6 +329,9 @@ export function validateExplorationSnapshot(snapshot) {
 export function restoreExplorationState(snapshot) {
     const normalized = normalizeExplorationState(snapshot);
     state.exploration = normalized || createExplorationState();
+    // A restored realm re-checks every known region once so a hidden site on
+    // already walked ground is discovered on the next sync.
+    groundCheckExplored.clear();
     return state.exploration;
 }
 
@@ -444,6 +450,48 @@ function chartRegionContent(ex, region, mode = "survey") {
     region.sitesCharted = true;
     if (mode === "survey") region.surveyed = true;
     region.updatedTick = Number(state.tick) || 0;
+    return revealed;
+}
+
+// Walking onto a hidden site's tile reveals it. The record is created if the
+// region has not been charted yet, and a settlement also records its kingdom.
+function revealGroundSite(ex, region, content, site) {
+    const key = region.id + "|" + site.id;
+    let record = ex.sites[key];
+    if (!record) {
+        if (Object.keys(ex.sites).length >= MAX_SITES) return false;
+        const rewardText = site.reward ? Object.entries(site.reward).map(([k, v]) => v + " " + k).join(", ") : "";
+        record = ex.sites[key] = {
+            key, id: site.id, regionKey: region.id, kind: site.kind, typeId: site.typeId,
+            label: site.label, name: site.name, x: site.x, y: site.y,
+            known: false, resolved: false, status: "known", rewardText,
+            unlockId: site.unlock?.id || "", unlockLabel: site.unlock?.label || "",
+            reward: sanitizeReward(site.reward), insight: Math.max(1, Math.trunc(Number(site.insight) || 1)),
+            unlock: site.unlock?.id ? { id: site.unlock.id, label: site.unlock.label || site.unlock.id } : null,
+            discoveredYear: Number(state.year) || 1
+        };
+    }
+    if (record.known) return false;
+    record.known = true;
+    pushReport(ex, { kind: site.kind, title: site.name, text: site.lore, regionKey: region.id });
+    if (site.kind === "settlement") {
+        pushRecord(ex, "kingdoms", { name: content.kingdom || site.name, label: `${site.label} of the ${content.culture}`, region: content.name, year: Number(state.year) || 1 });
+    }
+    addLog("DISCOVERED · " + String(site.name || site.label || "SITE").toUpperCase(), "#e4bd72", "exploration");
+    return true;
+}
+
+function discoverSitesOnGround(ex, region) {
+    if (!region || region.explored <= 0) return 0;
+    if (groundCheckExplored.get(region.id) === region.explored) return 0;
+    const content = generateWorldRegionContent(region.rx, region.ry);
+    groundCheckExplored.set(region.id, region.explored);
+    if (!content || !content.sites.length) return 0;
+    let revealed = 0;
+    for (const site of content.sites) {
+        if (!isTileExplored(site.x, site.y)) continue;
+        if (revealGroundSite(ex, region, content, site)) revealed++;
+    }
     return revealed;
 }
 
@@ -600,6 +648,20 @@ export function syncExplorationFromFrontier({ budget = 2 } = {}) {
             generated++;
             changed = true;
         }
+    }
+    // Walking onto a hidden site reveals it even in an already charted region.
+    // This pass runs on its own small budget so a queued regional survey can
+    // never starve it: only the regions whose explored count grew since the
+    // last check are visited, so a walking player sees each discovery on the
+    // next day tick.
+    const groundPending = Object.values(ex.regions)
+        .filter(region => region.explored > 0 && groundCheckExplored.get(region.id) !== region.explored)
+        .sort((a, b) => b.explored - a.explored);
+    let groundChecked = 0;
+    for (const region of groundPending) {
+        if (groundChecked >= GROUND_SITE_CHECK_BUDGET) break;
+        groundChecked++;
+        if (discoverSitesOnGround(ex, region)) changed = true;
     }
     if (changed) {
         recomputeTotals(ex);
@@ -1076,5 +1138,6 @@ export function getExplorationSnapshot() {
 // Test/reset helper: drops the ledger without touching frontier ground.
 export function resetExplorationState() {
     state.exploration = createExplorationState();
+    groundCheckExplored.clear();
     return state.exploration;
 }

@@ -1207,6 +1207,10 @@ export function renderExpeditionsPanelParts() {
             const snapshot = late.snapshot;
             return '<div class="command-summary"><div><small>LANDMARKS</small><strong>' + snapshot.stats.sites + '</strong></div><div><small>SURVEYED</small><strong>' + snapshot.stats.known + '</strong></div><div><small>FOLLOW-UPS READY</small><strong>' + snapshot.stats.chainReady + '</strong></div><div><small>CHAINS CLOSED</small><strong>' + snapshot.stats.chainClosed + '</strong></div><div><small>PARTIES RETURNED</small><strong>' + snapshot.stats.completed + '</strong></div><div><small>FRAGMENTS RECOVERED</small><strong>' + snapshot.stats.discoveries + '</strong></div></div>';
         },
+        // Prompt 7 world survey sits right under the intro and the landmark
+        // summary: a player opening Explore must meet the charting, scouting
+        // and discovery deck without scrolling past the older survey tools.
+        ...explorationSectionParts(),
         () => '<div class="command-section-title">THE ROYAL SURVEY</div>' + activeCard(ready().active),
         () => {
             const snapshot = ready();
@@ -1293,7 +1297,6 @@ export function renderExpeditionsPanelParts() {
         ...(late.treeParts || (late.treeParts = treeVegetationSectionParts())),
         () => '<section class="geology-section" data-geology-section>' + geologyDeckSection() + '</section>',
         ...specialBiomeSectionParts(),
-        ...explorationSectionParts(),
         '<p class="command-note">Expeditions are deliberately bounded: eight sites per world, one active party, 24 reports and 40 fragments. Each landmark carries at most one four-stage chain with eight short field notes. A cleared site can be surveyed again for a smaller cache, but its principal discovery is recorded only once.</p>'
     ];
 }

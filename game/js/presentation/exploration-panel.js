@@ -21,7 +21,7 @@ function summaryBlock(snapshot) {
             '<div><small>EXPLORED TILES</small><strong>' + t.exploredTiles + '</strong></div>' +
             '<div><small>SURVEY PROGRESS</small><strong>' + snapshot.progressPercent + '%</strong></div>' +
             '<div><small>REGIONS ENTERED</small><strong>' + t.regionsSeen + '</strong></div>' +
-            '<div><small>REGIONS CHARTED</small><strong>' + t.regionsExplored + '</strong></div>' +
+            '<div><small>REGIONS EXPLORED</small><strong>' + t.regionsExplored + '</strong></div>' +
             '<div><small>WONDERS STUDIED</small><strong>' + t.wondersStudied + ' / ' + t.wondersKnown + '</strong></div>' +
             '<div><small>TRACES EXPLORED</small><strong>' + t.tracesExplored + ' / ' + t.tracesKnown + '</strong></div>' +
             '<div><small>SETTLEMENTS CONTACTED</small><strong>' + t.settlementsContacted + ' / ' + t.settlementsKnown + '</strong></div>' +
@@ -31,7 +31,8 @@ function summaryBlock(snapshot) {
         '</div>' +
         '<div class="exploration-progress" role="img" aria-label="Survey progress ' + snapshot.progressPercent + ' percent"><span style="width:' + snapshot.progressPercent + '%"></span></div>' +
         '<p class="exploration-progress-note">' + t.frontierTiles + ' frontier tiles surveyed toward the ' + snapshot.progressTarget + '-tile royal survey bar · ' + t.legacyTiles + ' heartland tiles and ' + t.exploredTiles + ' tiles in total recorded · ' + t.activeExpeditions + ' active expeditions · ' + t.insight + ' insight gathered.</p>' +
-        '<div class="command-section-title">KNOWLEDGE &amp; FOG TIERS</div><div class="exploration-legend">' + legend + '</div>';
+        '<div class="command-section-title">KNOWLEDGE &amp; FOG TIERS</div><div class="exploration-legend">' + legend + '</div>' +
+        '<p class="exploration-progress-note exploration-marker-key">Map markers: gold diamond-toned pictograms are natural wonders, cool stone icons are human traces and warm cream icons are living settlements. Each site type has its own symbol; site names appear beside markers at close zoom.</p>';
 }
 
 function staffAndTargetsBlock(snapshot) {

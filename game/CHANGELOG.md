@@ -19,11 +19,18 @@ Fill the endless frontier with playable content and persistent knowledge:
 
 - **Regional landscape identity** (`js/world/world-content-data.js`,
   `js/world/world-content.js`): 29 landscape variants with ecological traits
-  and a jittered-cell Voronoi region map, rendered as a soft 16 percent
+  and a jittered-cell Voronoi region map, rendered as a soft 32 percent
   regional tint wash on frontier land.
 - **Natural wonders, human traces and settlement cultures**: 16 wonders,
   20 traces and 11 settlement archetypes seeded deterministically per 64 x 64
-  tile region, with lore, rewards, unlocks and local routes.
+  tile region, with lore, rewards, unlocks and local routes. Wonder placement
+  windows are wide enough for every family to appear in a climate survey and
+  the draw is weighted by landscape affinity, so regions next to each other
+  rarely share the same wonder and no single type dominates.
+- **Ground discovery** (`js/systems/exploration.js`): walking onto a hidden
+  site's tile reveals it on the next day tick with a report and a
+  `DISCOVERED` event-log line, on its own bounded pass that a queued regional
+  survey cannot starve.
 - **Persistent exploration ledger** (`js/systems/exploration.js`): regions,
   charted sites, six knowledge tiers, survey staff, charting/scout/watch
   expeditions, reports, geographic records, known and unknown trade routes,
@@ -31,11 +38,20 @@ Fill the endless frontier with playable content and persistent knowledge:
 - **Durable fog and map markers** (`js/world/chunk-store.js`,
   `js/presentation/rendering/world-content-render.js`): explored frontier
   ground never fades back to fog when a chunk unloads, and visible wonders,
-  traces and settlements carry distinct map markers.
+  traces and settlements carry a distinct pictogram for each of the 47 site
+  types in three family colours, with labels, resolved rings and real fog-tier
+  opacity.
 - **Explore deck section** (`js/presentation/exploration-panel.js`,
   `css/exploration.css`): real controls to appoint a cartographer and scout,
   dispatch expeditions, study wonders, explore traces, contact settlements and
-  travel to charted regions.
+  travel to charted regions; the section sits directly under the Royal
+  expeditions intro with a marker key and a REGIONS EXPLORED counter.
+- **Player-visible proof** (`tests/browser/p7-world-content-proof.mjs`): a
+  real low-end session on both hosts sweeps a wide frontier area with the
+  keyboard pan keys, resolves one site of each kind, travels to them with GO,
+  compares four landscapes, appoints staff, dispatches all three expeditions,
+  reads all six fog tiers across chunk unload, exports, reloads and imports
+  the save and checks the low-end frame budget.
 - **Documentation and spec audit**: `docs/WORLD_CONTENT_EXPLORATION.md` and
   spec section WC7 (9 new audited points).
 

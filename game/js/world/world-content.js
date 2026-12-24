@@ -9,6 +9,7 @@ import { sampleFrontier, frontierInLegacy } from "./frontier.js";
 import {
     REGION_TILES, FRONTIER_CHUNK_TILES, LANDSCAPE_VARIETIES, LANDSCAPE_INDEX_BY_ID, LANDSCAPE_TINT_FLAT,
     NATURAL_WONDERS, HUMAN_TRACES, SETTLEMENT_TYPES, CULTURES,
+    WONDER_LANDSCAPE_AFFINITY, WONDER_GENERIC_IDS,
     REGION_NAME_PARTS, SETTLEMENT_NAME_PREFIX, SETTLEMENT_NAME_SUFFIX, ROUTE_NAMES
 } from "./world-content-data.js";
 
@@ -379,21 +380,36 @@ function buildRegionContent(rx, ry, ctx) {
     const wonderPoints = pickCandidates(rx, ry, seed + 1000, ctx, 2, 3, 12, placed);
     let wonderIndex = 0;
     for (const point of wonderPoints) {
-        const start = hash32(seed + 1777, rx + wonderIndex, ry) % NATURAL_WONDERS.length;
-        for (let k = 0; k < NATURAL_WONDERS.length; k++) {
-            const entry = NATURAL_WONDERS[(start + k) % NATURAL_WONDERS.length];
-            if (!entry.biomes.includes(point.sample.biome)) continue;
+        const localLandscape = landscapeVarietyAt(point.x + 0.5, point.y + 0.5, point.sample, ctx);
+        const localId = localLandscape?.id || "";
+        const affinity = WONDER_LANDSCAPE_AFFINITY[localId] || [];
+        // Weighted draw over every wonder that fits this terrain or landscape,
+        // so one generic wonder cannot take most regions and specific places
+        // (a waterfall in a river valley, hot springs in a volcanic field) win.
+        const candidates = [];
+        let totalWeight = 0;
+        for (const entry of NATURAL_WONDERS) {
             if (sites.some(s => s.kind === "wonder" && s.typeId === entry.id)) continue;
-            const shows = wondersMatch(entry, point.sample, ctx);
-            if (!shows) continue;
+            if (!wondersMatch(entry, point.sample, ctx, localId)) continue;
+            let weight = WONDER_GENERIC_IDS.has(entry.id) ? 2 : 5;
+            if (affinity.includes(entry.id)) weight *= 3;
+            candidates.push({ entry, weight });
+            totalWeight += weight;
+        }
+        if (totalWeight > 0) {
+            let roll = hash32(seed + 1777, rx + wonderIndex * 13, ry) % totalWeight;
+            let choice = candidates[candidates.length - 1].entry;
+            for (const candidate of candidates) {
+                roll -= candidate.weight;
+                if (roll < 0) { choice = candidate.entry; break; }
+            }
             sites.push({
-                id: siteId("wonder", rx, ry, wonderIndex), kind: "wonder", typeId: entry.id,
-                label: entry.label, name: entry.label + " of " + name, de: entry.de, lore: entry.lore,
+                id: siteId("wonder", rx, ry, wonderIndex), kind: "wonder", typeId: choice.id,
+                label: choice.label, name: choice.label + " of " + name, lore: choice.lore,
                 x: point.x, y: point.y, regionKey: rx + "," + ry, regionName: name,
-                reward: entry.reward, unlock: entry.unlock, insight: entry.insight, risk: 1
+                reward: choice.reward, unlock: choice.unlock, insight: choice.insight, risk: 1
             });
             wonderIndex++;
-            break;
         }
     }
     // Human traces: three per region on dry land.
@@ -488,7 +504,11 @@ function buildRegionContent(rx, ry, ctx) {
     };
 }
 
-function wondersMatch(entry, sample, ctx) {
+function wondersMatch(entry, sample, ctx, landscapeId = "") {
+    if (landscapeId) {
+        const affinity = WONDER_LANDSCAPE_AFFINITY[landscapeId];
+        if (affinity && affinity.includes(entry.id)) return true;
+    }
     return matchesLandscapeVariant({ ...entry, climates: null }, sample, ctx.climate, ctx.shape);
 }
 

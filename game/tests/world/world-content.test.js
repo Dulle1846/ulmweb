@@ -172,6 +172,33 @@ test("region content is deterministic, grounded on dry frontier land and include
     assert.equal(regions, 36);
 });
 
+test("every natural wonder is reachable and no single wonder dominates the world", () => {
+    const climates = ["temperate", "northern", "taiga", "tundra", "mountain", "volcanic", "coastal", "snow", "savanna", "swamp", "mediterranean", "arid", "enchanted", "tropical"];
+    const counts = new Map();
+    let total = 0;
+    for (const climate of climates) {
+        clearWorldContentCache();
+        setup(climate, climate === "coastal" ? "archipelago" : "continent");
+        for (let ry = 0; ry < 20; ry++) {
+            for (let rx = 0; rx < 20; rx++) {
+                const content = generateWorldRegionContent(rx, ry);
+                for (const site of content.sites) {
+                    if (site.kind !== "wonder") continue;
+                    counts.set(site.typeId, (counts.get(site.typeId) || 0) + 1);
+                    total++;
+                }
+            }
+        }
+    }
+    const missing = NATURAL_WONDERS.filter(entry => !counts.get(entry.id)).map(entry => entry.id);
+    assert.deepEqual(missing, [], "every natural wonder must appear in at least one climate");
+    assert.ok(total >= 2000, "wonder sample size across 5600 regions: " + total);
+    const top = Math.max(...counts.values());
+    assert.ok(top / total <= 0.22, "no single wonder takes more than a fifth of all wonders: " + JSON.stringify(Object.fromEntries(counts)));
+    assert.ok((counts.get("monumental-massif") || 0) >= 40, "high-ground massifs appear on mountains, snow and tundra");
+    assert.ok((counts.get("wildlife-habitat") || 0) / total <= 0.12, "the common wildlife habitat stays a minor share: " + counts.get("wildlife-habitat") + " of " + total);
+});
+
 test("region keys align with 2x2-chunk regions and the survey threshold is bounded", () => {
     assert.equal(REGION_TILES, 64);
     assert.equal(regionKeyForTile(0, 0), "0,0");

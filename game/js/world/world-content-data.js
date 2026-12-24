@@ -63,21 +63,21 @@ export const LANDSCAPE_TINT_FLAT = (() => {
 
 // ── 16 natural wonders ──────────────────────────────────────────────────────
 export const NATURAL_WONDERS = Object.freeze([
-    { id: "great-waterfall", label: "Great Waterfall", biomes: ["forest", "dense-forest", "meadow", "rock"], where: { river: 0.14, h: [0.06, 0.42] }, reward: { food: 24, gold: 14 }, unlock: { id: "water-mills", label: "Water Mill Plans" }, insight: 3, lore: "A river throws itself over a mossy lip into a basin of white spray. The roar carries for miles." },
-    { id: "monumental-massif", label: "Monumental Massif", biomes: ["rock", "snow"], where: { h: [0.5, 1] }, reward: { stone: 36, gold: 10 }, unlock: { id: "high-quarries", label: "High Quarry Maps" }, insight: 3, lore: "A single stone giant rises above its range, its shoulders wrapped in cloud." },
-    { id: "wondrous-lake", label: "Wondrous Lake", biomes: ["meadow", "forest", "swamp", "beach"], where: { lake: 0.2 }, reward: { food: 28, gold: 12 }, unlock: { id: "deep-fishery", label: "Deep Fishery Rights" }, insight: 3, lore: "Still, deep water holds a colour no sky owns. Fish crowd the reeds at dusk." },
-    { id: "vast-cave-system", label: "Vast Cave System", biomes: ["rock", "steppe", "desert", "forest"], where: { h: [0.14, 0.62] }, reward: { stone: 22, gold: 20 }, unlock: { id: "deep-mines", label: "Deep Mine Shafts" }, insight: 4, lore: "A cold breath leaves a black mouth in the hillside. Passages run far into the dark." },
+    { id: "great-waterfall", label: "Great Waterfall", biomes: ["forest", "dense-forest", "meadow", "rock"], where: { river: 0.1, h: [0.06, 0.42] }, reward: { food: 24, gold: 14 }, unlock: { id: "water-mills", label: "Water Mill Plans" }, insight: 3, lore: "A river throws itself over a mossy lip into a basin of white spray. The roar carries for miles." },
+    { id: "monumental-massif", label: "Monumental Massif", biomes: ["rock", "snow", "tundra"], where: { h: [0.34, 1] }, reward: { stone: 36, gold: 10 }, unlock: { id: "high-quarries", label: "High Quarry Maps" }, insight: 3, lore: "A single stone giant rises above its range, its shoulders wrapped in cloud." },
+    { id: "wondrous-lake", label: "Wondrous Lake", biomes: ["meadow", "forest", "swamp", "beach"], where: { lake: 0.14 }, reward: { food: 28, gold: 12 }, unlock: { id: "deep-fishery", label: "Deep Fishery Rights" }, insight: 3, lore: "Still, deep water holds a colour no sky owns. Fish crowd the reeds at dusk." },
+    { id: "vast-cave-system", label: "Vast Cave System", biomes: ["rock", "steppe", "desert", "forest", "meadow"], where: { h: [0.06, 0.62] }, reward: { stone: 22, gold: 20 }, unlock: { id: "deep-mines", label: "Deep Mine Shafts" }, insight: 4, lore: "A cold breath leaves a black mouth in the hillside. Passages run far into the dark." },
     { id: "primordial-grove", label: "Primordial Grove", biomes: ["forest", "dense-forest", "taiga"], where: { m: [0.44, 1] }, reward: { wood: 34, food: 10 }, unlock: { id: "sacred-timber", label: "Sacred Timber Charter" }, insight: 3, lore: "Trees older than any crown stand so wide that three people cannot join hands around them." },
-    { id: "hidden-valley", label: "Hidden Valley", biomes: ["meadow", "forest", "tundra"], where: { h: [0.1, 0.36] }, reward: { food: 26, wood: 14 }, unlock: { id: "sheltered-haven", label: "Sheltered Haven Site" }, insight: 3, lore: "Sheer walls open into a green hollow with water, game and no wind." },
+    { id: "hidden-valley", label: "Hidden Valley", biomes: ["meadow", "forest", "tundra"], where: { h: [0.04, 0.36] }, reward: { food: 26, wood: 14 }, unlock: { id: "sheltered-haven", label: "Sheltered Haven Site" }, insight: 3, lore: "Sheer walls open into a green hollow with water, game and no wind." },
     { id: "stone-arch", label: "Natural Stone Arch", biomes: ["rock", "desert", "steppe", "beach"], where: { h: [0.03, 0.5] }, reward: { stone: 24, gold: 10 }, unlock: { id: "arch-survey", label: "Arch Survey Notes" }, insight: 3, lore: "Wind and time have carved a bridge of stone that frames the horizon." },
-    { id: "crystal-formation", label: "Rare Crystal Formation", biomes: ["rock", "snow", "tundra", "desert"], where: { h: [0.2, 0.8] }, reward: { gold: 32, stone: 8 }, unlock: { id: "crystal-lore", label: "Crystal Lore" }, insight: 5, lore: "Columns of clear mineral catch the light far below ground and sing faintly in the wind." },
+    { id: "crystal-formation", label: "Rare Crystal Formation", biomes: ["rock", "snow", "tundra", "desert"], where: { h: [0.12, 0.8] }, reward: { gold: 32, stone: 8 }, unlock: { id: "crystal-lore", label: "Crystal Lore" }, insight: 5, lore: "Columns of clear mineral catch the light far below ground and sing faintly in the wind." },
     { id: "hot-springs", label: "Hot Springs", biomes: ["rock", "meadow", "tundra", "snow", "taiga"], where: { geo: true }, reward: { food: 18, gold: 18 }, unlock: { id: "healing-waters", label: "Healing Waters" }, insight: 4, lore: "Steaming terraces of warm mineral water sit ringed by pale stone." },
     { id: "geothermal-field", label: "Geothermal Field", biomes: ["rock", "steppe", "tundra", "desert"], where: { geo: true, h: [0.01, 0.4] }, reward: { stone: 18, gold: 22 }, unlock: { id: "geothermal-works", label: "Geothermal Works" }, insight: 4, lore: "Vents hiss through yellow crust. The ground itself is warm enough to dry timber." },
     { id: "wonder-archipelago", label: "Wonder Archipelago", biomes: ["beach", "meadow", "forest", "dense-forest"], where: { lowland: 0.045, island: true }, reward: { food: 22, gold: 22 }, unlock: { id: "sea-lanes", label: "Sea Lane Charts" }, insight: 4, lore: "A chain of green islets rings a sheltered lagoon like stepping stones." },
-    { id: "volcano-crater", label: "Ancient Volcano Crater", biomes: ["rock", "tundra", "steppe", "snow", "meadow"], where: { h: [0.28, 1] }, reward: { stone: 30, gold: 16 }, unlock: { id: "obsidian-trade", label: "Obsidian Trade" }, insight: 4, lore: "A broken caldera holds a dark lake and glassy black stone." },
+    { id: "volcano-crater", label: "Ancient Volcano Crater", biomes: ["rock", "tundra", "steppe", "snow", "meadow"], where: { h: [0.2, 1] }, reward: { stone: 30, gold: 16 }, unlock: { id: "obsidian-trade", label: "Obsidian Trade" }, insight: 4, lore: "A broken caldera holds a dark lake and glassy black stone." },
     { id: "river-delta", label: "Great River Delta", biomes: ["swamp", "meadow", "beach", "dense-forest"], where: { river: 0.06, lowland: 0.07 }, reward: { food: 34, gold: 12 }, unlock: { id: "delta-farms", label: "Delta Farmsteads" }, insight: 4, lore: "The river splits into a hundred channels and builds new land with every flood." },
     { id: "mysterious-moor", label: "Mysterious Moor", biomes: ["swamp", "meadow", "tundra"], where: { m: [0.62, 1] }, reward: { wood: 16, gold: 18 }, unlock: { id: "peat-works", label: "Peat Works" }, insight: 4, lore: "Mist hangs over black pools. Will-o-wisps and old offerings mark the safe paths." },
-    { id: "rare-resource-region", label: "Rare Resource Outcrop", biomes: ["rock", "desert", "steppe", "tundra", "snow"], where: { h: [0.12, 0.8] }, reward: { stone: 20, gold: 26 }, unlock: { id: "rich-prospecting", label: "Rich Prospecting" }, insight: 4, lore: "Bright seams break the surface: iron, copper and stranger metals in one place." },
+    { id: "rare-resource-region", label: "Rare Resource Outcrop", biomes: ["rock", "desert", "steppe", "tundra", "snow"], where: { h: [0.08, 0.8] }, reward: { stone: 20, gold: 26 }, unlock: { id: "rich-prospecting", label: "Rich Prospecting" }, insight: 4, lore: "Bright seams break the surface: iron, copper and stranger metals in one place." },
     { id: "wildlife-habitat", label: "Great Wildlife Habitat", biomes: ["forest", "meadow", "steppe", "dense-forest", "taiga"], where: { m: [0.34, 1] }, reward: { food: 30, gold: 8 }, unlock: { id: "royal-game-wardens", label: "Royal Game Wardens" }, insight: 3, lore: "Herds, predators and rare birds share one rich range. This is the land's living heart." }
 ]);
 
@@ -141,6 +141,43 @@ export const CULTURES = Object.freeze(["Folk of the Green", "Freeburghers", "Mar
 export const SETTLEMENT_NAME_PREFIX = Object.freeze(["Ald", "Bram", "Cald", "Dun", "Eld", "Fen", "Gorm", "Harrow", "Ild", "Jor", "Keld", "Lorn", "Mor", "Nor", "Orin", "Pel", "Quen", "Rav", "Soren", "Tarn", "Ul", "Vard", "Wen", "Yor"]);
 export const SETTLEMENT_NAME_SUFFIX = Object.freeze(["ford", "holm", "stead", "wick", "gate", "mere", "burg", "ton", "hollow", "reach", "haven", "cairn"]);
 export const ROUTE_NAMES = Object.freeze(["Old Kings Road", "Salt Cart Track", "Pilgrim Way", "River Ford Road", "Herders' Pass", "Timber Haul", "Caravan Spur", "Moor Causeway", "Copper Trail", "Cliff Stair"]);
+// Each regional landscape hosts a themed set of natural wonders. A wonder in
+// this list may appear on that landscape even when the local sample alone
+// lacks the terrain signal (a river valley has water, a volcanic field is
+// geothermal, an island world is coastal).
+export const WONDER_LANDSCAPE_AFFINITY = Object.freeze({
+    "old-broadleaf": Object.freeze(["primordial-grove", "great-waterfall", "mysterious-moor", "wildlife-habitat", "hidden-valley"]),
+    "ancient-conifer": Object.freeze(["primordial-grove", "crystal-formation", "hot-springs", "wildlife-habitat", "hidden-valley"]),
+    "light-mixed": Object.freeze(["wildlife-habitat", "hidden-valley", "great-waterfall", "stone-arch", "primordial-grove"]),
+    "dense-jungle": Object.freeze(["great-waterfall", "vast-cave-system", "primordial-grove", "wildlife-habitat", "river-delta"]),
+    "montane-forest": Object.freeze(["great-waterfall", "vast-cave-system", "monumental-massif", "crystal-formation", "hidden-valley"]),
+    "alpine-meadow": Object.freeze(["hidden-valley", "crystal-formation", "hot-springs", "monumental-massif", "wildlife-habitat"]),
+    "subalpine": Object.freeze(["crystal-formation", "monumental-massif", "hot-springs", "vast-cave-system", "hidden-valley"]),
+    "high-plateau": Object.freeze(["stone-arch", "vast-cave-system", "rare-resource-region", "volcano-crater", "crystal-formation"]),
+    "jagged-mountains": Object.freeze(["monumental-massif", "crystal-formation", "vast-cave-system", "volcano-crater", "rare-resource-region"]),
+    "rolling-hills": Object.freeze(["wildlife-habitat", "hidden-valley", "vast-cave-system", "stone-arch", "rare-resource-region"]),
+    "river-valley": Object.freeze(["great-waterfall", "river-delta", "wondrous-lake", "wildlife-habitat", "primordial-grove"]),
+    "lake-district": Object.freeze(["wondrous-lake", "great-waterfall", "wildlife-habitat", "river-delta", "primordial-grove"]),
+    "moorlands": Object.freeze(["mysterious-moor", "wondrous-lake", "primordial-grove", "rare-resource-region", "crystal-formation"]),
+    "mangroves": Object.freeze(["river-delta", "wonder-archipelago", "wildlife-habitat", "wondrous-lake", "mysterious-moor"]),
+    "salt-marshes": Object.freeze(["wonder-archipelago", "wildlife-habitat", "mysterious-moor", "river-delta", "wondrous-lake"]),
+    "dunefields": Object.freeze(["stone-arch", "rare-resource-region", "vast-cave-system", "crystal-formation", "wildlife-habitat"]),
+    "desert-oases": Object.freeze(["wondrous-lake", "wildlife-habitat", "stone-arch", "vast-cave-system", "rare-resource-region"]),
+    "rocky-desert": Object.freeze(["stone-arch", "rare-resource-region", "vast-cave-system", "crystal-formation", "volcano-crater"]),
+    "steppes": Object.freeze(["wildlife-habitat", "stone-arch", "rare-resource-region", "hidden-valley", "geothermal-field"]),
+    "savannas": Object.freeze(["wildlife-habitat", "stone-arch", "vast-cave-system", "rare-resource-region", "great-waterfall"]),
+    "tundras": Object.freeze(["crystal-formation", "rare-resource-region", "hot-springs", "monumental-massif", "wildlife-habitat"]),
+    "ice-fields": Object.freeze(["crystal-formation", "monumental-massif", "hot-springs", "vast-cave-system", "geothermal-field"]),
+    "volcanic-fields": Object.freeze(["volcano-crater", "geothermal-field", "hot-springs", "crystal-formation", "rare-resource-region"]),
+    "geothermal-regions": Object.freeze(["geothermal-field", "hot-springs", "volcano-crater", "wondrous-lake", "crystal-formation"]),
+    "island-worlds": Object.freeze(["wonder-archipelago", "great-waterfall", "wildlife-habitat", "stone-arch", "vast-cave-system"]),
+    "fjords": Object.freeze(["great-waterfall", "monumental-massif", "wonder-archipelago", "crystal-formation", "hot-springs"]),
+    "cliff-coasts": Object.freeze(["wonder-archipelago", "stone-arch", "vast-cave-system", "great-waterfall", "wildlife-habitat"]),
+    "tropical-coasts": Object.freeze(["wonder-archipelago", "river-delta", "great-waterfall", "wildlife-habitat", "vast-cave-system"]),
+    "fertile-floodplains": Object.freeze(["river-delta", "wondrous-lake", "great-waterfall", "wildlife-habitat", "primordial-grove"])
+});
+// Common wonders get a lower draw weight so specific places stay varied.
+export const WONDER_GENERIC_IDS = Object.freeze(new Set(["wildlife-habitat", "hidden-valley", "primordial-grove", "rare-resource-region"]));
 export const WONDER_TYPES_COUNT = NATURAL_WONDERS.length; // 16
 export const HUMAN_TRACES_COUNT = HUMAN_TRACES.length; // 20
 export const SETTLEMENT_TYPES_COUNT = SETTLEMENT_TYPES.length; // 11
