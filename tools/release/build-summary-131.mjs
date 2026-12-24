@@ -32,8 +32,6 @@ const round1 = value => Math.round(Number(value) * 10) / 10;
 
 const summaryPath = resolve(REPO, "artifacts/player-session-final/summary.json");
 const summary = readJson("artifacts/player-session-final/summary.json");
-delete summary.liveCaptureStaging;
-
 const spec = readJson("game/docs/spec-coverage.json");
 const equivalence = readJson(`artifacts/player-session-final/runtime-equivalence-${SHORT}.json`);
 const RUNTIME = String(equivalence.runtimeCodeCommit || S2).toLowerCase();

@@ -13,13 +13,13 @@ fix that changed only tests or evidence paths.
 import json, re, sys
 from pathlib import Path
 
-if len(sys.argv) not in (6, 7, 8):
-    raise SystemExit("usage: finalize-docs-131.py <evidenceCommit> <runtimeCommit> <sourceFixCommit> <runtimeShort8> <suiteTests> [measuredCommit] [proofFixCommit]")
+if len(sys.argv) < 6:
+    raise SystemExit("usage: finalize-docs-131.py <evidenceCommit> <runtimeCommit> <sourceFixCommit> <runtimeShort8> <suiteTests> [measuredCommit] [proofFixCommit ...]")
 E1, R4, R1 = (a.lower() for a in sys.argv[1:4])
 SHORT = sys.argv[4]
 SUITE = int(sys.argv[5])
 M4 = sys.argv[6].lower() if len(sys.argv) >= 7 else R4
-G1 = sys.argv[7].lower() if len(sys.argv) == 8 else None
+PROOF_FIXES = [a.lower() for a in sys.argv[7:] if a]
 REPO = Path(__file__).resolve().parents[2]
 GAME = REPO / "game"
 summary = json.loads((REPO / "artifacts/player-session-final/summary.json").read_text())
@@ -76,7 +76,7 @@ roles = {
     "version": "3.131.0",
     "sourceFixCommit": R1,
     "runtimeCommit": R4,
-    "proofFixCommits": ([G1, E1] if G1 and G1 != E1 else [E1]),
+    "proofFixCommits": list(dict.fromkeys(PROOF_FIXES + [E1])),
     "previousMeasuredAppCommit": "8fa0b0d70bb56c0396ccb0c19d72cb05d27a2bea",
     "previousEvidenceCommit": "26d9b60006ae35da1a46ff12ab52667cab53a803",
     "priorProofRegisterCommits": ["df43b52fb24165073d84d370fd59f9cdbb294a7f", "925732e17fa0aac77a7adaa3b6a873318a3871ce"],
@@ -95,7 +95,7 @@ commit_para = (
     f"The shared runtime claim covers exactly the commits {SHARED_TEXT}. They share one runtime tree. "
     "The runtime-equivalence artifact records the real git tree hashes for every shared commit, verified against git history, HEAD and the served package; the volatile audit metadata in `js/generated/spec-coverage.js` (evidence commit, generation time, source state, proof-register source hash and release commit) is normalized out of the runtime content hash and the game/js tree fingerprint. "
     f"Both hosts returned package `3.131.0` at commit `{M4}` during the captures and return the closing commit after deploy; the runtime-equivalence artifact compares every served runtime file against the captured `{M4}` runtime and records the served version commit. Spec audit: regenerated on the evidence commit tree `{E1}` and shipped in this closing proof register, so `game/docs/spec-coverage.json`, `game/docs/SPEC_COVERAGE_AUDIT.md`, `game/js/generated/spec-coverage.js` and `artifacts/player-session-final/summary.json` carry the same evidence commit `{E1}` with current `generatedAt` and `baseCommitDate`. "
-    "The deploy workflow fetches 160 commits of evidence ancestry so every role named in the claims block exists in CI shallow checkouts. "
+    "The deploy workflow fetches the full commit and tree history of the release branch without file contents, so every role named in the claims block exists in CI checkouts as the chain grows. "
     "Full suite and strict `npm run verify:evidence` pass on the closing proof-register commit."
 )
 retry_files = []

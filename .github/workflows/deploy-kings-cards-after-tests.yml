@@ -42,10 +42,10 @@ jobs:
           test "${#commit}" -eq 40
           git -C .. fetch --no-tags --depth=1 --filter=blob:none origin "$commit"
           # The evidence gate validates documented commit roles and shared-tree
-          # claims against real git history. Deepen the commit/tree-only history
-          # (no blobs) so those ancestor and diff checks have the full release
-          # chain, including previous-release roles named in the claims block.
-          git -C .. fetch --no-tags --filter=blob:none --deepen=160 origin ulmweb-branch
+          # claims against real git history. Fetch the full commit/tree-only
+          # history (no blobs) so those ancestor and diff checks always cover
+          # every role named in the claims block, however long the chain grows.
+          git -C .. fetch --no-tags --filter=blob:none --unshallow origin ulmweb-branch
 
       - name: Run full game tests
         working-directory: game
