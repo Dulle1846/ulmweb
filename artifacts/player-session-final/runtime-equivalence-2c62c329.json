@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "runtime-asset-equivalence",
-  "generatedAt": "2026-12-24T00:55:13.095Z",
+  "generatedAt": "2026-12-24T00:56:11.407Z",
   "version": "3.131.0",
   "captureCommit": "2c62c32904f0e6ed64a8bd2e9a0d0cb7a985f39e",
   "runtimeCodeCommit": "2c62c32904f0e6ed64a8bd2e9a0d0cb7a985f39e",
@@ -621,10 +621,17 @@
       "game/assets"
     ],
     "sharedCommits": [
-      "2c62c32904f0e6ed64a8bd2e9a0d0cb7a985f39e"
+      "2c62c32904f0e6ed64a8bd2e9a0d0cb7a985f39e",
+      "d24eeec808dc4a35663c1c8466557a57b8fcb691"
     ],
     "commits": {
       "2c62c32904f0e6ed64a8bd2e9a0d0cb7a985f39e": {
+        "game/index.html": "2f19e307325b9fde8dc140528e4307b24d653ae1",
+        "game/css": "0271061cac787264d0aad7f6a42c803a69fd7259",
+        "game/js": "b6e5cce2d52a21fcc043f068476378ea0ac9af8f",
+        "game/assets": "4ceeaca209edfe6de4f90b6591164756db522d8d"
+      },
+      "d24eeec808dc4a35663c1c8466557a57b8fcb691": {
         "game/index.html": "2f19e307325b9fde8dc140528e4307b24d653ae1",
         "game/css": "0271061cac787264d0aad7f6a42c803a69fd7259",
         "game/js": "b6e5cce2d52a21fcc043f068476378ea0ac9af8f",
