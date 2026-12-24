@@ -4,9 +4,9 @@
     "height": 900
   },
   "sidePanel": {
-    "top": -266,
+    "top": -283,
     "bottom": 842,
-    "height": 1108
+    "height": 1125
   },
   "tabContent": {
     "top": 427,
@@ -14,8 +14,8 @@
     "height": 340
   },
   "partner": {
-    "top": 567,
-    "bottom": 2675,
+    "top": 568,
+    "bottom": 2676,
     "height": 2108
   },
   "panelFooter": {

@@ -1,0 +1,161 @@
+{
+  "kind": "frontier-crown-zug-proof",
+  "generatedAt": "2026-12-24T00:19:51.845Z",
+  "version": "3.131.0",
+  "commit": "2c62c32904f0e6ed64a8bd2e9a0d0cb7a985f39e",
+  "host": "https://dulle1846.github.io",
+  "seed": 2,
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 1,
+  "softwareCanvas": true,
+  "evidence": {
+    "start": {
+      "seed": 2,
+      "worldOptions": {
+        "landmass": 50,
+        "ruggedness": 55,
+        "forests": 52,
+        "water": 70,
+        "fertility": 55,
+        "resources": 50,
+        "mountains": 55,
+        "rivers": 50,
+        "lakes": 50,
+        "coastline": 50,
+        "snow": 50,
+        "wetlands": 50,
+        "aridity": 50,
+        "size": "standard",
+        "shape": "inland",
+        "climate": "temperate"
+      }
+    },
+    "materialised": {
+      "key": "6,1",
+      "baselinePopulation": 0,
+      "baselineLandRatio": 0,
+      "recordedPopulation": 0,
+      "liveResidents": 0,
+      "residentRoster": true,
+      "buildings": 0,
+      "materializedKeys": [
+        "5,0",
+        "5,1",
+        "6,0",
+        "6,1"
+      ]
+    },
+    "placement": {
+      "tentId": "e2-1r",
+      "tile": {
+        "x": 194,
+        "y": 48
+      },
+      "chunkKey": "6,1",
+      "villagersBefore": 27,
+      "villagersAfter": 27,
+      "liveResidentsAfter": 0,
+      "recordedPopulationAfter": 0
+    },
+    "beforeZug": {
+      "tent": {
+        "id": "e2-1r",
+        "x": 194,
+        "y": 48,
+        "construction": {
+          "stage": 0,
+          "reason": "WAITING FOR PLANKS",
+          "progress": 0,
+          "delivered": {},
+          "completedTick": null
+        }
+      },
+      "liveResidents": 0,
+      "recordedPopulation": 0,
+      "nearbyVillagers": 4,
+      "dayOfYear": 77,
+      "year": 1
+    },
+    "zug": {
+      "provinceId": "fr:0:0",
+      "provinceName": "Dungard",
+      "buttonText": "CROWN ZUG · 1 SETTLER · 25 GOLD · 10 FOOD",
+      "toastText": "CROWN ZUG · DUNGARD · 1 SETTLER → 6,1",
+      "cost": {
+        "gold": 25,
+        "food": 10
+      },
+      "resident": {
+        "id": "fr-6-1-resident-0",
+        "x": 194,
+        "y": 52,
+        "job": null,
+        "workplace": null,
+        "materializedRole": "resident",
+        "materializedChunk": "6,1",
+        "civicOrigin": "paid-zug"
+      },
+      "liveResidents": 1,
+      "recordedPopulation": 1,
+      "migration": {
+        "year": 1,
+        "from": "crown-zug",
+        "to": "6,1",
+        "species": "settlers",
+        "count": 1
+      },
+      "provinceHistory": [
+        {
+          "year": 1,
+          "kind": "frontier-zug",
+          "summary": "Crown Zug reached 6,1 with one paid settler (25 gold, 10 food)."
+        }
+      ],
+      "worldHistory": [
+        {
+          "year": 1,
+          "tick": 77,
+          "kind": "frontier-zug",
+          "realmId": "goldcoast",
+          "summary": "Crown Zug reached 6,1 with one paid settler (25 gold, 10 food)."
+        }
+      ]
+    },
+    "completion": {
+      "year": 1,
+      "dayOfYear": 189,
+      "tent": {
+        "id": "e2-1r",
+        "x": 194,
+        "y": 48,
+        "construction": {
+          "stage": 3,
+          "reason": "COMPLETED",
+          "progress": 0,
+          "delivered": {},
+          "completedTick": 186
+        }
+      },
+      "builder": {
+        "id": "fr-6-1-resident-0",
+        "x": 189.3395731952438,
+        "y": 64.98754181642924,
+        "job": "builder",
+        "workplace": "e2-1r",
+        "materializedRole": "resident",
+        "materializedChunk": "6,1",
+        "civicOrigin": "paid-zug"
+      },
+      "villagers": 28,
+      "chunkPopulation": 1,
+      "liveResidents": 1,
+      "residentRoster": true
+    }
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
