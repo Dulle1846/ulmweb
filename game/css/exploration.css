@@ -1,6 +1,7 @@
 /* Prompt 7 — Explore deck world content and exploration section. */
 .exploration-intro { margin: 6px 0 10px; color: #4c4030; font-size: 12.5px; line-height: 1.45; }
 .exploration-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.exploration-summary__of { display: block; font-size: 0.64em; font-weight: 600; letter-spacing: 0.02em; opacity: 0.82; white-space: nowrap; }
 .exploration-progress { height: 8px; margin: 8px 0 4px; border: 1px solid rgba(214, 186, 122, 0.4); border-radius: 999px; background: rgba(10, 14, 12, 0.7); overflow: hidden; }
 .exploration-progress span { display: block; height: 100%; background: linear-gradient(90deg, #7f9d5e, #e4bd72); }
 .exploration-progress-note { margin: 0 0 8px; font-size: 11.5px; color: #55483a; }

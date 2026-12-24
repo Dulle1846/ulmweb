@@ -16,11 +16,78 @@ import {
 export const LANDSCAPE_CELL_TILES = 26;
 export const REGION_SITE_SURVEY_THRESHOLD = 512; // 12.5% of a 64x64 region
 const MAX_CELL_CACHE = 1600;
+const MAX_POOL_CACHE = 2400;
 const MAX_REGION_CACHE = 160;
 const CONTENT_VERSION = 1;
 
+// Every Voronoi cell is read through five probes: the jittered centre and the
+// four inner corners. A cell takes its landscape from the ground its probes
+// show, so a hill, river bend or shore inside the cell can win its own label.
+const CELL_PROBES = Object.freeze([[0, 0], [4, 4], [22, 4], [4, 22], [22, 22]]);
+const CELL_NEIGHBOURS = Object.freeze([[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]);
+
+// Tolerant habitats: extra ground a variant can hold outside its catalogue
+// window. The catalogue window still names each variant's core climate; the
+// tolerant list lets temperate inland worlds hold upland (subalpine, high
+// plateau, jagged mountains), moor, dune and geothermal ground whose core
+// climates sit in other world styles. The biome list and the special signals
+// (river, lake, cold, geo, island) are never relaxed.
+const TOLERANT_CLIMATES = Object.freeze({
+    "subalpine": ["temperate"],
+    "high-plateau": ["temperate"],
+    "jagged-mountains": ["temperate"],
+    "dunefields": ["temperate"],
+    "geothermal-regions": ["temperate"]
+});
+const TOLERANT_WHERE = Object.freeze({
+    "subalpine": { h: [0.24, 0.72], t: [0.1, 0.55] },
+    "high-plateau": { h: [0.2, 0.48] },
+    "moorlands": { m: [0.46, 1] },
+    "salt-marshes": { lowland: 0.11, m: [0.42, 1] },
+    "dunefields": { lowland: 0.12 },
+    "light-mixed": { m: [0.34, 0.64] }
+});
+const TOLERANT_BIOMES = Object.freeze({
+    "moorlands": ["meadow", "swamp", "tundra", "forest"],
+    "dunefields": ["meadow"]
+});
+const TOLERANT_VARIETIES = Object.freeze(LANDSCAPE_VARIETIES.map(entry => {
+    const extraClimates = TOLERANT_CLIMATES[entry.id];
+    const extraWhere = TOLERANT_WHERE[entry.id];
+    const extraBiomes = TOLERANT_BIOMES[entry.id];
+    if (!extraClimates && !extraWhere && !extraBiomes) return entry;
+    return Object.freeze({
+        ...entry,
+        biomes: extraBiomes ? [...new Set([...(entry.biomes || []), ...extraBiomes])] : entry.biomes,
+        climates: extraClimates ? [...(entry.climates || []), ...extraClimates] : entry.climates,
+        where: extraWhere ? { ...(entry.where || {}), ...extraWhere } : entry.where
+    });
+}));
+
+// Variants carried by one narrow ground signal (a lake shore, a brackish
+// shelf) win the ground where the signal shows.
+const POCKET_TILT = Object.freeze({
+    "lake-district": 1.8,
+    "salt-marshes": 1.4
+});
+
+// Nine region probes at the same tiles the charted-region probes always used,
+// weighted so the region heart speaks loudest and the corners soften it.
+const REGION_PROBES = Object.freeze([
+    [32, 32, 4], [32, 6, 2], [6, 32, 2], [58, 32, 2], [32, 58, 2],
+    [6, 6, 1], [58, 6, 1], [6, 58, 1], [58, 58, 1]
+]);
+const REGION_NEIGHBOURS = CELL_NEIGHBOURS;
+const REGION_HEADLINE_BOOST = 2.6;
+
 const cellCache = new Map();
+const poolCache = new Map();
+const prefCache = new Map();
+const legacyCellCache = new Map();
 const regionCache = new Map();
+const regionPoolCache = new Map();
+const regionPrefCache = new Map();
+const regionChoiceCache = new Map();
 const probeScratch = { h: 0, m: 0, t: 0, biome: "meadow", sea: 0.33, legacy: false, river: 0, lake: 0, relief: 0, rare: null, blend: 1 };
 
 function hash32(seed, a, b) {
@@ -41,7 +108,16 @@ export function contentHash(seed, a, b) {
 
 export function clearWorldContentCache() {
     cellCache.clear();
+    poolCache.clear();
+    prefCache.clear();
+    legacyCellCache.clear();
     regionCache.clear();
+    regionPoolCache.clear();
+    regionPrefCache.clear();
+    regionChoiceCache.clear();
+    resolutionDepth = 0;
+    resolutionMaxDepth = 0;
+    resolutionCells = 0;
 }
 
 // ── landscape variants ──────────────────────────────────────────────────────
@@ -100,11 +176,21 @@ function contextDefaults(context = {}) {
     };
 }
 
-export function fallbackLandscapeIndex(sample, seed = 1) {
+export function fallbackLandscapeIndex(sample, seed = 1, climate = "") {
     if (!sample || sample.legacy) return -1;
     if (!(Number(sample.h) >= (Number(sample.sea) || 0.33))) return -1;
-    const list = FALLBACK_BY_BIOME[sample.biome] || FALLBACK_BY_BIOME.meadow;
+    let list = FALLBACK_BY_BIOME[sample.biome] || FALLBACK_BY_BIOME.meadow;
     if (!list.length) return -1;
+    if (climate) {
+        // Keep the emergency fallback inside the world's climate so a dry
+        // beach in a temperate realm never borrows a tropical coast name.
+        const suited = list.filter(id => {
+            const index = LANDSCAPE_INDEX_BY_ID.get(id);
+            const entry = index === undefined ? null : LANDSCAPE_VARIETIES[index];
+            return Boolean(entry && entry.climates && entry.climates.includes(climate));
+        });
+        if (suited.length) list = suited;
+    }
     // Temperature breaks ties so a cold shore does not wear a tropical tint.
     const t = Number(sample.t) || 0.5;
     let pick;
@@ -128,13 +214,342 @@ function cellCentre(cx, cy, seed) {
     return [(cx + 0.18 + 0.64 * u) * LANDSCAPE_CELL_TILES, (cy + 0.18 + 0.64 * v) * LANDSCAPE_CELL_TILES];
 }
 
+function landscapeFits(index, sample, ctx) {
+    const entry = LANDSCAPE_VARIETIES[index];
+    if (matchesLandscapeVariant(entry, sample, ctx.climate, ctx.shape)) return true;
+    const tolerant = TOLERANT_VARIETIES[index];
+    return tolerant !== entry && matchesLandscapeVariant(tolerant, sample, ctx.climate, ctx.shape);
+}
+
+// Step 1 of the cell rule: the candidate pool. Every variety that fits at
+// least one of the cell's five land probes enters, weighted by the variant's
+// own weight and by how many of the cell's probes it fits. The top pick is a
+// plain weighted roll; it is the stable field the neighbourhood reads.
+function cellTopFor(cx, cy, ctx) {
+    const key = `${ctx.seed}|${ctx.climate}|${ctx.shape}|${cx},${cy}`;
+    const cached = poolCache.get(key);
+    if (cached !== undefined) return cached;
+    const fit = new Map();
+    let land = 0;
+    for (let p = 0; p < CELL_PROBES.length; p++) {
+        let wx, wy;
+        if (p === 0) {
+            const centre = cellCentre(cx, cy, ctx.seed);
+            wx = centre[0];
+            wy = centre[1];
+        } else {
+            wx = cx * LANDSCAPE_CELL_TILES + CELL_PROBES[p][0];
+            wy = cy * LANDSCAPE_CELL_TILES + CELL_PROBES[p][1];
+        }
+        if (frontierInLegacy(wx, wy)) continue;
+        sampleFrontier(wx, wy, ctx.options, { out: probeScratch });
+        if (probeScratch.legacy) continue;
+        if (probeScratch.biome === "water" || probeScratch.h < ctx.sea + 0.012) continue;
+        land++;
+        const sample = { ...probeScratch };
+        for (let i = 0; i < LANDSCAPE_VARIETIES.length; i++) {
+            if (!landscapeFits(i, sample, ctx)) continue;
+            fit.set(i, (fit.get(i) || 0) + (LANDSCAPE_VARIETIES[i].weight || 1));
+        }
+    }
+    let pool = null;
+    if (land > 0 && fit.size > 0) {
+        const ranked = [];
+        let total = 0;
+        for (const [index, raw] of fit) {
+            const base = LANDSCAPE_VARIETIES[index].weight || 1;
+            const spread = Math.min(1, raw / base / land);
+            // A variant that fits only one or two probes of the cell is a local
+            // pocket (a lake, a salt marsh, a cliff edge); it gets a rarity tilt
+            // so the pocket can win the ground it occurs on.
+            const weight = Math.max(1, Math.round(raw * (1 + 2 * spread) * (1 + 1.6 * (1 - spread) * (1 - spread)) * (POCKET_TILT[LANDSCAPE_VARIETIES[index].id] || 1)));
+            ranked.push({ index, weight, tie: hash32(ctx.seed + 8191, cx * 7 + index, cy * 11) });
+            total += weight;
+        }
+        let top = ranked[ranked.length - 1].index;
+        let roll = hash32(ctx.seed + 104729, cx, cy) % total;
+        for (const candidate of ranked) {
+            roll -= candidate.weight;
+            if (roll < 0) { top = candidate.index; break; }
+        }
+        ranked.sort((a, b) => (b.weight - a.weight) || (a.tie - b.tie));
+        pool = { top, ranked };
+    }
+    if (poolCache.size >= MAX_POOL_CACHE) poolCache.clear();
+    poolCache.set(key, pool);
+    return pool;
+}
+
+// ── region headline landscape ───────────────────────────────────────────────
+// A 64-tile charted region has one headline landscape for its card and its
+// TRAVEL landing view. Its candidates come from the nine probes; adjacent
+// regions resolve against each other in priority order (same rule as cells),
+// so no two touching regions wear the same headline and a run of one label
+// across region cards cannot form. Cells inside the region give the headline
+// a boosted draw so the region reads as that landscape on the map.
+function regionPoolFor(rx, ry, ctx) {
+    const key = `${ctx.seed}|${ctx.climate}|${ctx.shape}|${rx},${ry}`;
+    const cached = regionPoolCache.get(key);
+    if (cached !== undefined) return cached;
+    const fit = new Map();
+    let weightSum = 0;
+    for (const [ox, oy, probeWeight] of REGION_PROBES) {
+        const wx = rx * REGION_TILES + ox, wy = ry * REGION_TILES + oy;
+        if (frontierInLegacy(wx, wy)) continue;
+        sampleFrontier(wx, wy, ctx.options, { out: probeScratch });
+        if (probeScratch.legacy) continue;
+        if (probeScratch.biome === "water" || probeScratch.h < ctx.sea + 0.012) continue;
+        weightSum += probeWeight;
+        const sample = { ...probeScratch };
+        for (let i = 0; i < LANDSCAPE_VARIETIES.length; i++) {
+            if (!landscapeFits(i, sample, ctx)) continue;
+            fit.set(i, (fit.get(i) || 0) + (LANDSCAPE_VARIETIES[i].weight || 1) * probeWeight);
+        }
+    }
+    let pool = null;
+    if (weightSum > 0 && fit.size > 0) {
+        const ranked = [];
+        let total = 0;
+        for (const [index, raw] of fit) {
+            const base = LANDSCAPE_VARIETIES[index].weight || 1;
+            const spread = Math.min(1, raw / base / weightSum);
+            const weight = Math.max(1, Math.round(raw * (1 + 2 * spread) * (1 + 0.6 * (1 - spread))));
+            ranked.push({ index, weight, tie: hash32(ctx.seed + 12289, rx * 13 + index, ry * 17) });
+            total += weight;
+        }
+        let top = ranked[ranked.length - 1].index;
+        let roll = hash32(ctx.seed + 629141, rx, ry) % total;
+        for (const candidate of ranked) {
+            roll -= candidate.weight;
+            if (roll < 0) { top = candidate.index; break; }
+        }
+        ranked.sort((a, b) => (b.weight - a.weight) || (a.tie - b.tie));
+        pool = { top, ranked };
+    }
+    if (regionPoolCache.size >= 256) regionPoolCache.clear();
+    regionPoolCache.set(key, pool);
+    return pool;
+}
+
+function regionPreferenceFor(rx, ry, ctx) {
+    const key = `RF|${ctx.seed}|${ctx.climate}|${ctx.shape}|${rx},${ry}`;
+    const cached = regionPrefCache.get(key);
+    if (cached !== undefined) return cached;
+    const pool = regionPoolFor(rx, ry, ctx);
+    let preference = null;
+    if (pool) {
+        const used = new Map();
+        for (let oy = -1; oy <= 1; oy++) {
+            for (let ox = -1; ox <= 1; ox++) {
+                if (ox === 0 && oy === 0) continue;
+                const other = regionPoolFor(rx + ox, ry + oy, ctx);
+                if (!other) continue;
+                used.set(other.top, (used.get(other.top) || 0) + 1);
+            }
+        }
+        const ranked = pool.ranked.map(candidate => ({
+            index: candidate.index,
+            weight: candidate.weight / (1 + 0.55 * (used.get(candidate.index) || 0)),
+            tie: candidate.tie
+        }));
+        let total = 0;
+        for (const candidate of ranked) total += candidate.weight;
+        let roll = unit(ctx.seed + 786433, rx, ry) * total;
+        let pref = ranked[ranked.length - 1].index;
+        for (const candidate of ranked) {
+            roll -= candidate.weight;
+            if (roll <= 0) { pref = candidate.index; break; }
+        }
+        ranked.sort((a, b) => (b.weight - a.weight) || (a.tie - b.tie));
+        preference = { pref, prio: hash32(ctx.seed + 917503, rx, ry), ranked };
+    }
+    if (regionPrefCache.size >= 512) regionPrefCache.clear();
+    regionPrefCache.set(key, preference);
+    return preference;
+}
+
+function regionVarietyFor(rx, ry, ctx) {
+    const key = `${ctx.seed}|${ctx.climate}|${ctx.shape}|${rx},${ry}`;
+    const cached = regionChoiceCache.get(key);
+    if (cached !== undefined) return cached;
+    const mine = regionPreferenceFor(rx, ry, ctx);
+    let result = -2;
+    if (mine) {
+        result = mine.pref;
+        const taken = new Set();
+        const takenGroups = new Set();
+        for (const [dx, dy] of REGION_NEIGHBOURS) {
+            const nx = rx + dx, ny = ry + dy;
+            const other = regionPreferenceFor(nx, ny, ctx);
+            if (!other) continue;
+            const higher = other.prio > mine.prio || (other.prio === mine.prio && (nx > rx || (nx === rx && ny > ry)));
+            if (!higher) continue;
+            const theirs = regionVarietyFor(nx, ny, ctx);
+            if (theirs < 0) continue;
+            taken.add(theirs);
+            takenGroups.add(LANDSCAPE_VARIETIES[theirs].group);
+        }
+        if (taken.has(result)) {
+            const allowed = [];
+            const fresh = [];
+            for (const candidate of mine.ranked) {
+                if (taken.has(candidate.index)) continue;
+                allowed.push(candidate);
+                if (!takenGroups.has(LANDSCAPE_VARIETIES[candidate.index].group)) fresh.push(candidate);
+            }
+            const pick = fresh.length ? fresh : allowed;
+            if (pick.length) result = pick[0].index;
+        }
+    }
+    if (regionChoiceCache.size >= 256) regionChoiceCache.clear();
+    regionChoiceCache.set(key, result);
+    return result;
+}
+
+// Step 2: neighbourhood diversity. The weighted draw is repeated with each
+// candidate discounted by how many of the 24 cells within two steps lead with
+// the same label, and the region's headline landscape gets a boost. Generalists
+// that fit every cell thin out, and a label that only fits a few cells wins the
+// ground where it actually occurs, so no label can stretch into a long
+// contiguous belt.
+function cellPreferenceFor(cx, cy, ctx) {
+    const key = `F|${ctx.seed}|${ctx.climate}|${ctx.shape}|${cx},${cy}`;
+    const cached = prefCache.get(key);
+    if (cached !== undefined) return cached;
+    const pool = cellTopFor(cx, cy, ctx);
+    let preference = null;
+    if (pool) {
+        const used = new Map();
+        for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+                if (dx === 0 && dy === 0) continue;
+                const other = cellTopFor(cx + dx, cy + dy, ctx);
+                if (!other) continue;
+                used.set(other.top, (used.get(other.top) || 0) + 1);
+            }
+        }
+        const regionX = Math.floor((cx * LANDSCAPE_CELL_TILES + LANDSCAPE_CELL_TILES * 0.5) / REGION_TILES);
+        const regionY = Math.floor((cy * LANDSCAPE_CELL_TILES + LANDSCAPE_CELL_TILES * 0.5) / REGION_TILES);
+        const headline = regionVarietyFor(regionX, regionY, ctx);
+        const ranked = pool.ranked.map(candidate => ({
+            index: candidate.index,
+            weight: candidate.weight / (1 + 0.9 * (used.get(candidate.index) || 0))
+                * (candidate.index === headline ? REGION_HEADLINE_BOOST : 1),
+            tie: candidate.tie
+        }));
+        let total = 0;
+        for (const candidate of ranked) total += candidate.weight;
+        let roll = unit(ctx.seed + 271829, cx, cy) * total;
+        let pref = ranked[ranked.length - 1].index;
+        for (const candidate of ranked) {
+            roll -= candidate.weight;
+            if (roll <= 0) { pref = candidate.index; break; }
+        }
+        ranked.sort((a, b) => (b.weight - a.weight) || (a.tie - b.tie));
+        preference = { pref, prio: hash32(ctx.seed + 155921, cx, cy), ranked };
+    }
+    if (prefCache.size >= MAX_POOL_CACHE) prefCache.clear();
+    prefCache.set(key, preference);
+    return preference;
+}
+
+// Step 3: a cell keeps its preference unless a higher-priority neighbour has
+// already taken it. Every cell resolves its choice against its higher-priority
+// neighbours' choices; because that dependency only walks up the strict
+// priority order, the resolution is acyclic and deterministic for any cell in
+// any order. A lower-priority neighbour always yields, so two adjacent cells
+// never share a landscape and a long contiguous run of one label cannot form.
+let resolutionDepth = 0;
+let resolutionMaxDepth = 0;
+let resolutionCells = 0;
+
 function varietyForCell(cx, cy, ctx) {
     const key = `${ctx.seed}|${ctx.climate}|${ctx.shape}|${cx},${cy}`;
     const cached = cellCache.get(key);
     if (cached !== undefined) return cached;
+    const mine = cellPreferenceFor(cx, cy, ctx);
     let result = -2;
-    // Probe the jittered centre first, then four offsets, so a water cell can
-    // still lend its shore a coherent landscape identity.
+    resolutionCells += 1;
+    resolutionDepth += 1;
+    if (resolutionDepth > resolutionMaxDepth) resolutionMaxDepth = resolutionDepth;
+    if (mine) {
+        result = mine.pref;
+        const taken = new Set();
+        const takenGroups = new Set();
+        for (const [dx, dy] of CELL_NEIGHBOURS) {
+            const nx = cx + dx, ny = cy + dy;
+            const other = cellPreferenceFor(nx, ny, ctx);
+            if (!other) continue;
+            const higher = other.prio > mine.prio || (other.prio === mine.prio && (nx > cx || (nx === cx && ny > cy)));
+            if (!higher) continue;
+            const theirChoice = varietyForCell(nx, ny, ctx);
+            if (theirChoice < 0) continue;
+            taken.add(theirChoice);
+            takenGroups.add(LANDSCAPE_VARIETIES[theirChoice].group);
+        }
+        if (taken.has(result)) {
+            // Take the heaviest candidate none of those neighbours holds, and
+            // prefer a different landscape group so tint families sit side by
+            // side. If every candidate is taken the preference stands (a single
+            // cramped highland cell can still meet a fuller neighbour).
+            const allowed = [];
+            const fresh = [];
+            for (const candidate of mine.ranked) {
+                if (taken.has(candidate.index)) continue;
+                allowed.push(candidate);
+                if (!takenGroups.has(LANDSCAPE_VARIETIES[candidate.index].group)) fresh.push(candidate);
+            }
+            const pick = fresh.length ? fresh : allowed;
+            if (pick.length) result = pick[0].index;
+        }
+    }
+    resolutionDepth -= 1;
+    if (cellCache.size >= MAX_CELL_CACHE) cellCache.clear();
+    cellCache.set(key, result);
+    return result;
+}
+
+/** Selection diagnostics for tests and the player proof. */
+export function landscapeResolutionStats() {
+    return {
+        resolvedCells: resolutionCells, maxDepth: resolutionMaxDepth,
+        cachedCells: cellCache.size, cachedPools: poolCache.size, cachedPreferences: prefCache.size
+    };
+}
+
+/**
+ * Diagnostic view of one landscape cell: the candidates that fit its probes,
+ * the neighbourhood preference and the chosen variety. Used by the tests and
+ * the player proof to show why a cell reads as it does.
+ */
+export function landscapeCellReport(cx, cy, context = {}) {
+    const ctx = contextDefaults(context);
+    const pool = cellTopFor(cx, cy, ctx);
+    const pref = cellPreferenceFor(cx, cy, ctx);
+    const chosen = varietyForCell(cx, cy, ctx);
+    const prefWeight = new Map(pref ? pref.ranked.map(entry => [entry.index, entry.weight]) : []);
+    return {
+        chosen: chosen >= 0 ? LANDSCAPE_VARIETIES[chosen].id : null,
+        preference: pref ? LANDSCAPE_VARIETIES[pref.pref].id : null,
+        top: pool ? LANDSCAPE_VARIETIES[pool.top].id : null,
+        prio: pref ? pref.prio : 0,
+        candidates: pool ? pool.ranked.map(entry => ({
+            id: LANDSCAPE_VARIETIES[entry.index].id,
+            weight: Math.round(entry.weight * 100) / 100,
+            neighbourhoodWeight: prefWeight.has(entry.index) ? Math.round(prefWeight.get(entry.index) * 100) / 100 : 0
+        })) : []
+    };
+}
+
+// The shipped 3.131.0 cell rule, kept verbatim for wonder affinity only. It
+// keeps region site placement (wonders, traces, settlements, routes) identical
+// for existing saves; the landscape identity, tint and label use the varied
+// cell rule above.
+function legacyVarietyForCell(cx, cy, ctx) {
+    const key = `${ctx.seed}|${ctx.climate}|${ctx.shape}|${cx},${cy}`;
+    const cached = legacyCellCache.get(key);
+    if (cached !== undefined) return cached;
+    let result = -2;
     const [pcx, pcy] = cellCentre(cx, cy, ctx.seed);
     const offsets = [[0, 0], [6.5, 0], [-6.5, 0], [0, 6.5], [0, -6.5]];
     let sample = null;
@@ -166,9 +581,37 @@ function varietyForCell(cx, cy, ctx) {
             result = chosen;
         }
     }
-    if (cellCache.size >= MAX_CELL_CACHE) cellCache.clear();
-    cellCache.set(key, result);
+    if (legacyCellCache.size >= MAX_CELL_CACHE) legacyCellCache.clear();
+    legacyCellCache.set(key, result);
     return result;
+}
+
+function legacyLandscapeVarietyAt(wx, wy, sample, context = {}) {
+    if (sample && (sample.legacy || sample.biome === "water")) return null;
+    const ctx = contextDefaults(context);
+    const gx = Number(wx) / LANDSCAPE_CELL_TILES;
+    const gy = Number(wy) / LANDSCAPE_CELL_TILES;
+    if (!Number.isFinite(gx) || !Number.isFinite(gy)) return null;
+    const ix = Math.floor(gx), iy = Math.floor(gy);
+    let best = -2, bestDist = Infinity;
+    for (let oy = 0; oy <= 1; oy++) {
+        for (let ox = 0; ox <= 1; ox++) {
+            const cx = ix + ox, cy = iy + oy;
+            const [px, py] = cellCentre(cx, cy, ctx.seed);
+            const dx = px - Number(wx), dy = py - Number(wy);
+            const dist = dx * dx + dy * dy;
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = legacyVarietyForCell(cx, cy, ctx);
+            }
+        }
+    }
+    if (best === -2) {
+        if (!sample) return null;
+        const fallback = fallbackLandscapeIndex(sample.sea === undefined ? { ...sample, sea: ctx.sea } : sample, ctx.seed);
+        return fallback >= 0 ? LANDSCAPE_VARIETIES[fallback] : null;
+    }
+    return best >= 0 ? LANDSCAPE_VARIETIES[best] : null;
 }
 
 /**
@@ -197,7 +640,7 @@ function landscapeIndexAtPosition(wx, wy, sample, context = {}) {
     }
     if (best === -2) {
         if (!sample) return -1;
-        const fallback = fallbackLandscapeIndex(sample.sea === undefined ? { ...sample, sea: ctx.sea } : sample, ctx.seed);
+        const fallback = fallbackLandscapeIndex(sample.sea === undefined ? { ...sample, sea: ctx.sea } : sample, ctx.seed, ctx.climate);
         return fallback >= 0 ? fallback : -1;
     }
     return best >= 0 ? best : -1;
@@ -270,7 +713,7 @@ export function landscapeIndexFromCellGrid(grid, wx, wy, sample) {
     }
     if (best === -2) {
         if (!sample) return -1;
-        const fallback = fallbackLandscapeIndex(sample.sea === undefined ? { ...sample, sea: grid.ctx.sea } : sample, grid.ctx.seed);
+        const fallback = fallbackLandscapeIndex(sample.sea === undefined ? { ...sample, sea: grid.ctx.sea } : sample, grid.ctx.seed, grid.ctx.climate);
         return fallback >= 0 ? fallback : -1;
     }
     return best >= 0 ? best : -1;
@@ -353,24 +796,12 @@ function siteId(prefix, rx, ry, index) {
 function buildRegionContent(rx, ry, ctx) {
     const seed = hash32(ctx.seed + 8191, rx, ry);
     const name = regionName(ctx.seed, rx, ry);
-    // Dominant landscape from nine probes.
-    const landscapeCounts = new Map();
-    for (let gy = 0; gy < 3; gy++) {
-        for (let gx = 0; gx < 3; gx++) {
-            const wx = rx * REGION_TILES + 6 + gx * 26, wy = ry * REGION_TILES + 6 + gy * 26;
-            if (frontierInLegacy(wx, wy)) continue;
-            sampleFrontier(wx, wy, ctx.options, { out: probeScratch });
-            if (probeScratch.legacy || probeScratch.biome === "water") continue;
-            const entry = landscapeVarietyAt(wx, wy, probeScratch, ctx);
-            if (!entry) continue;
-            landscapeCounts.set(entry.id, (landscapeCounts.get(entry.id) || 0) + 1);
-        }
-    }
-    let landscape = null;
-    let bestCount = 0;
-    for (const [id, count] of landscapeCounts) {
-        if (count > bestCount) { bestCount = count; landscape = LANDSCAPE_VARIETIES[LANDSCAPE_INDEX_BY_ID.get(id)] || null; }
-    }
+    // Regional landscape: the headline chosen from the region's nine probes,
+    // resolved against touching regions. It is the same variety the cells in
+    // this region are boosted toward, so the card label, the TRAVEL landing
+    // view and the map all name one landscape.
+    const headlineIndex = regionVarietyFor(rx, ry, ctx);
+    const landscape = headlineIndex >= 0 ? LANDSCAPE_VARIETIES[headlineIndex] : null;
     const culture = CULTURES[hash32(seed + 13, rx, ry) % CULTURES.length];
     const kingdom = kingdomName(ctx.seed, rx, ry);
     const placed = [];
@@ -380,7 +811,7 @@ function buildRegionContent(rx, ry, ctx) {
     const wonderPoints = pickCandidates(rx, ry, seed + 1000, ctx, 2, 3, 12, placed);
     let wonderIndex = 0;
     for (const point of wonderPoints) {
-        const localLandscape = landscapeVarietyAt(point.x + 0.5, point.y + 0.5, point.sample, ctx);
+        const localLandscape = legacyLandscapeVarietyAt(point.x + 0.5, point.y + 0.5, point.sample, ctx);
         const localId = localLandscape?.id || "";
         const affinity = WONDER_LANDSCAPE_AFFINITY[localId] || [];
         // Weighted draw over every wonder that fits this terrain or landscape,

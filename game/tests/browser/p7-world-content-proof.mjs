@@ -8,6 +8,7 @@
 // settings export followed by a reload and start-screen save import.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
@@ -34,7 +35,11 @@ const REQUIRED_SERVED_MARKERS = [
     ["js/world/world-content.js", "WONDER_GENERIC_IDS"],
     ["js/systems/exploration.js", "discoverSitesOnGround"],
     ["js/presentation/rendering/world-content-render.js", "drawMarkerGlyph"],
+    ["js/presentation/rendering/world-content-render.js", "drawBadgeMarker"],
+    ["js/presentation/rendering/world-content-render.js", "worldContentMarkerSummary"],
+    ["js/world/world-content.js", "landscapeCellReport"],
     ["js/presentation/exploration-panel.js", "exploration-marker-key"],
+    ["js/presentation/exploration-panel.js", "exploration-summary__of"],
 ];
 
 const mime = {
@@ -144,6 +149,7 @@ const record = {
     budget: { p95Ms: BUDGET_P95_MS, longTasks: BUDGET_LONG_TASKS },
     seed: SEED, settings: null, world: null, sweep: null,
     explorationAfterSweep: null, domPanel: null, siteActions: [], travelShots: [], landscapeShots: [],
+    landscapeVariety: null, overviewMarkers: null, landscapeMarkers: null, wonderHamlet: null,
     staff: null, expeditions: null, fogTiers: null, unload: null, reload: null,
     performance: null, finalState: null, screenshots: [],
     pageErrors, consoleErrors, failures: [], checks: null, ok: false,
@@ -274,6 +280,134 @@ async function readState() {
         };
     });
 }
+// What the marker pass draws at the live view, plus a pixel probe that copies
+// two small crops of the on-screen canvas (the first marker and a control spot
+// 26 CSS px to its left) into a scratch 2D canvas and compares their colour.
+// A marker that is culled draws nothing, so the two crops would match.
+async function readMarkerView(doubles = []) {
+    return page.evaluate(async () => {
+        const render = await import("./js/presentation/rendering/world-content-render.js");
+        const { state } = await import("./js/core/state.js");
+        const summary = render.worldContentMarkerSummary();
+        if (!summary) return { summary: null, pixel: null, terrainMode: state.terrainMode || null, zoom: state.zoom, panning: state.mapPanning === true };
+        let pixel = null;
+        try {
+            const canvasEl = document.querySelector("#canvas");
+            const marker = summary.markers[0];
+            if (canvasEl && marker) {
+                const size = 9, half = 4;
+                const crop = (cx, cy) => {
+                    const scratch = document.createElement("canvas");
+                    scratch.width = size; scratch.height = size;
+                    const sctx = scratch.getContext("2d", { willReadFrequently: true });
+                    sctx.drawImage(canvasEl, Math.round(cx) - half, Math.round(cy) - half, size, size, 0, 0, size, size);
+                    return sctx.getImageData(0, 0, size, size).data;
+                };
+                const dx = Math.round(26 * (Number(canvasEl.width) || 1) / (Number(canvasEl.clientWidth) || 1));
+                const onMarker = crop(marker.sx, marker.sy);
+                const control = crop(marker.sx - dx, marker.sy);
+                let sumA = 0, sumB = 0, sumDiff = 0;
+                for (let i = 0; i < onMarker.length; i += 4) {
+                    sumA += onMarker[i] + onMarker[i + 1] + onMarker[i + 2];
+                    sumB += control[i] + control[i + 1] + control[i + 2];
+                    sumDiff += Math.abs(onMarker[i] - control[i]) + Math.abs(onMarker[i + 1] - control[i + 1]) + Math.abs(onMarker[i + 2] - control[i + 2]);
+                }
+                const n = (onMarker.length / 4) * 3;
+                pixel = {
+                    marker: { name: marker.name, sx: marker.sx, sy: marker.sy },
+                    control: { sx: Math.round((marker.sx - dx) * 10) / 10, sy: marker.sy },
+                    meanMarker: Math.round(sumA / n), meanControl: Math.round(sumB / n), meanDiff: Math.round(sumDiff / n)
+                };
+            }
+        } catch (error) { pixel = { error: String(error?.message || error).slice(0, 140) }; }
+        return { summary, pixel, terrainMode: state.terrainMode || null, zoom: state.zoom, panning: state.mapPanning === true };
+    });
+}
+// Landscape variety in real play: every 26-tile cell under explored ground,
+// read through the same function the map bake uses, plus region headlines.
+async function readLandscapeVariety() {
+    return page.evaluate(async () => {
+        const { state } = await import("./js/core/state.js");
+        const wc = await import("./js/world/world-content.js");
+        const exMod = await import("./js/systems/exploration.js");
+        const data = await import("./js/world/world-content-data.js");
+        const frontier = await import("./js/world/frontier.js");
+        const cellTiles = wc.LANDSCAPE_CELL_TILES;
+        const regions = Object.values(state.exploration?.regions || {}).filter(region => (Number(region.explored) || 0) > 0);
+        if (!regions.length) return null;
+        const minRx = Math.min(...regions.map(region => region.rx)), maxRx = Math.max(...regions.map(region => region.rx));
+        const minRy = Math.min(...regions.map(region => region.ry)), maxRy = Math.max(...regions.map(region => region.ry));
+        const c0x = Math.floor((minRx * 64) / cellTiles), c1x = Math.floor(((maxRx + 1) * 64) / cellTiles);
+        const c0y = Math.floor((minRy * 64) / cellTiles), c1y = Math.floor(((maxRy + 1) * 64) / cellTiles);
+        const grid = [];
+        const counts = new Map();
+        let cells = 0;
+        for (let cy = c0y; cy <= c1y; cy++) {
+            const row = [];
+            for (let cx = c0x; cx <= c1x; cx++) {
+                // A cell counts as seen when the player has walked any tile of
+                // it: the wash of that cell is on explored ground. The label is
+                // read at the cell centre, the same anchor the cell wash uses.
+                let explored = false;
+                const x0 = cx * cellTiles, y0 = cy * cellTiles;
+                for (let ty = y0; ty < y0 + cellTiles && !explored; ty++) {
+                    for (let tx = x0; tx < x0 + cellTiles; tx++) {
+                        if (frontier.frontierInLegacy(tx, ty)) continue;
+                        if (exMod.isTileExplored(tx, ty)) { explored = true; break; }
+                    }
+                }
+                let id = null;
+                if (explored) {
+                    const tx = x0 + 13, ty = y0 + 13;
+                    const sample = frontier.sampleFrontier(tx, ty);
+                    const variety = wc.landscapeVarietyAt(tx, ty, sample && !sample.legacy && sample.biome !== "water" ? sample : null);
+                    if (variety) id = variety.id;
+                }
+                row.push(id);
+                if (id) { counts.set(id, (counts.get(id) || 0) + 1); cells++; }
+            }
+            grid.push(row);
+        }
+        const H = grid.length, W = grid[0].length;
+        const seen = Array.from({ length: H }, () => new Array(W).fill(false));
+        let longest = 0, longestId = null, adjacentPairs = 0;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            const id = grid[y][x];
+            if (!id) continue;
+            if (x + 1 < W && grid[y][x + 1] === id) adjacentPairs++;
+            if (y + 1 < H && grid[y + 1][x] === id) adjacentPairs++;
+            if (seen[y][x]) continue;
+            const stack = [[x, y]];
+            seen[y][x] = true;
+            let size = 0;
+            while (stack.length) {
+                const [px, py] = stack.pop();
+                size++;
+                for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                    const nx = px + dx, ny = py + dy;
+                    if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny][nx] || grid[ny][nx] !== id) continue;
+                    seen[ny][nx] = true;
+                    stack.push([nx, ny]);
+                }
+            }
+            if (size > longest) { longest = size; longestId = id; }
+        }
+        const all = data.LANDSCAPE_VARIETIES.map(entry => entry.id);
+        const regionRows = regions.map(region => ({ id: region.id, landscape: region.landscapeLabel || null, explored: region.explored }));
+        const regionLabels = [...new Set(regionRows.map(region => region.landscape).filter(Boolean))];
+        return {
+            cells, distinct: counts.size, authored: all.length,
+            labels: [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([id, count]) => ({ id, label: data.LANDSCAPE_VARIETIES.find(entry => entry.id === id)?.label || id, count })),
+            missing: all.filter(id => !counts.has(id)),
+            longestRun: { cells: longest, landscape: longestId }, adjacentSamePairs: adjacentPairs,
+            regionsExplored: regionRows.length, regionLabels, regionDistinct: regionLabels.length, regions: regionRows,
+            rowBand: { x0: c0x, x1: c1x, y0: c0y, y1: c1y }
+        };
+    });
+}
+async function fileHash(path) {
+    return createHash("sha256").update(await readFile(path)).digest("hex").slice(0, 16);
+}
 async function readExploration(points = []) {
     return page.evaluate(async ({ points: inputPoints }) => {
         const { state } = await import("./js/core/state.js");
@@ -383,7 +517,9 @@ async function screenshot(file) {
     await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
     await wait(160);
     await closeEvents();
-    await page.screenshot({ path: resolve(OUT, file) });
+    // The low-end profile runs the canvas on software raster at 4x CPU
+    // throttle; a 90 s ceiling keeps one slow frame from failing a still.
+    await page.screenshot({ path: resolve(OUT, file), timeout: 90000 });
     record.screenshots.push(file);
     say("screenshot", file);
     if (!wasPaused) await setPaused(false);
@@ -658,10 +794,52 @@ try {
         exploredAfter: sweepEnd.explored, frontierChunks: sweepEnd.frontierChunks,
     };
     say("sweep done", JSON.stringify(record.sweep));
-    await screenshot("01-sweep-overview.png");
 
     // Let the survey pass chart every walked region and run the ground checks.
     await settleExploration("after-sweep");
+
+    // Overview and landscape marker evidence at the real zoom presets the
+    // player uses (key 1 = 0.1764, key 2 = 0.294). Below 24 px per tile the
+    // old pass drew nothing; every band must now draw the known sites in view.
+    await setPhase("overview-markers");
+    await focusMap();
+    await page.keyboard.press("1");
+    await wait(1400);
+    await waitSettled(30000);
+    record.landscapeVariety = await readLandscapeVariety();
+    const variety = record.landscapeVariety;
+    say("landscape variety", JSON.stringify({ cells: variety?.cells, distinct: variety?.distinct, longestRun: variety?.longestRun, adjacentSamePairs: variety?.adjacentSamePairs, regionDistinct: variety?.regionDistinct, regionLabels: variety?.regionLabels, labels: variety?.labels.map(entry => entry.id + ":" + entry.count) }));
+    check(Boolean(variety) && variety.cells >= 30, "the sweep must expose enough explored landscape cells, got " + variety?.cells);
+    check(Boolean(variety) && variety.distinct >= 15, "explored ground must show a clear majority of the " + variety?.authored + " authored landscapes, got " + variety?.distinct + ": " + JSON.stringify(variety?.labels.map(entry => entry.id)));
+    check(Boolean(variety) && variety.longestRun.cells <= 2, "no landscape label may form a long contiguous run, longest " + JSON.stringify(variety?.longestRun));
+    check(Boolean(variety) && variety.adjacentSamePairs <= Math.max(3, Math.round(variety.cells * 0.08)), "adjacent landscape cells rarely repeat a label, got " + variety?.adjacentSamePairs + " pairs among " + variety?.cells + " cells");
+    check(Boolean(variety) && variety.regionDistinct >= 8, "the swept regions must show a varied run of headlines, got " + variety?.regionDistinct + ": " + JSON.stringify(variety?.regionLabels));
+    record.overviewMarkers = await readMarkerView();
+    say("overview markers", JSON.stringify({ band: record.overviewMarkers.summary?.band, cellPx: record.overviewMarkers.summary?.cellPx, drawn: record.overviewMarkers.summary?.drawn, kinds: record.overviewMarkers.summary?.kinds, resolved: record.overviewMarkers.summary?.resolved, labels: record.overviewMarkers.summary?.labels, pixel: record.overviewMarkers.pixel, terrainMode: record.overviewMarkers.terrainMode }));
+    check(record.overviewMarkers.summary?.band === "overview", "the sweep must end on the overview zoom band, got " + JSON.stringify(record.overviewMarkers.summary?.band));
+    check((record.overviewMarkers.summary?.drawn || 0) >= 3, "overview zoom must draw every known site in view, got " + record.overviewMarkers.summary?.drawn);
+    check((record.overviewMarkers.summary?.kinds?.wonder || 0) >= 1 && (record.overviewMarkers.summary?.kinds?.trace || 0) >= 1 && (record.overviewMarkers.summary?.kinds?.settlement || 0) >= 1, "overview zoom must show all three marker kinds, got " + JSON.stringify(record.overviewMarkers.summary?.kinds));
+    check((record.overviewMarkers.summary?.labels?.length || 0) >= 1, "overview zoom must name the nearest sites, got " + JSON.stringify(record.overviewMarkers.summary?.labels));
+    if (record.overviewMarkers.terrainMode === "canvas") {
+        check((record.overviewMarkers.pixel?.meanDiff || 0) >= 12, "the overview marker pixel probe must differ from the control pixel: " + JSON.stringify(record.overviewMarkers.pixel));
+    }
+    await screenshot("01-sweep-overview.png");
+    await focusMap();
+    await page.keyboard.press("2");
+    await wait(1600);
+    await waitSettled(30000);
+    record.landscapeMarkers = await readMarkerView();
+    say("landscape markers", JSON.stringify({ band: record.landscapeMarkers.summary?.band, cellPx: record.landscapeMarkers.summary?.cellPx, drawn: record.landscapeMarkers.summary?.drawn, kinds: record.landscapeMarkers.summary?.kinds, labels: record.landscapeMarkers.summary?.labels, pixel: record.landscapeMarkers.pixel }));
+    check(record.landscapeMarkers.summary?.band === "landscape", "key 2 must land on the landscape zoom band, got " + JSON.stringify(record.landscapeMarkers.summary?.band));
+    check((record.landscapeMarkers.summary?.drawn || 0) >= 3, "landscape zoom must draw every known site in view, got " + record.landscapeMarkers.summary?.drawn);
+    check((record.landscapeMarkers.summary?.labels?.length || 0) >= 1, "landscape zoom must name the nearest sites, got " + JSON.stringify(record.landscapeMarkers.summary?.labels));
+    if (record.landscapeMarkers.terrainMode === "canvas") {
+        check((record.landscapeMarkers.pixel?.meanDiff || 0) >= 12, "the landscape marker pixel probe must differ from the control pixel: " + JSON.stringify(record.landscapeMarkers.pixel));
+    }
+    await screenshot("01b-sweep-landscape-markers.png");
+    await focusMap();
+    await page.keyboard.press("1");
+    await wait(1200);
     await setPhase("explore-panel");
     const openedStarted = Date.now();
     await openExploreTab();
@@ -710,7 +888,7 @@ try {
     say("exploration after sweep", JSON.stringify({ totals: ex.totals, progress: ex.progressPercent, regions: ex.regions.length, known: record.explorationAfterSweep.sitesKnown, of: ex.sites.length, knownByKind: record.explorationAfterSweep.knownByKind, landscapes: record.explorationAfterSweep.landscapes }));
     check(ex.progressPercent >= 10, `the sweep must move the royal survey bar, got ${ex.progressPercent}%`);
     check(ex.regions.filter(region => region.explored > 0).length >= 6, "the sweep must enter at least 6 regions, got " + ex.regions.filter(region => region.explored > 0).length);
-    check(record.explorationAfterSweep.landscapes.length >= 4, "the sweep must cross at least 4 different regional landscapes: " + JSON.stringify(record.explorationAfterSweep.landscapes));
+    check(record.explorationAfterSweep.landscapes.length >= 8, "the sweep must cross at least 8 different regional landscape headlines: " + JSON.stringify(record.explorationAfterSweep.landscapes));
     check(record.explorationAfterSweep.cultures.length >= 2, "the swept regions must show different cultures: " + JSON.stringify(record.explorationAfterSweep.cultures));
     const knownTypes = record.explorationAfterSweep.knownByKind;
     check(knownTypes.wonder.length >= 2, "ground discovery must reveal at least 2 different wonder types: " + JSON.stringify(knownTypes.wonder));
@@ -820,14 +998,48 @@ try {
         await setPaused(false);
         record.siteActions.push(action);
         say("site action", JSON.stringify({ kind, typeId: target.typeId, name: target.name, toast, goldDelta, foodDelta, newUnlocks: action.newUnlocks.map(unlock => unlock.label), routes: action.newRoutes.length, report: action.report?.title }));
-        // Visible resolved state in the deck + screenshot of the site card.
+        // Visible resolved state in the deck: scroll the site ROW itself to the
+        // middle of the panel (scrolling to the region card alone left the row
+        // below the fold, so the settlement still duplicated the trace frame)
+        // and prove the row sits inside the visible panel on screen.
         await setPhase("explore-panel");
         await openExploreTab();
+        const rowSelector = `.exploration-region[data-region="${target.regionId}"] .exploration-site[data-site="${target.key.replace(/"/g, "\\\"")}"]`;
         await scrollPanelTo(`.exploration-region[data-region="${target.regionId}"]`);
-        await screenshot(`04-resolved-${kind}-${target.typeId}.png`);
-        const statusText = await page.locator(`.exploration-region[data-region="${target.regionId}"] .exploration-site[data-site="${target.key.replace(/"/g, "\\\"")}"]`).innerText().catch(() => "");
-        action.domCard = statusText.replace(/\n+/g, " | ").slice(0, 300);
-        check(/STUDIED|EXPLORED|CONTACTED|RESOLVED/i.test(statusText), `${kind} card must show its resolved state, got: ${action.domCard}`);
+        for (let attempt = 0; attempt < 24; attempt++) {
+            if (await page.evaluate(sel => Boolean(document.querySelector(sel)), rowSelector).catch(() => false)) break;
+            await wait(300);
+        }
+        await scrollPanelTo(rowSelector);
+        const rowDom = await page.evaluate(({ row, region }) => {
+            const content = document.querySelector("#command-panel-content");
+            const el = document.querySelector(row);
+            if (!content || !el) return { text: "", inView: false, selector: row };
+            const cRect = content.getBoundingClientRect(), rRect = el.getBoundingClientRect();
+            const head = content.querySelector(`.exploration-region[data-region="${region}"] .exploration-region__head`);
+            return {
+                text: (el.innerText || "").replace(/\n+/g, " | ").slice(0, 320),
+                inView: rRect.height > 0 && rRect.top >= cRect.top - 1 && rRect.bottom <= cRect.bottom + 1 && rRect.bottom > 0 && rRect.top < window.innerHeight,
+                rowTop: Math.round(rRect.top), rowBottom: Math.round(rRect.bottom), panelTop: Math.round(cRect.top), panelBottom: Math.round(cRect.bottom),
+                regionHeader: head ? (head.innerText || "").replace(/\n+/g, " | ").slice(0, 160) : ""
+            };
+        }, { row: rowSelector, region: target.regionId });
+        action.domCard = rowDom.text;
+        action.rowView = rowDom;
+        const shotFile = `04-resolved-${kind}-${target.typeId}.png`;
+        await screenshot(shotFile);
+        action.shot = { file: shotFile, hash: await fileHash(resolve(OUT, shotFile)) };
+        check(rowDom.inView === true, `${kind} resolution still ${shotFile} must show the resolved site row inside the panel: ` + JSON.stringify(rowDom));
+        check(/STUDIED|EXPLORED|CONTACTED|RESOLVED/i.test(rowDom.text), `${kind} card must show its resolved state, got: ${rowDom.text}`);
+        say("resolved still", JSON.stringify({ file: shotFile, hash: action.shot.hash, inView: rowDom.inView, text: rowDom.text.slice(0, 140) }));
+    }
+
+    // The three resolution stills must be three different frames: the trace,
+    // wonder and settlement rows sit in different cards with different text.
+    const traceShot = record.siteActions.find(action => action.kind === "trace")?.shot || null;
+    for (const action of record.siteActions) {
+        if (action.kind === "trace" || !traceShot || !action.shot) continue;
+        check(action.shot.hash !== traceShot.hash, `${action.kind} resolution still ${action.shot.file} must not duplicate the trace frame (${traceShot.file})`);
     }
 
     // 3. Travel to discoveries with the visible GO button and capture what the
@@ -852,16 +1064,60 @@ try {
         await wait(1500);
         const view = await waitSettled(30000);
         const st = await readState();
+        const marks = await readMarkerView();
         const file = `05-map-${action.kind}-${action.typeId}.png`;
         await screenshot(file);
-        siteShots.push({ kind: action.kind, typeId: action.typeId, name: action.name, file, center: st.center, zoom: st.zoom, cellPx: st.cellPx, settled: view.settled });
+        siteShots.push({
+            kind: action.kind, typeId: action.typeId, name: action.name, file, center: st.center, zoom: st.zoom, cellPx: st.cellPx, settled: view.settled,
+            markers: marks.summary ? { band: marks.summary.band, drawn: marks.summary.drawn, kinds: marks.summary.kinds, resolved: marks.summary.resolved, labels: marks.summary.labels, named: marks.summary.markers.filter(entry => entry.name === action.name).length } : null,
+            pixel: marks.pixel, terrainMode: marks.terrainMode
+        });
+        if (action.kind === "wonder" && action.typeId === "great-waterfall") {
+            // The tan rectangle east of the waterfall marker is not terrain: it
+            // is the store of the materialised frontier hamlet in the chunk
+            // that holds the site. Step out to the landscape zoom so the still
+            // shows the whole hamlet and record its live entities.
+            const site = await page.evaluate(async key => {
+                const { state } = await import("./js/core/state.js");
+                const found = Object.values(state.exploration?.sites || {}).find(entry => entry.key === key);
+                return found ? { key: found.key, name: found.name, x: found.x, y: found.y } : null;
+            }, action.key);
+            await focusMap();
+            await page.keyboard.press("2");
+            await wait(1700);
+            await waitSettled(30000);
+            const hamletView = await readState();
+            const hamlet = site ? await page.evaluate(async ({ x, y }) => {
+                const { state } = await import("./js/core/state.js");
+                const near = [];
+                for (const entity of state.entities || []) {
+                    if (!entity || entity.dead || !String(entity.id || "").startsWith("fr-")) continue;
+                    const distance = Math.hypot(Number(entity.x) - x, Number(entity.y) - y);
+                    if (distance > 16) continue;
+                    near.push({ id: entity.id, type: entity.type, role: entity.materializedRole || "", x: Math.round(Number(entity.x) * 10) / 10, y: Math.round(Number(entity.y) * 10) / 10, distance: Math.round(distance * 10) / 10 });
+                }
+                near.sort((a, b) => a.distance - b.distance);
+                return near;
+            }, site) : [];
+            const hamletFile = "05-map-wonder-great-waterfall-hamlet.png";
+            await screenshot(hamletFile);
+            record.wonderHamlet = { file: hamletFile, site, center: hamletView.center, zoom: hamletView.zoom, cellPx: hamletView.cellPx, entities: hamlet };
+            say("wonder hamlet", JSON.stringify({ file: hamletFile, zoom: hamletView.zoom, entities: hamlet.map(entry => entry.id + "@" + entry.distance) }));
+            check(hamlet.length >= 3, "the materialised frontier hamlet beside the Great Waterfall must have live entities: " + JSON.stringify(hamlet));
+            check(hamlet.some(entry => /-store$/.test(entry.id)), "the tan shape east of the Great Waterfall must be the hamlet store entity: " + JSON.stringify(hamlet.map(entry => entry.id)));
+        }
         await wait(150);
     }
     record.travelShots = siteShots;
     check(siteShots.length === record.siteActions.length && siteShots.length >= 3, "every resolved site must be reachable with GO and shown on the map");
     for (const shot of siteShots) {
-        const st = await readState();
         check(shot.cellPx >= 24, `site screenshot ${shot.file} must be at marker zoom, got cellPx ${shot.cellPx}`);
+        check(shot.markers?.band === "close", `site screenshot ${shot.file} must be in the close marker band, got ` + JSON.stringify(shot.markers?.band));
+        check((shot.markers?.drawn || 0) >= 1 && (shot.markers?.named || 0) >= 1, `site screenshot ${shot.file} must draw the visited site marker: ` + JSON.stringify(shot.markers));
+        check((shot.markers?.labels?.length || 0) >= 1, `site screenshot ${shot.file} must label the visited site: ` + JSON.stringify(shot.markers?.labels));
+        if (shot.terrainMode === "canvas") {
+            check((shot.pixel?.meanDiff || 0) >= 12, `site screenshot ${shot.file} marker pixel probe must differ from its control: ` + JSON.stringify(shot.pixel));
+        }
     }
 
     // 4. Four regions with different landscapes: TRAVEL from the region cards
@@ -892,14 +1148,21 @@ try {
         await wait(1400);
         await waitSettled(30000);
         const st = await readState();
+        const marks = await readMarkerView();
         const file = `06-landscape-${region.landscapeId || "region"}-${region.rx}-${region.ry}.png`;
         await screenshot(file);
-        record.landscapeShots.push({ region: region.id, name: region.name, landscapeId: region.landscapeId, landscapeLabel: region.landscapeLabel, culture: region.culture, file, center: st.center, zoom: st.zoom, cellPx: st.cellPx });
+        record.landscapeShots.push({
+            region: region.id, name: region.name, landscapeId: region.landscapeId, landscapeLabel: region.landscapeLabel, culture: region.culture, file,
+            center: st.center, zoom: st.zoom, cellPx: st.cellPx,
+            markers: marks.summary ? { band: marks.summary.band, drawn: marks.summary.drawn, kinds: marks.summary.kinds, labels: marks.summary.labels } : null
+        });
     }
-    say("landscape shots", JSON.stringify(record.landscapeShots.map(item => ({ region: item.region, landscape: item.landscapeLabel, file: item.file }))));
+    say("landscape shots", JSON.stringify(record.landscapeShots.map(item => ({ region: item.region, landscape: item.landscapeLabel, file: item.file, markers: item.markers?.drawn }))));
     check(record.landscapeShots.length >= 3, "at least 3 different landscapes must be visitable for comparison, got " + record.landscapeShots.length);
     const shotFiles = new Set(record.landscapeShots.map(item => item.file));
     check(shotFiles.size === record.landscapeShots.length, "every landscape shot must come from a different landscape");
+    check(record.landscapeShots.every(shot => shot.markers?.band === "landscape"), "every landscape shot must sit in the landscape marker band: " + JSON.stringify(record.landscapeShots.map(shot => shot.markers?.band)));
+    check(record.landscapeShots.filter(shot => (shot.markers?.drawn || 0) >= 1).length >= 2, "landscape zoom must show site markers around region hearts: " + JSON.stringify(record.landscapeShots.map(shot => shot.markers?.drawn)));
 
     // 5. Appoint staff and dispatch all three expedition kinds through the
     //    Explore tab buttons, then let the days pass at the visible 4x speed.
@@ -1035,7 +1298,7 @@ try {
     await closeEvents();
     await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
     await wait(140);
-    await page.screenshot({ path: resolve(OUT, "08-expeditions-active.png") });
+    await page.screenshot({ path: resolve(OUT, "08-expeditions-active.png"), timeout: 90000 });
     record.screenshots.push("08-expeditions-active.png");
     say("screenshot", "08-expeditions-active.png");
     await setPaused(false);
@@ -1199,7 +1462,14 @@ try {
     check(unloadProbe.explored === true, "the walked site tile stays explored in the frontier bitsets");
     check(unloadProbe.tierHidden === "seen" || unloadProbe.tierHidden === "scouted" || unloadProbe.tierHidden === "observed", "the site tile keeps a remembered fog tier after its chunk leaves the view: " + unloadProbe.tierHidden);
     check(unloadProbe.distanceTiles >= 96, "the camera must have travelled far from the first site before the unload check, got " + unloadProbe.distanceTiles + " tiles");
-    check(!unloadProbe.residentInRenderCache || unloadProbe.distanceTiles < 160, "the first site's render chunk should be evicted after travelling " + unloadProbe.distanceTiles + " tiles");
+    // The streamer leaves "active-simulated" for "partial-simulated" once the
+    // chunk is out of view. The baked canvas cache is a separate bounded LRU
+    // (48 near + 180 far = 210 chunks), so a walked chunk may stay baked for a
+    // fast return; it only has to leave the active streamer set and fit the LRU
+    // budget.
+    const inactiveStreamStates = ["partial-simulated", "saved", "durable", "not-generated"];
+    check(inactiveStreamStates.includes(unloadProbe.streamState), "the first site's chunk must leave the active streamer set after travelling " + unloadProbe.distanceTiles + " tiles, got " + unloadProbe.streamState);
+    check(unloadProbe.renderCacheSize <= 210, "the baked chunk cache must stay inside its 210 chunk LRU budget, got " + unloadProbe.renderCacheSize);
     check(unloadProbe.metrics.unloaded > 0, "the chunk streamer must report unloaded chunks during the sweep: " + JSON.stringify(unloadProbe.metrics));
 
     // 8. Travel back with GO and show the once-seen tile becoming visible,
@@ -1354,10 +1624,19 @@ try {
 
     record.ok = failures.length === 0;
     record.checks = {
-        totals: record.totals, sweep: record.sweep, siteActions: record.siteActions.map(action => ({ kind: action.kind, typeId: action.typeId, name: action.name, toast: action.toast, newUnlocks: action.newUnlocks.map(unlock => unlock.label), routes: action.newRoutes.length })),
+        totals: record.totals, sweep: record.sweep,
+        landscapeVariety: record.landscapeVariety ? { cells: record.landscapeVariety.cells, distinct: record.landscapeVariety.distinct, authored: record.landscapeVariety.authored, longestRun: record.landscapeVariety.longestRun, adjacentSamePairs: record.landscapeVariety.adjacentSamePairs, regionDistinct: record.landscapeVariety.regionDistinct, regionLabels: record.landscapeVariety.regionLabels, labels: record.landscapeVariety.labels, missing: record.landscapeVariety.missing } : null,
+        markers: {
+            overview: record.overviewMarkers ? { band: record.overviewMarkers.summary?.band, cellPx: record.overviewMarkers.summary?.cellPx, drawn: record.overviewMarkers.summary?.drawn, kinds: record.overviewMarkers.summary?.kinds, resolved: record.overviewMarkers.summary?.resolved, labels: record.overviewMarkers.summary?.labels, pixel: record.overviewMarkers.pixel } : null,
+            landscape: record.landscapeMarkers ? { band: record.landscapeMarkers.summary?.band, cellPx: record.landscapeMarkers.summary?.cellPx, drawn: record.landscapeMarkers.summary?.drawn, kinds: record.landscapeMarkers.summary?.kinds, labels: record.landscapeMarkers.summary?.labels, pixel: record.landscapeMarkers.pixel } : null,
+            close: record.travelShots.map(shot => ({ file: shot.file, band: shot.markers?.band, drawn: shot.markers?.drawn, named: shot.markers?.named, labels: shot.markers?.labels, pixel: shot.pixel })),
+            landscapeShots: record.landscapeShots.map(shot => ({ file: shot.file, drawn: shot.markers?.drawn, labels: shot.markers?.labels }))
+        },
+        resolvedStills: record.siteActions.map(action => ({ kind: action.kind, file: action.shot?.file || null, hash: action.shot?.hash || null, inView: action.rowView?.inView === true, row: action.domCard })),
+        wonderHamlet: record.wonderHamlet ? { file: record.wonderHamlet.file, zoom: record.wonderHamlet.zoom, entities: record.wonderHamlet.entities.map(entry => entry.id + "@" + entry.distance) } : null, siteActions: record.siteActions.map(action => ({ kind: action.kind, typeId: action.typeId, name: action.name, toast: action.toast, newUnlocks: action.newUnlocks.map(unlock => unlock.label), routes: action.newRoutes.length })),
         travelShots: record.travelShots.map(shot => shot.file), landscapeShots: record.landscapeShots.map(shot => ({ region: shot.region, landscape: shot.landscapeLabel, file: shot.file })),
         expeditions: record.expeditions.outcomes, tiers: record.fogTiers.points.map(entry => ({ label: entry.label, hidden: entry.tierHidden, view: entry.tierView })),
-        unload: { chunkKey: unloadProbe.chunkKey, resident: unloadProbe.residentInRenderCache, streamState: unloadProbe.streamState, distanceTiles: unloadProbe.distanceTiles, unloadedTotal: unloadProbe.metrics.unloaded, returnedTier: record.unload.returnedTier },
+        unload: { chunkKey: unloadProbe.chunkKey, resident: unloadProbe.residentInRenderCache, inactive: inactiveStreamStates.includes(unloadProbe.streamState), streamState: unloadProbe.streamState, renderCacheSize: unloadProbe.renderCacheSize, distanceTiles: unloadProbe.distanceTiles, unloadedTotal: unloadProbe.metrics.unloaded, returnedTier: record.unload.returnedTier },
         reloadMismatches: mismatches, exploreWindow: { frames: sweepStats.frames, frameP95: sweepStats.frameP95, longTasks: sweepStats.longTasks }, overall: { frames: perf.overall.frames, frameP95: perf.overall.frameP95, longTasks: perf.overall.longTasks },
     };
     await writeFile(resolve(OUT, "proof.json"), JSON.stringify(record, null, 2));

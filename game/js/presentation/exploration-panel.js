@@ -22,9 +22,9 @@ function summaryBlock(snapshot) {
             '<div><small>SURVEY PROGRESS</small><strong>' + snapshot.progressPercent + '%</strong></div>' +
             '<div><small>REGIONS ENTERED</small><strong>' + t.regionsSeen + '</strong></div>' +
             '<div><small>REGIONS EXPLORED</small><strong>' + t.regionsExplored + '</strong></div>' +
-            '<div><small>WONDERS STUDIED</small><strong>' + t.wondersStudied + ' / ' + t.wondersKnown + '</strong></div>' +
-            '<div><small>TRACES EXPLORED</small><strong>' + t.tracesExplored + ' / ' + t.tracesKnown + '</strong></div>' +
-            '<div><small>SETTLEMENTS CONTACTED</small><strong>' + t.settlementsContacted + ' / ' + t.settlementsKnown + '</strong></div>' +
+            '<div><small>WONDERS STUDIED</small><strong>' + t.wondersStudied + '<span class="exploration-summary__of"> of ' + t.wondersKnown + ' known</span></strong></div>' +
+            '<div><small>TRACES EXPLORED</small><strong>' + t.tracesExplored + '<span class="exploration-summary__of"> of ' + t.tracesKnown + ' known</span></strong></div>' +
+            '<div><small>SETTLEMENTS CONTACTED</small><strong>' + t.settlementsContacted + '<span class="exploration-summary__of"> of ' + t.settlementsKnown + ' known</span></strong></div>' +
             '<div><small>KNOWN ROUTES</small><strong>' + t.routesKnown + '</strong></div>' +
             '<div><small>KINGDOMS MET</small><strong>' + t.kingdomsKnown + '</strong></div>' +
             '<div><small>UNLOCKS</small><strong>' + t.unlocks + '</strong></div>' +
@@ -32,7 +32,7 @@ function summaryBlock(snapshot) {
         '<div class="exploration-progress" role="img" aria-label="Survey progress ' + snapshot.progressPercent + ' percent"><span style="width:' + snapshot.progressPercent + '%"></span></div>' +
         '<p class="exploration-progress-note">' + t.frontierTiles + ' frontier tiles surveyed toward the ' + snapshot.progressTarget + '-tile royal survey bar · ' + t.legacyTiles + ' heartland tiles and ' + t.exploredTiles + ' tiles in total recorded · ' + t.activeExpeditions + ' active expeditions · ' + t.insight + ' insight gathered.</p>' +
         '<div class="command-section-title">KNOWLEDGE &amp; FOG TIERS</div><div class="exploration-legend">' + legend + '</div>' +
-        '<p class="exploration-progress-note exploration-marker-key">Map markers: gold diamond-toned pictograms are natural wonders, cool stone icons are human traces and warm cream icons are living settlements. Each site type has its own symbol; site names appear beside markers at close zoom.</p>';
+        '<p class="exploration-progress-note exploration-marker-key">Map markers: gold glyphs are natural wonders, cool stone glyphs are human traces and warm cream glyphs are living settlements. Close zoom draws the pictogram of each site type, landscape zoom draws round kind badges and the far overview draws small kind pips (diamond for a wonder, ring for a trace, square for a settlement); a dark ring marks a resolved site. Site names sit beside the nearest markers at every zoom.</p>';
 }
 
 function staffAndTargetsBlock(snapshot) {

@@ -4578,5 +4578,10 @@
       "pageErrors": [],
       "consoleErrors": []
     }
+  },
+  "liveCaptureStaging": {
+    "version": "3.131.0",
+    "tree": "world-content-3.131.0-p7",
+    "startedAt": "2026-12-24T19:24:53.569Z"
   }
 }

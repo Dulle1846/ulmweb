@@ -46,6 +46,33 @@ for (const side of ["canonical", "mirror"]) {
             exploredAfter: proof.sweep?.exploredAfter, frontierChunks: proof.sweep?.frontierChunks,
         },
         landscapes: proof.explorationAfterSweep?.landscapes || [],
+        landscapeVariety: proof.checks?.landscapeVariety ? {
+            cells: proof.checks.landscapeVariety.cells, distinct: proof.checks.landscapeVariety.distinct,
+            authored: proof.checks.landscapeVariety.authored, longestRunCells: proof.checks.landscapeVariety.longestRun?.cells,
+            adjacentSamePairs: proof.checks.landscapeVariety.adjacentSamePairs, regionDistinct: proof.checks.landscapeVariety.regionDistinct,
+        } : null,
+        markers: proof.checks?.markers ? {
+            overview: {
+                band: proof.checks.markers.overview?.band, cellPx: proof.checks.markers.overview?.cellPx,
+                drawn: proof.checks.markers.overview?.drawn, kinds: proof.checks.markers.overview?.kinds || null,
+                labels: proof.checks.markers.overview?.labels?.length || 0, pixelDiff: proof.checks.markers.overview?.pixel?.meanDiff ?? null,
+            },
+            landscape: {
+                band: proof.checks.markers.landscape?.band, cellPx: proof.checks.markers.landscape?.cellPx,
+                drawn: proof.checks.markers.landscape?.drawn, labels: proof.checks.markers.landscape?.labels?.length || 0,
+                pixelDiff: proof.checks.markers.landscape?.pixel?.meanDiff ?? null,
+            },
+            close: (proof.checks.markers.close || []).map(row => ({ file: row.file, band: row.band, drawn: row.drawn, named: row.named, labels: row.labels?.length || 0 })),
+            landscapeShotsDrawn: (proof.checks.markers.landscapeShots || []).filter(row => (row.drawn || 0) >= 1).length,
+        } : null,
+        resolvedStills: (proof.checks?.resolvedStills || []).map(row => ({
+            kind: row.kind, file: row.file, hash: row.hash, inView: row.inView,
+            resolved: /STUDIED|EXPLORED|CONTACTED|RESOLVED/i.test(String(row.row || "")),
+        })),
+        wonderHamlet: proof.checks?.wonderHamlet ? {
+            file: proof.checks.wonderHamlet.file, zoom: proof.checks.wonderHamlet.zoom,
+            entities: (proof.checks.wonderHamlet.entities || []).length,
+        } : null,
         knownByKind: Object.fromEntries(Object.entries(known).map(([kind, list]) => [kind, Array.isArray(list) ? list.length : 0])),
         siteActions: (proof.siteActions || []).map(action => ({
             kind: action.kind, typeId: action.typeId, name: action.name, regionId: action.regionId,

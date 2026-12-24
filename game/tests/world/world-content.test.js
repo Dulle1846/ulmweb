@@ -212,3 +212,148 @@ test("region keys align with 2x2-chunk regions and the survey threshold is bound
     assert.equal(regionKeyForChunk(14, 14), "7,7");
     assert.equal(REGION_SITE_SURVEY_THRESHOLD, 512);
 });
+
+// ── 3.132.0 landscape variety, region headlines and marker bands ─────────────
+
+async function setupInland204() {
+    const terrainModel = await import("../../js/world/terrain-model.js");
+    resetState();
+    state.worldOptions = terrainModel.normalizeWorldOptions({ shape: "inland", climate: "temperate" });
+    const dims = terrainModel.resolveWorldDimensions(state.worldOptions);
+    state.worldW = dims.w; state.worldH = dims.h; state.worldSizeId = dims.id;
+    state.seaLevel = terrainModel.seaLevelFor(state.worldOptions);
+    state.worldSeed = 204;
+    const data = terrainModel.getWorldData(204, state.worldOptions, terrainModel.TERRAIN_GENERATION_VERSION);
+    state.heightMap = data.heights; state.moistureMap = data.moistures; state.temperatureMap = data.temperatures;
+    state.terrainResolution = data.resolution; state.terrainPixW = data.pixW; state.terrainPixH = data.pixH;
+    clearWorldContentCache();
+    return terrainModel;
+}
+
+function bandCellLabel(cx, cy) {
+    const wx = (cx + 0.5) * 26, wy = (cy + 0.5) * 26;
+    let sample = null;
+    if (!frontierInLegacy(wx, wy)) {
+        const probe = sampleFrontier(wx, wy);
+        if (!probe.legacy && probe.biome !== "water") sample = probe;
+    }
+    const variety = landscapeVarietyAt(wx, wy, sample);
+    return variety ? variety.id : null;
+}
+
+function bandRuns(grid) {
+    const H = grid.length, W = grid[0].length;
+    const seen = Array.from({ length: H }, () => new Array(W).fill(false));
+    let longest = 0, adjacentPairs = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const id = grid[y][x];
+        if (!id) continue;
+        if (x + 1 < W && grid[y][x + 1] === id) adjacentPairs++;
+        if (y + 1 < H && grid[y + 1][x] === id) adjacentPairs++;
+        if (seen[y][x]) continue;
+        const stack = [[x, y]];
+        seen[y][x] = true;
+        let size = 0;
+        while (stack.length) {
+            const [px, py] = stack.pop();
+            size++;
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const nx = px + dx, ny = py + dy;
+                if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny][nx] || grid[ny][nx] !== id) continue;
+                seen[ny][nx] = true;
+                stack.push([nx, ny]);
+            }
+        }
+        if (size > longest) longest = size;
+    }
+    return { longest, adjacentPairs };
+}
+
+test("a temperate inland sweep shows a clear majority of landscapes with no long run", async () => {
+    await setupInland204();
+    const grid = [];
+    const labels = new Map();
+    for (let cy = 0; cy <= 12; cy++) {
+        const row = [];
+        for (let cx = 0; cx <= 13; cx++) {
+            const id = bandCellLabel(cx, cy);
+            row.push(id);
+            if (id) labels.set(id, (labels.get(id) || 0) + 1);
+        }
+        grid.push(row);
+    }
+    assert.ok(labels.size >= 15, "the swept band shows a clear majority of the 29 landscapes, got " + labels.size + ": " + [...labels.keys()].join(", "));
+    const runs = bandRuns(grid);
+    assert.ok(runs.longest <= 2, "no landscape label forms a long contiguous run, longest " + runs.longest);
+    assert.ok(runs.adjacentPairs <= 6, "adjacent landscape cells rarely repeat a label, got " + runs.adjacentPairs + " pairs");
+    assert.ok((labels.get("lake-district") || 0) >= 1, "a lake pocket wins its cell: " + JSON.stringify(Object.fromEntries(labels)));
+    assert.ok((labels.get("moorlands") || 0) >= 1 && (labels.get("salt-marshes") || 0) >= 1, "wet ground shows moorlands and salt marshes: " + [...labels.keys()].join(", "));
+    assert.ok((labels.get("steppes") || 0) <= 16 && (labels.get("rolling-hills") || 0) <= 16, "no generalist landscape takes over the band");
+});
+
+test("landscape choices ignore query order and touching regions never share a headline", async () => {
+    await setupInland204();
+    const forward = [];
+    for (let cy = 6; cy <= 10; cy++) for (let cx = 12; cx <= 19; cx++) forward.push(cx + "," + cy + "=" + bandCellLabel(cx, cy));
+    clearWorldContentCache();
+    const reverse = [];
+    for (let cy = 10; cy >= 6; cy--) for (let cx = 19; cx >= 12; cx--) reverse.push(cx + "," + cy + "=" + bandCellLabel(cx, cy));
+    assert.deepEqual(forward.slice().sort(), reverse.slice().sort(), "cell choices must not depend on the order the map asks for them");
+    clearWorldContentCache();
+    const headlines = new Map();
+    for (let ry = 0; ry <= 5; ry++) for (let rx = 0; rx <= 6; rx++) {
+        const content = generateWorldRegionContent(rx, ry);
+        if (content.landscape) headlines.set(rx + "," + ry, content.landscape.id);
+    }
+    for (const [key, id] of headlines) {
+        const [rx, ry] = key.split(",").map(Number);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const other = headlines.get((rx + dx) + "," + (ry + dy));
+            if (other) assert.notEqual(other, id, "touching regions " + key + " and " + (rx + dx) + "," + (ry + dy) + " share " + id);
+        }
+    }
+    const swept = ["3,2", "3,1", "4,2", "4,1", "2,2", "2,3", "3,3", "1,3", "4,3", "2,1", "1,2"];
+    const labels = swept.map(key => headlines.get(key)).filter(Boolean);
+    assert.ok(new Set(labels).size >= 8, "the swept land regions show a varied run of headlines, got " + new Set(labels).size + ": " + labels.join(", "));
+});
+
+test("marker summary keeps sites drawn in the overview, landscape and close zoom bands", async () => {
+    await setupInland204();
+    const { state: live } = await import("../../js/core/state.js");
+    const { worldContentMarkerSummary } = await import("../../js/presentation/rendering/world-content-render.js");
+    const frontierMod = await import("../../js/world/frontier.js");
+    frontierMod.resetFrontierState({ mode: "endless" });
+    frontierMod.ensureFrontierState();
+    live.exploration = {
+        sites: {
+            "3,2|wonder:3,2:0": { key: "3,2|wonder:3,2:0", kind: "wonder", typeId: "great-waterfall", name: "Great Waterfall of DawnWatch", x: 200, y: 156, known: true, resolved: true },
+            "3,2|trace:3,2:2": { key: "3,2|trace:3,2:2", kind: "trace", typeId: "pilgrimage-site", name: "Pilgrimage Site", x: 204, y: 161, known: true, resolved: false },
+            "3,2|settlement:3,2:1": { key: "3,2|settlement:3,2:1", kind: "settlement", typeId: "fishing-village", name: "Gormmere", x: 207, y: 165, known: true, resolved: false }
+        },
+        regions: { "3,2": { observed: true, explored: 400 } }
+    };
+    const canvas = { width: 840, height: 1260, clientWidth: 600 };
+    const camFor = zoom => ({ x: 190 * 48 * zoom, y: 145 * 48 * zoom });
+    live.mapPanning = false;
+    for (const [zoom, band, cellPx] of [[0.1764, "overview", 8.47], [0.294, "landscape", 14.11], [0.95, "close", 45.6]]) {
+        const summary = worldContentMarkerSummary(zoom, camFor(zoom), canvas);
+        assert.equal(summary.band, band, "zoom " + zoom + " lands in the " + band + " band");
+        assert.ok(Math.abs(summary.cellPx - cellPx) < 0.1, "cellPx at zoom " + zoom);
+        assert.equal(summary.drawn, 3, band + " zoom draws all three known sites: " + JSON.stringify(summary.kinds));
+        assert.deepEqual(summary.kinds, { wonder: 1, trace: 1, settlement: 1 });
+        assert.equal(summary.resolved, 1);
+        assert.equal(summary.labels.length, 3, band + " zoom labels the nearest markers: " + JSON.stringify(summary.labels));
+        assert.ok(summary.labels.includes("Great Waterfall of DawnWatch"));
+    }
+    // While the player pans, markers stay and labels step aside.
+    live.mapPanning = true;
+    const panning = worldContentMarkerSummary(0.1764, camFor(0.1764), canvas);
+    assert.equal(panning.drawn, 3);
+    assert.equal(panning.labels.length, 0);
+    live.mapPanning = false;
+    // A site whose region is still unknown draws nothing.
+    live.exploration.sites["9,9|wonder:9,9:0"] = { key: "9,9|wonder:9,9:0", kind: "wonder", typeId: "stone-arch", name: "Hidden Arch", x: 586, y: 590, known: true, resolved: false };
+    const gated = worldContentMarkerSummary(0.1764, { x: 560 * 8.47, y: 560 * 8.47 }, canvas);
+    assert.equal(gated.drawn, 0, "unknown ground never draws a marker");
+});

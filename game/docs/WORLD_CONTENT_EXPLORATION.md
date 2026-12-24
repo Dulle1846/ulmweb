@@ -22,6 +22,45 @@ ranges it can occupy, a palette tint, ecological ratings (soil, water, timber,
 forage, game, hazard) and a short trait line. `landscapeVarietyAt` chooses the
 variant on a jittered-cell Voronoi field (`LANDSCAPE_CELL_TILES = 26`) so
 neighbouring tiles share one regional identity instead of per-pixel noise.
+
+Selection runs in three steps and gives the same answer for a cell in any
+query order:
+
+1. **Candidate pool.** Every cell is read through five probes (its jittered
+   centre and four inner corners). A variant enters the pool when it fits at
+   least one land probe. The catalogue window stays each variant's core rule; a
+   small tolerant table (`TOLERANT_CLIMATES`, `TOLERANT_WHERE`,
+   `TOLERANT_BIOMES`) lets upland, moor, brackish, dune, coastal-meadow and
+   lake pockets appear in a temperate inland world without loosening the
+   biome, river, lake, cold or geothermal signals. Pool weight is the variant
+   weight times the probes it fits, tilted toward variants that fit only one or
+   two probes (a local pocket), with a small `POCKET_TILT` for the lake-shore
+   and salt-marsh signals.
+2. **Preference.** A weighted draw discounts each candidate by how many of the
+   24 cells within two steps lead with the same label and gives the cell's
+   region headline a 2.6x boost, so generalists thin out and pockets win the
+   ground where they occur.
+3. **Anti-repeat.** A cell keeps its preference unless a higher-priority cell
+   among its eight neighbours already holds the same landscape; it then takes
+   its heaviest free candidate, preferring a different landscape group. Each
+   cell resolves against its higher-priority neighbours' choices only, so the
+   rule is acyclic and deterministic, and two adjacent cells never share a
+   landscape unless a cramped cell has no free candidate at all.
+
+A 64-tile charted region has one **headline** landscape, chosen the same way
+from nine weighted probes (heart 4, edge middles 2, corners 1) across touching
+regions, so touching regions never wear the same headline. Cells inside a
+region draw toward its headline, and the region card, the TRAVEL landing view
+and the map therefore name one landscape. In the shipped seed 204 temperate
+inland world the player proof sweep (explored ground after a wide keyboard
+sweep) meets 17 of the 29 authored labels, with no contiguous run longer than
+two cells, and ten different headlines across the eleven entered land
+regions. `tests/world/world-content.test.js` pins that sweep at 15 or more
+labels, a longest run of at most two cells and eight or more region headlines.
+Sites, routes, names, cultures and kingdoms come from their own hashes and stay
+byte-identical to 3.131.0, so existing saves keep every placed site; only the
+landscape label, headline and tint refresh (section 9).
+
 `js/world/chunk-store.js` mixes a smoothed 32% wash of the four nearest grid
 samples into the frontier bake only, so neighbouring landscapes of the same
 base biome still read as different ground at region zoom; legacy samples and
@@ -131,17 +170,37 @@ recorded in reports and the geographic record; nothing is a decorative counter.
 Known sites draw as map markers through
 `js/presentation/rendering/world-content-render.js`. Every one of the 47 site
 types has its own pictogram (waterfall, massif, cave, flag, tower, mine, sail,
-crown and so on) drawn inside a ring, and the three families differ by colour:
-gold for wonders, cool stone grey for human traces and warm cream for
-settlements. Markers appear from 24 px per tile upward, take their opacity from
-the real fog tier of the site tile (`visible` 1.0 down to `farKnown` 0.62) and
-skip only tiles that are still unknown; labels show at 40 px per tile and up,
-and a resolved site keeps a darker inner ring with dimmer alpha. The Explore
-deck section (`js/presentation/exploration-panel.js`, styles in
+crown and so on), and the three families differ by colour: gold for wonders,
+cool stone grey for human traces and warm cream for settlements. Markers draw
+at every zoom a player uses, in three bands measured in canvas pixels per tile
+(`48 * zoom`):
+
+- **Close** (`cellPx >= 24`, zoom presets 3-5): the full pictogram of the site
+  type inside a ring, with the resolved ring of earlier releases.
+- **Landscape** (`12 <= cellPx < 24`, preset 2): a round kind badge in the
+  family colour with a dark outline and a dark kind mark: a diamond for a
+  wonder, a ring for a trace, a square for a settlement.
+- **Overview** (`cellPx < 12`, preset 1): a small kind pip in the family
+  colour with a dark outline and the same inner kind mark, sized in CSS pixels
+  so it stays legible on a DPR 2 phone.
+
+A dark outer ring marks a resolved site in every band; an unresolved site wears
+a cream ring. Marker opacity follows the real fog tier of the site tile
+(`visible` 1.0 down to `farKnown` 0.62), tiles that are still unknown draw
+nothing, and the legacy heartland keeps no markers. Site names sit in dark
+name plates beside the nearest markers in every band (up to 5 close, 3 at
+landscape zoom, 4 at overview, skipping overlaps) and step aside while the map
+pans. `worldContentMarkerSummary(zoom, cam, canvas)` reports what the pass
+draws at the live view; the player proof reads it with a canvas pixel probe at
+overview, landscape and close zoom.
+
+The Explore deck section (`js/presentation/exploration-panel.js`, styles in
 `css/exploration.css`) sits directly under the Royal expeditions intro and
 summary: progress bar, six-tier legend, marker key, staff, nearby targets,
 active expeditions, charted region cards with site actions, routes, reports,
-records and unlocks. All actions use visible buttons in the command deck
+records and unlocks. Resolved counters read `2 of 26 known` so the studied
+count is never confused with the number of wonders the intro names. All
+actions use visible buttons in the command deck
 (`js/presentation/management-ui.js`).
 
 ## 9. Persistence and compatibility
@@ -151,7 +210,11 @@ normalize, restore and validation live in `js/systems/exploration.js` and are
 wired through `js/core/save-runtime.js` and `js/core/save-validation.js`.
 Malformed, oversized or unsupported ledgers are rejected before restore; valid
 ledgers are capped and sanitised on load. Older saves without the field open
-with an empty ledger that recounts on the next pass.
+with an empty ledger that recounts on the next pass. A save charted under an
+older landscape rule keeps its sites, routes, names, cultures and progress:
+`restoreExplorationState` refreshes only the derived `landscapeId`,
+`landscapeLabel` and `ecologyTrait` of charted regions, so an old card shows
+the same headline as the map.
 
 ## Tests
 
@@ -159,13 +222,18 @@ with an empty ledger that recounts on the next pass.
   landscapes across climates, deterministic coherent selection, legacy and
   water exclusion, deterministic dry-site region content, site families,
   wonder reachability and weighted share across 14 climates, route hints and
-  region key alignment.
+  region key alignment, the seed 204 temperate inland sweep (15+ labels, no
+  run longer than two cells, lake and wetland pockets present), order
+  independence and touching-region headlines, and the marker summary at
+  overview, landscape and close zoom.
 - `tests/systems/exploration.test.js`: frontier sync, progress, all six fog
   tiers, unload-safe restore, malformed save rejection, staff, expedition
   costs/timing/reveals, once-only site payouts and unlocks, ground discovery of
   a hidden site, snapshot shape, bounded sync budget and annual rewards.
 - `tests/browser/p7-world-content-proof.mjs`: player-visible proof on both
-  hosts (wide keyboard sweep, Explore deck, STUDY/EXPLORE/CONTACT and GO
-  travel, landscape comparison shots, staff, all three expeditions, six fog
-  tiers, chunk unload, save export, reload and import) with low-end budget
-  checks.
+  hosts (wide keyboard sweep, landscape variety over explored cells, overview
+  and landscape marker summaries with canvas pixel probes, Explore deck,
+  STUDY/EXPLORE/CONTACT and GO travel, per-row resolution stills that must
+  differ from each other, the Great Waterfall frontier-hamlet capture,
+  landscape comparison shots, staff, all three expeditions, six fog tiers,
+  chunk unload, save export, reload and import) with low-end budget checks.

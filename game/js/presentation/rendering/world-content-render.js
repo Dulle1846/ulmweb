@@ -512,16 +512,81 @@ function drawMarkerGlyph(ctx, site, x, y, r) {
 // Marker opacity per real fog tier: clear while the tile is in view, softer
 // when only remembered (once seen), low for far-known outline knowledge.
 const TIER_ALPHA = { visible: 1, scouted: 0.96, observed: 0.92, seen: 0.82, farKnown: 0.62 };
+// Zoom bands in canvas pixels per tile (CELL * zoom). Every preset a player
+// uses lands in one of them: preset 1 (overview, ~8.5 px per tile), preset 2
+// (landscape, ~14 px) and preset 3+ (close, >= 45 px at 0.95).
+const BAND_LANDSCAPE_MIN = 12;
+const BAND_CLOSE_MIN = 24;
+const LABEL_LIMITS = Object.freeze({ overview: 4, landscape: 3, close: 5 });
+// Marker sizes are authored in CSS pixels and multiplied by the backing-store
+// scale, so a pip stays finger-legible on a DPR 2 phone and on a desktop alike.
+const PIP_CSS_RADIUS = 4.4;
+const BADGE_CSS_RADIUS = 5.4;
+const GLYPH_CSS_MIN = 5;
+const GLYPH_CSS_MAX = 9.5;
+const LABEL_CSS_PX = 10.5;
 
-export function drawWorldContentMarkers(ctx, zoom, cam, canvas) {
+function markerBandFor(cellPx) {
+    return cellPx >= BAND_CLOSE_MIN ? "close" : cellPx >= BAND_LANDSCAPE_MIN ? "landscape" : "overview";
+}
+
+function markerViewScale(canvas) {
+    const cssWidth = Number(canvas?.clientWidth) || 0;
+    const width = Number(canvas?.width) || 0;
+    if (cssWidth > 0 && width > 0) return Math.max(0.5, Math.min(3, width / cssWidth));
+    return 1;
+}
+
+// One dark kind mark sits inside every pip and badge: a diamond for a wonder,
+// a stone ring for a trace, a square keep for a settlement. Kind colour plus
+// shape carries the same reading as the full pictogram at close zoom.
+function drawKindMark(ctx, kind, x, y, k, style) {
+    ctx.fillStyle = style.stroke;
+    ctx.strokeStyle = style.stroke;
+    if (kind === "wonder") {
+        ctx.beginPath();
+        ctx.moveTo(x, y - k);
+        ctx.lineTo(x + k * 0.86, y);
+        ctx.lineTo(x, y + k);
+        ctx.lineTo(x - k * 0.86, y);
+        ctx.closePath();
+        ctx.fill();
+    } else if (kind === "settlement") {
+        const half = k * 0.72;
+        ctx.fillRect(x - half, y - half, half * 2, half * 2);
+    } else {
+        ctx.beginPath();
+        ctx.arc(x, y, k * 0.62, 0, TAU);
+        ctx.lineWidth = Math.max(1.3, k * 0.5);
+        ctx.stroke();
+    }
+}
+
+function drawBadgeMarker(ctx, site, x, y, radius, style) {
+    // Resolved sites keep the dark ring; unresolved sites wear the cream ring,
+    // the same language as the close-zoom glyph ring.
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 1.5, 0, TAU);
+    ctx.strokeStyle = site.resolved ? "rgba(20, 18, 12, 0.78)" : "rgba(244, 228, 184, 0.8)";
+    ctx.lineWidth = site.resolved ? Math.max(1.6, radius * 0.26) : Math.max(1.2, radius * 0.2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, TAU);
+    ctx.fillStyle = style.fill;
+    ctx.fill();
+    ctx.strokeStyle = style.stroke;
+    ctx.lineWidth = Math.max(1.4, radius * 0.26);
+    ctx.stroke();
+    drawKindMark(ctx, site.kind, x, y, radius * 0.46, style);
+}
+
+// Every known site in view that has left the unknown fog, nearest to the view
+// centre first so labels always land on what the player is looking at.
+function collectWorldContentMarkers(zoom, cam, canvas) {
     const ex = state.exploration;
-    if (!ex || !ex.sites || !state.frontier?.enabled) return 0;
+    if (!ex || !ex.sites || !state.frontier?.enabled) return null;
     const cellPx = CELL * Number(zoom);
-    // Far overview zoom packs dozens of markers into a few pixels; skipping
-    // them there keeps the low-end frame budget while normal play zoom shows
-    // every discovery clearly.
-    // Marker cutoff: below 24 px per cell the draw pass returns 0 markers.
-    if (!(cellPx >= 24) || !ctx) return 0;
+    if (!(cellPx > 0)) return null;
     const viewW = Number(canvas?.width) || 1;
     const viewH = Number(canvas?.height) || 1;
     const camX = Number(cam?.x) || 0;
@@ -531,12 +596,8 @@ export function drawWorldContentMarkers(ctx, zoom, cam, canvas) {
     const top = camY / cellPx - marginTiles;
     const right = (camX + viewW) / cellPx + marginTiles;
     const bottom = (camY + viewH) / cellPx + marginTiles;
-    const showLabels = cellPx >= 40 && state.mapPanning !== true;
-    const maxLabels = 5;
-    let drawn = 0;
-    ctx.save();
-    ctx.textBaseline = "middle";
-    ctx.font = "600 11px system-ui, sans-serif";
+    const cx = viewW / 2, cy = viewH / 2;
+    const markers = [];
     for (const site of Object.values(ex.sites)) {
         if (!site.known) continue;
         if (site.x < left || site.x > right || site.y < top || site.y > bottom) continue;
@@ -545,26 +606,113 @@ export function drawWorldContentMarkers(ctx, zoom, cam, canvas) {
         if (tier === "unknown") continue;
         const sx = (site.x + 0.5) * cellPx - camX;
         const sy = (site.y + 0.5) * cellPx - camY;
-        const radius = Math.max(4.8, Math.min(8.5, cellPx * 0.26));
+        markers.push({ site, tier, sx, sy, distance: Math.hypot(sx - cx, sy - cy) });
+    }
+    markers.sort((a, b) => (a.distance - b.distance) || String(a.site.key).localeCompare(String(b.site.key)));
+    return { cellPx, band: markerBandFor(cellPx), viewW, viewH, markers };
+}
+
+/**
+ * What the marker pass draws at the current view: band, marker count, kinds,
+ * resolved split and the labels that fit. The player proof reads this next to
+ * the rendered frame so a vanished marker is caught by assertion.
+ */
+export function worldContentMarkerSummary(zoom = state.zoom, cam = state.camera, canvas = state.canvas) {
+    const view = collectWorldContentMarkers(zoom, cam, canvas);
+    if (!view) return null;
+    const scale = markerViewScale(canvas);
+    const limit = LABEL_LIMITS[view.band];
+    const panning = state.mapPanning === true;
+    const kinds = { wonder: 0, trace: 0, settlement: 0 };
+    let resolved = 0;
+    for (const entry of view.markers) {
+        kinds[entry.site.kind] = (kinds[entry.site.kind] || 0) + 1;
+        if (entry.site.resolved) resolved++;
+    }
+    const rows = view.markers.map(entry => ({
+        key: entry.site.key, kind: entry.site.kind, typeId: entry.site.typeId, name: String(entry.site.name || entry.site.label || ""),
+        x: entry.site.x, y: entry.site.y, sx: Math.round(entry.sx * 10) / 10, sy: Math.round(entry.sy * 10) / 10,
+        resolved: entry.site.resolved === true, tier: entry.tier
+    }));
+    // Mirrors the label pass: nearest unlabelled markers first, skip overlaps.
+    const placed = [];
+    const labels = [];
+    if (!panning) {
+        for (const entry of rows) {
+            if (labels.length >= limit) break;
+            let text = entry.name.length > 26 ? entry.name.slice(0, 25) + "\u2026" : entry.name;
+            let width = text.length * LABEL_CSS_PX * scale * 0.56 + 10 * scale;
+            const ax = entry.sx, ay = entry.sy;
+            let lx = ax + (view.band === "close" ? (Math.max(5, Math.min(GLYPH_CSS_MAX, view.cellPx * 0.26)) * scale) * 1.9 + 6 * scale : (view.band === "landscape" ? BADGE_CSS_RADIUS : PIP_CSS_RADIUS) * scale * 1.5 + 6 * scale);
+            if (lx + width > view.viewW - 4 * scale) lx = view.viewW - 4 * scale - width;
+            const ly = ay - (LABEL_CSS_PX * 0.72) * scale;
+            const box = { l: lx - 3 * scale, t: ly - 2 * scale, r: lx + width + 3 * scale, b: ly + (LABEL_CSS_PX + 4) * scale };
+            if (placed.some(rect => box.l < rect.r && box.r > rect.l && box.t < rect.b && box.b > rect.t)) continue;
+            placed.push(box);
+            labels.push(entry.name);
+        }
+    }
+    return {
+        band: view.band, cellPx: Math.round(view.cellPx * 100) / 100, renderScale: Math.round(scale * 100) / 100,
+        viewport: { w: view.viewW, h: view.viewH }, drawn: rows.length, kinds, resolved, unresolved: rows.length - resolved,
+        labelLimit: limit, labels, panning, markers: rows
+    };
+}
+
+export function drawWorldContentMarkers(ctx, zoom, cam, canvas) {
+    const view = collectWorldContentMarkers(zoom, cam, canvas);
+    if (!view || !ctx) return 0;
+    const { cellPx, band, viewW, viewH, markers } = view;
+    const scale = markerViewScale(canvas);
+    const pipRadius = PIP_CSS_RADIUS * scale;
+    const badgeRadius = BADGE_CSS_RADIUS * scale;
+    const glyphRadius = Math.max(GLYPH_CSS_MIN, Math.min(GLYPH_CSS_MAX, cellPx * 0.26)) * scale;
+    const labelFont = Math.max(9, Math.round(LABEL_CSS_PX * scale));
+    const labelLimit = LABEL_LIMITS[band];
+    const showLabels = state.mapPanning !== true;
+    let drawn = 0;
+    ctx.save();
+    ctx.textBaseline = "middle";
+    // Paint farthest markers first so the nearest one sits on top.
+    for (let i = markers.length - 1; i >= 0; i--) {
+        const { site, tier, sx, sy } = markers[i];
+        const style = KIND_STYLE[site.kind] || KIND_STYLE.trace;
         const alpha = TIER_ALPHA[tier] ?? 0.8;
-        ctx.globalAlpha = site.resolved ? Math.min(alpha, 0.86) : alpha;
-        drawMarkerGlyph(ctx, site, sx, sy, radius);
+        ctx.globalAlpha = site.resolved ? Math.min(alpha, 0.9) : alpha;
+        if (band === "close") drawMarkerGlyph(ctx, site, sx, sy, glyphRadius);
+        else drawBadgeMarker(ctx, site, sx, sy, band === "landscape" ? badgeRadius : pipRadius, style);
         drawn++;
-        if (showLabels && drawn <= maxLabels) {
+    }
+    if (showLabels && markers.length) {
+        ctx.font = `600 ${labelFont}px system-ui, sans-serif`;
+        const padX = 5 * scale;
+        const plateH = Math.round(labelFont + 7 * scale);
+        const placed = [];
+        let labelled = 0;
+        for (const { site, tier, sx, sy } of markers) {
+            if (labelled >= labelLimit) break;
             const style = KIND_STYLE[site.kind] || KIND_STYLE.trace;
             const name = String(site.name || site.label || "");
-            const text = name.length > 26 ? name.slice(0, 25) + "…" : name;
+            const text = name.length > 26 ? name.slice(0, 25) + "\u2026" : name;
             const width = ctx.measureText(text).width;
-            const lx = sx + radius + 6;
-            const ly = sy;
-            ctx.globalAlpha = tier === "visible" ? 0.94 : 0.8;
-            ctx.fillStyle = "rgba(14, 16, 12, 0.78)";
-            ctx.fillRect(lx - 4, ly - 8, width + 8, 16);
-            ctx.strokeStyle = site.resolved ? "rgba(160, 150, 120, 0.45)" : "rgba(228, 189, 114, 0.62)";
-            ctx.lineWidth = 1;
-            ctx.strokeRect(lx - 4, ly - 8, width + 8, 16);
+            const gap = (band === "close" ? glyphRadius * 1.9 : (band === "landscape" ? badgeRadius : pipRadius) * 1.5) + 6 * scale;
+            let lx = sx + gap;
+            if (lx + width + padX * 2 > viewW - 4 * scale) lx = Math.max(4 * scale, sx - gap - width - padX * 2);
+            const ly = sy - plateH / 2;
+            // Skip a label that would sit on a label already drawn; the next
+            // nearest marker gets its turn so the count still fills up.
+            const box = { l: lx, t: ly, r: lx + width + padX * 2, b: ly + plateH };
+            if (placed.some(rect => box.l < rect.r && box.r > rect.l && box.t < rect.b && box.b > rect.t)) continue;
+            placed.push(box);
+            labelled++;
+            ctx.globalAlpha = tier === "visible" ? 0.95 : 0.84;
+            ctx.fillStyle = "rgba(14, 16, 12, 0.82)";
+            ctx.fillRect(box.l, box.t, width + padX * 2, plateH);
+            ctx.strokeStyle = site.resolved ? "rgba(160, 150, 120, 0.5)" : "rgba(228, 189, 114, 0.7)";
+            ctx.lineWidth = Math.max(1, 1.1 * scale);
+            ctx.strokeRect(box.l, box.t, width + padX * 2, plateH);
             ctx.fillStyle = style.fill;
-            ctx.fillText(text, lx, ly + 0.5);
+            ctx.fillText(text, lx + padX, sy + 0.5);
         }
     }
     ctx.restore();

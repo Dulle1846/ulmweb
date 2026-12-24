@@ -329,6 +329,17 @@ export function validateExplorationSnapshot(snapshot) {
 export function restoreExplorationState(snapshot) {
     const normalized = normalizeExplorationState(snapshot);
     state.exploration = normalized || createExplorationState();
+    // Region landscape headlines follow the world generator. A card charted
+    // under an older rule keeps its site, route and progress records; only the
+    // derived landscape label and trait refresh so the card matches the map.
+    for (const region of Object.values(state.exploration.regions)) {
+        if (!region.charted && !region.sitesCharted) continue;
+        const content = generateWorldRegionContent(region.rx, region.ry);
+        if (!content || !content.landscape) continue;
+        region.landscapeId = content.landscape.id || "";
+        region.landscapeLabel = content.landscape.label || "";
+        region.ecologyTrait = content.landscape.trait || "";
+    }
     // A restored realm re-checks every known region once so a hidden site on
     // already walked ground is discovered on the next sync.
     groundCheckExplored.clear();

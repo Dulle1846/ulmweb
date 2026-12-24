@@ -52,6 +52,25 @@ Fill the endless frontier with playable content and persistent knowledge:
   compares four landscapes, appoints staff, dispatches all three expeditions,
   reads all six fog tiers across chunk unload, exports, reloads and imports
   the save and checks the low-end frame budget.
+- **Varied landscapes and always-visible markers** (`js/world/world-content.js`,
+  `js/presentation/rendering/world-content-render.js`,
+  `js/presentation/exploration-panel.js`, `js/systems/exploration.js`): the
+  landscape picker uses tolerant habitat probes, region headlines with
+  neighbour exclusion and a recursive anti-repeat, so the 200-press sweep
+  shows 17 of the 29 landscapes across 46 visited cells with no same-label
+  run longer than 2 cells and 10 distinct region headlines; restored saves
+  refresh their landscape labels. Site markers draw in three zoom bands (full
+  glyph at close zoom, a kind badge at landscape zoom and a kind pip at
+  overview zoom) with dark kind marks, cream or dark resolved rings and
+  dark-plate labels, so wonders, traces and settlements stay visible and
+  distinguishable at every zoom. The Explore deck counters read "N of M
+  known" and the marker key describes the three bands.
+- **Proof stills that show the result** (`tests/browser/p7-world-content-proof.mjs`):
+  the driver records the explored landscape variety and region headlines, the
+  drawn overview, landscape and close markers with a canvas pixel probe,
+  scrolls the Explore deck to the resolved site row and proves it sits inside
+  the panel (three distinct still hashes for wonder, trace and settlement),
+  and captures the Great Waterfall frontier hamlet at landscape zoom.
 - **Documentation and spec audit**: `docs/WORLD_CONTENT_EXPLORATION.md` and
   spec section WC7 (9 new audited points).
 

@@ -93,15 +93,24 @@ p7_shot_landscapes = [l["landscapeLabel"] for l in p7c["landscapeShots"]]
 p7_window_c = p7c["checks"]["exploreWindow"]
 p7_window_m = p7m["checks"]["exploreWindow"]
 p7_p95 = {side: p7[side]["checks"]["exploreWindow"]["frameP95"] for side in ("canonical", "mirror")}
+p7_var = p7c["checks"]["landscapeVariety"]
+p7_mk = p7c["checks"]["markers"]
+p7_ov, p7_lm = p7_mk["overview"], p7_mk["landscape"]
+p7_close_named = [m["labels"][0] for m in p7_mk["close"] if m.get("labels")]
+p7_land_drawn = sum(1 for m in p7_mk["landscapeShots"] if (m.get("drawn") or 0) >= 1)
+p7_stills = p7c["checks"]["resolvedStills"]
+p7_hamlet = p7c["checks"].get("wonderHamlet") or {}
+p7_hamlet_entities = p7_hamlet.get("entities") or []
+p7_hamlet_store = next((e.split("@")[0] for e in p7_hamlet_entities if "-store@" in e), "")
 
 roles = {
     "version": "3.131.0",
     "sourceFixCommit": R1,
     "runtimeCommit": R4,
     "proofFixCommits": list(dict.fromkeys(PROOF_FIXES + [E1])),
-    "previousMeasuredAppCommit": "2c62c32904f0e6ed64a8bd2e9a0d0cb7a985f39e",
-    "previousEvidenceCommit": "d24eeec808dc4a35663c1c8466557a57b8fcb691",
-    "priorProofRegisterCommits": ["df43b52fb24165073d84d370fd59f9cdbb294a7f", "925732e17fa0aac77a7adaa3b6a873318a3871ce"],
+    "previousMeasuredAppCommit": "08f280ade0ea87fd6f6c1876918f0c6c67fecdb9",
+    "previousEvidenceCommit": "54c8812a4d347066702755982f10717eadcac150",
+    "priorProofRegisterCommits": ["bf4e7a069b53fff48a586e211ebfba17d357f1f3", "468b44a2b59b34118c64b84385334850b23f4dd0"],
     "measuredAppCommit": M4,
     "lifecycleMeasuredCommit": LIFE,
     "evidenceCommit": E1,
@@ -110,7 +119,7 @@ roles = {
 }
 block = "<!-- evidence-claims:3.131.0\n" + json.dumps(roles, indent=2) + "\n-->"
 commit_para = (
-    f"Commits for 3.131.0: the source-fix commit is `{R1}` (the Prompt 7 world-content player fixes: walking onto a hidden site now reveals it on its own bounded ground pass with a report and a DISCOVERED log line; natural wonders draw by landscape affinity inside wider placement windows so neighbours rarely repeat; each of the 47 site types carries its own map pictogram in three family colours with resolved rings, real fog-tier opacity and close-zoom labels; and the Explore deck section sits directly under the Royal expeditions intro with a marker key and a REGIONS EXPLORED counter); "
+    f"Commits for 3.131.0: the source-fix commit is `{R1}` (the Prompt 7 player-gap fixes: tolerant habitat probes, region headlines with neighbour exclusion and a recursive anti-repeat make the frontier sweep show 17 of the 29 landscapes across 46 visited cells with no same-label run longer than 2 cells, restored saves refresh their landscape labels, site markers draw in three zoom bands (full glyph, kind badge, kind pip) with dark kind marks, cream or dark resolved rings and dark-plate labels so wonders, traces and settlements stay visible at overview, landscape and close zoom, the Explore deck counters read N of M known, and the proof driver scrolls the resolved site row into the panel, checks still hashes differ and captures the Great Waterfall frontier hamlet); "
     f"the runtime commit is `{R4}` (the last commit that changed a shipped file: the committed-tree spec-coverage anchor, which lands on `{R1}` and changes only the audit metadata in `js/generated/spec-coverage.js` plus release tooling); "
     f"the measured app commit for this rerun is `{M4}`, the same commit both hosts served for the new live captures and the six low-end sessions; both hosts served commit `{M4}` from the host switch through the late captures: the six low-end sessions, both hosts' stream, playtest, chunk-lifecycle, frontier, Prompt 6 loop and Crown Zug proofs and both hosts' Prompt 7 world-content proofs ran against that served commit and recorded its hash; the closing proof register refreshes the shipped tree in place without changing that runtime; "
     f"the lifecycle proof served commit is `{LIFE}`; the evidence commit `{E1}` added this register's live captures, the runtime-equivalence artifact and the refreshed 3.131.0 summary, and the evidence commit force-added the gitignored live capture directories for both hosts so clean checkouts contain every referenced proof; `tools/release/README.md` records the force-add step. "
@@ -159,10 +168,14 @@ p7_para = (
     "Both hosts passed the Prompt 7 world-content player proof. At 600x900 CSS px, DPR 2, 4x CPU throttle and software canvas a player swept the frontier with the keyboard pan keys "
     f"({p7c['sweep']['presses']} key presses in {fmt(p7c['sweep']['durationMs'] / 1000)} s, {p7c['sweep']['distanceTiles']} tiles from x {fmt(p7c['sweep']['startCenter']['x'])} to x {fmt(p7c['sweep']['endCenter']['x'])}, {p7c['sweep']['exploredAfter']} tiles explored, {p7c['sweep']['frontierChunks']} frontier chunks) "
     f"and met {len(p7_landscapes)} regional landscapes ({', '.join(p7_landscapes)}), {p7_kinds.get('wonder', 0)} natural-wonder types, {p7_kinds.get('trace', 0)} human-trace types and {p7_kinds.get('settlement', 0)} settlement types ({p7c['explorationAfterSweep']['totals']['knownSites']} known sites in {p7c['explorationAfterSweep']['totals']['regionsKnown']} regions). "
+    f"On the explored ground the sweep exposed {p7_var['cells']} landscape cells carrying {p7_var['distinct']} of the {p7_var['authored']} authored landscapes with {p7_var['regionDistinct']} distinct region headlines, no same-label run longer than {p7_var['longestRun']['cells']} cells and {p7_var['adjacentSamePairs']} same-label neighbour pairs. "
+    f"The rendered map showed the known sites at every zoom band: at overview zoom (cell size {fmt(p7_ov['cellPx'])} px) {p7_ov['drawn']} markers were drawn ({p7_ov['kinds'].get('wonder', 0)} wonders, {p7_ov['kinds'].get('trace', 0)} traces, {p7_ov['kinds'].get('settlement', 0)} settlements) with {len(p7_ov['labels'])} labels and a canvas marker pixel difference of {p7_ov['pixel']['meanDiff']} against the control pixel; at landscape zoom (cell size {fmt(p7_lm['cellPx'])} px) {p7_lm['drawn']} markers were drawn with {len(p7_lm['labels'])} labels and a pixel difference of {p7_lm['pixel']['meanDiff']}; the close-zoom travel stills named {', '.join(p7_close_named)} and {p7_land_drawn} of the {len(p7c['landscapeShots'])} landscape stills drew site markers. "
     f"The player resolved one site of each kind through the Explore deck: wonder {p7_wonder['name']} ({p7_wonder['typeId']}, reward {reward_text(p7_wonder)}, unlock {unlock_text(p7_wonder)}), "
     f"trace {p7_trace['name']} ({p7_trace['typeId']}, reward {reward_text(p7_trace)}, unlock {unlock_text(p7_trace)}) and "
     f"settlement {p7_settlement['name']} ({p7_settlement['typeId']}, reward {reward_text(p7_settlement)}, unlocks {unlock_text(p7_settlement)}, {len(p7_settlement['newRoutes'])} new trade route). "
-    f"Four rendered stills compare the landscapes {', '.join(p7_shot_landscapes)} with the culture labels {', '.join(l['culture'] for l in p7c['landscapeShots'])}. "
+    f"Each resolution still shows the resolved row inside the Explore deck panel ({'; '.join(s['kind'] + ' `' + str(s['file']) + '` in view ' + str(s['inView']).lower() + ', hash ' + str(s['hash']) for s in p7_stills)}) with three different frame hashes. "
+    f"The landscape-zoom still `{p7_hamlet.get('file', '')}` shows the Great Waterfall frontier hamlet with {len(p7_hamlet_entities)} materialised entities ({', '.join(p7_hamlet_entities[:4])}); the tan-roofed warehouse `{p7_hamlet_store}` of chunk 6,4 is the tan patch beside the waterfall marker. "
+    f"{len(p7_shot_landscapes)} rendered stills compare the landscapes {', '.join(p7_shot_landscapes)} with the culture labels {', '.join(l['culture'] for l in p7c['landscapeShots'])}. "
     f"The cartographer and scout were appointed through the deck for {p7c['staff']['goldSpent']} gold and {p7c['staff']['foodSpent']} food; the scout patrol to {p7_disp['scout']['name']} cost {abs(p7_disp['scout']['goldDelta'])} gold and {abs(p7_disp['scout']['foodDelta'])} food, the observation watch to {p7_disp['observe']['name']} cost {abs(p7_disp['observe']['goldDelta'])} gold and {abs(p7_disp['observe']['foodDelta'])} food and the charting expedition to {p7_disp['chart']['name']} cost {abs(p7_disp['chart']['goldDelta'])} gold and {abs(p7_disp['chart']['foodDelta'])} food, and all three arrived: "
     f"region {p7_out['scout']['id']} is {p7_out['scout']['tier']} with {p7_out['scout']['known']}/{p7_out['scout']['sites']} sites known, region {p7_out['observe']['id']} is {p7_out['observe']['tier']} with {p7_out['observe']['known']}/{p7_out['observe']['sites']} sites known and region {p7_out['chart']['id']} is charted with its sites charted ({p7_out['chart']['explored']} tiles explored) and {p7_out['routesKnown']} known routes. "
     f"All six fog tiers were read from the live ledger and the map view: unknown, far-known, once seen, currently visible (the returned site reads `{p7c['unload']['returnedTier']['tierView']}`), long observed and scouted. "
