@@ -10,8 +10,10 @@ replace the former git-ignored copies under `game/artifacts/p4-tools/`.
   headline on a repeating 2x2 priority tile (at most 17 cells, four deep) with
   an 8-neighbour repeat discount, five-probe region pools and a lazy chunk cell
   grid, so the frontier sweep shows 16 of the 29 landscapes across 46 visited
-  cells with no run longer than 2 cells and 10 region headlines, and a cold
-  chunk costs about 5 ms across slices. Walking onto a hidden site reveals it
+  cells with no run longer than 2 cells and 10 region headlines; each cold
+  chunk resolves at most 17 cell choices, four levels deep, inside the sliced
+  bake, and the live exploration window stayed inside the 55 ms p95 / 50
+  long-task budget on both hosts. Walking onto a hidden site reveals it
   on its own bounded ground pass, natural wonders draw by landscape affinity in
   wider placement windows, each of the 47 site types has a distinct pictogram
   in three zoom bands with resolved rings, and the Explore deck section sits

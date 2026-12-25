@@ -1472,8 +1472,8 @@ try {
     check(unloadProbe.renderCacheSize <= 210, "the baked chunk cache must stay inside its 210 chunk LRU budget, got " + unloadProbe.renderCacheSize);
     check(unloadProbe.metrics.unloaded > 0, "the chunk streamer must report unloaded chunks during the sweep: " + JSON.stringify(unloadProbe.metrics));
 
-    // 8. Travel back with GO and show the once-seen tile becoming visible,
-    //    with its marker, label and resolved ring intact.
+    // 8. Travel back with GO and show the once-seen tile becoming visible:
+    //    the ledger tier flips from once seen to visible.
     await setPhase("return-and-reload");
     await openExploreTab();
     const goBackSelector = `.exploration-region[data-region="${firstAction.regionId}"] .exploration-site[data-site="${firstAction.key.replace(/"/g, "\\\"")}"] [data-command="exploration-travel-site"]`;
@@ -1565,7 +1565,8 @@ try {
     check(afterReload.sites.find(site => site.key === firstAction.key)?.resolved === true, "the resolved site must stay resolved after reload");
     check(afterReload.staff.cartographer && afterReload.staff.scout, "appointed staff must survive reload");
     check(afterReload.unlocks.length === ex.unlocks.length && afterReload.unlocks.length >= 3, "unlocks must survive reload: " + afterReload.unlocks.length);
-    // The map after reload still draws the remembered site marker and label.
+    // After reload the map opens at the saved centre, where the returned site's
+    // label plate sits at the top edge of the map frame.
     await focusMap();
     await page.keyboard.press("3");
     await wait(1500);
