@@ -115,6 +115,20 @@ function serializeCampaignDto(value) {
     };
 }
 
+// Item maps on buildings and warehouses are dense: every good key is present,
+// even when it holds nothing, and 99 percent of those entries are zero. Dropping
+// the zero entries at save time costs no information, because every reader asks
+// for a good with optional chaining and a zero fallback.
+function stripZeroCounts(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+    const out = {};
+    for (const [key, entry] of Object.entries(value)) {
+        if (entry === 0) continue;
+        out[key] = entry && typeof entry === "object" ? stripZeroCounts(entry) : entry;
+    }
+    return out;
+}
+
 function serializeContractDto(value) {
     const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
     return {
@@ -162,8 +176,8 @@ function serializeEntity(entity, indexByEntity) {
             ? JSON.parse(JSON.stringify(entity.roomFurniture)) : null,
         layout: entity.layout ? serializeLayout(entity.type, entity.layout, 1, 1) : null,
         construction: entity.construction ? JSON.parse(JSON.stringify(entity.construction)) : null,
-        inventory: entity.inventory ? JSON.parse(JSON.stringify(entity.inventory)) : null,
-        warehouse: entity.warehouse ? JSON.parse(JSON.stringify(entity.warehouse)) : null,
+        inventory: entity.inventory ? stripZeroCounts(entity.inventory) : null,
+        warehouse: entity.warehouse ? stripZeroCounts(entity.warehouse) : null,
         field: entity.field ? { ...entity.field } : null,
         pannage: entity.pannage && typeof entity.pannage === "object" ? JSON.parse(JSON.stringify(entity.pannage)) : null,
         // Forest-industry choices belong to the individual works. Keeping them
