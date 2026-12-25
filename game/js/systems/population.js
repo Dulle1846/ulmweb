@@ -92,7 +92,7 @@ export function normalizeHouseholdAssignments() {
         if (current && counts.get(current) < capacityOf(current)) {
             counts.set(current, counts.get(current) + 1);
             villager.householdId = `house:${current.x}:${current.y}`;
-            if (!Number.isFinite(villager.lastAgedYear)) villager.lastAgedYear = state.year;
+            if (villager.lastAgedYear === undefined) villager.lastAgedYear = state.year;
             continue;
         }
         const candidates = houses
@@ -110,7 +110,7 @@ export function normalizeHouseholdAssignments() {
         villager.home = { x: home.x, y: home.y };
         villager.anchor = { x: home.x, y: home.y };
         villager.householdId = `house:${home.x}:${home.y}`;
-        if (!Number.isFinite(villager.lastAgedYear)) villager.lastAgedYear = state.year;
+        if (villager.lastAgedYear === undefined) villager.lastAgedYear = state.year;
     }
     return getHouseholdSnapshot();
 }

@@ -88,6 +88,13 @@
 .event-notification button { min-height: 25px; padding: 4px 8px; border: 1px solid #896339; background: #5c3a26; color: #f7e5bb; font: 700 7.5px Georgia, serif; letter-spacing: .07em; cursor: pointer; }
 .event-notification button:hover { background: #7c3829; }
 .event-notification .event-notification-close { min-width: 25px; background: transparent; color: #613d27; }
+/* This sheet loads after hud-v3.css, so its 25 px minimum beat the thumb-sized
+   rule there and the dismiss button still measured 25 x 44 on a 390 px phone.
+   Restate the width here for coarse pointers: the glyph stays small, the box
+   grows to the 44 px a thumb needs. */
+@media (pointer: coarse) {
+  .event-notification .event-notification-close { min-width: 44px; }
+}
 @media (max-width: 900px) {
     /* The administration rail is horizontal here, so the map spans the full
        viewport. Keep the notice on the left: the interactive minimap owns the
