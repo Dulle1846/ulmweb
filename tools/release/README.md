@@ -15,28 +15,44 @@ replace the former git-ignored copies under `game/artifacts/p4-tools/`.
   counts only on-screen uncovered markers; the 29 landscape tints are spread
   across hue and value with a 44 percent wash so dune, hill, woodland, coast and
   valley ground read as visibly different regions; the proof driver dismisses
-  the event card before sweeping, steers the overview camera with the real pan
-  keys onto the busiest cluster of known sites, frames stills 09 and 10 through
-  the GO button and the zoom preset, asserts on-screen containment and compares
-  four clean-ground signatures. It keeps the bounded landscape rule (tolerant
+  the queued realm notices until the stage reports clear before sweeping,
+  steers the overview camera with the real pan keys onto the busiest cluster of
+  known sites, frames still 09 through the GO button and the zoom preset (and
+  still 10 too only when the saved view after reload does not already hold the
+  resolved site whole inside the canvas with its label), asserts on-screen
+  containment and compares four clean-ground signatures. It keeps the bounded
+  landscape rule (tolerant
   probes, five-probe region headlines, repeating priority tile, lazy chunk cell
   grid) and the 47-type pictograms in three zoom bands.
-- **runtime commit** (`RT`): `1a4fd3205091ee65a296cd631644fcb95539d477`, the
-  committed-tree spec-coverage anchor that lands on `c5e8ea5a` and changes only
-  the audit metadata in `js/generated/spec-coverage.js` and
-  `docs/spec-coverage.json`. It shares the `c5e8ea5a` runtime tree.
-  `summary.runtimeCodeCommit` names `c5e8ea5a`, the last commit that changed
-  shipped game code or assets.
-- **measured app commit** (`R`): `d273841e4e67c387398ed2d5812a6753063c5085`, the
-  live-capture staging commit that lands on `1a4fd320`. It changes no shipped
-  runtime file: it marks the summary as live-capture staging and guards the
-  evidence gate and its baseCommitDate fixture until the closing register. Both
-  hosts served `d273841e` during every live capture and low-end session.
+- **runtime commit** (`RT`): `9c18d3775db5d08c59a6eae09c637a965c03af17`, the
+  Prompt 7 pan-frame marker fix, on top of the committed-tree spec-coverage
+  anchor `1a4fd3205091ee65a296cd631644fcb95539d477` (which lands on `c5e8ea5a`
+  and changes only the audit metadata in `js/generated/spec-coverage.js` and
+  `docs/spec-coverage.json`). During a map pan the shared marker layout places
+  no labels, so the paint path now skips the measuring context and reuses the
+  last cached overlay rectangles for the canvas instead of reading computed
+  styles and bounding rectangles inside the pan frame; the settled frame and
+  `worldContentMarkerSummary` still measure with the painter's font and read
+  the overlay plates fresh. `summary.runtimeCodeCommit` names `9c18d377`, the
+  last commit that changed shipped game code or assets before the closing
+  register.
+- **proof-fix commits**: `a03a4c7af4a6e51362281accff83189ca02746b5` and
+  `e539e19b4bd26fc7d9e22e80da4029a457050258` harden the Prompt 7 proof driver
+  (drain the queued realm notices until the stage reports clear, keep the saved
+  reloaded-site framing when the resolved site is already whole inside the
+  canvas, confirm the GO landing before zooming). They change only
+  `game/tests/browser/p7-world-content-proof.mjs`.
+- **measured app commit** (`R`): `e539e19b4bd26fc7d9e22e80da4029a457050258`, the
+  second proof-driver commit; its shipped runtime tree is the runtime commit's
+  tree. Its tree also carries the live-capture staging marker and the
+  evidence-gate guard (added in `d273841e4e67c387398ed2d5812a6753063c5085`)
+  that stay in place until the closing register. Both hosts served `e539e19b`
+  during every live capture and low-end session of this register.
 - **evidence commit** (`E`): recorded in `summary.evidenceCommit`, the commit
   that first adds this register's six low-end sessions, the live captures under
-  `live-*-d273841e/`, both Prompt 7 world-content proofs under
-  `artifacts/p7-world-content/live-*-d273841e/`,
-  `runtime-equivalence-d273841e.json` and the refreshed summary.
+  `live-*-e539e19b/`, both Prompt 7 world-content proofs under
+  `artifacts/p7-world-content/live-*-e539e19b/`,
+  `runtime-equivalence-e539e19b.json` and the refreshed summary.
   `summary.evidenceCommit`, `summary.auditRecordCommit`, the spec-coverage
   metadata and all three release documents name `E`. The new live capture
   directories are gitignored under `/artifacts/*`; this register's captures were
@@ -144,7 +160,7 @@ All commands run from the repository root unless noted.
    node tools/release/sync-summary-audit.mjs <E> <suiteTests>
    KAC_RUNTIME_CODE_COMMIT=<RT> KAC_SERVED_VERSION_COMMIT=<R> \
      node tools/release/build-runtime-equivalence.mjs <R> 3.131.0 artifacts/player-session-final/runtime-equivalence-<R8>.json <E>
-   python3 tools/release/finalize-docs-131.py <E> <RT> c5e8ea5a97e1fa90e1a69bff700669dffcdd6f95 <R8> <suiteTests> <R>
+   python3 tools/release/finalize-docs-131.py <E> <RT> c5e8ea5a97e1fa90e1a69bff700669dffcdd6f95 <R8> <suiteTests> <R> a03a4c7af4a6e51362281accff83189ca02746b5
    ```
 
 7. Commit the closing proof register `C` locally, then run the full local suite

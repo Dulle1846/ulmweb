@@ -324,7 +324,7 @@ test("a purchase with the wrong gold delta fails", () => {
 test("a purchase with the wrong stock delta fails", () => {
     check(root => {
         const dir = materialize(root);
-        editJson(resolve(dir, "purchase.json"), data => { data.storedAfter = 48; });
+        editJson(resolve(dir, "purchase.json"), data => { data.storedAfter += 1; });
     }, /stock delta does not match unitsMoved/);
 });
 
