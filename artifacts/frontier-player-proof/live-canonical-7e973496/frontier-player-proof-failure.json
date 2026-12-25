@@ -1,0 +1,32 @@
+{
+  "host": "https://kings-and-cards.pages.dev",
+  "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+  "error": "AssertionError [ERR_ASSERTION]: border-walk-materialise window p95 66.69999999999709ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-player-proof.mjs:218:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-player-proof.mjs:470:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 37161.09999999404,
+      "durationMs": 9808,
+      "frames": 272,
+      "p50Ms": 33.39999999999418,
+      "p95Ms": 66.69999999999709,
+      "maxMs": 83.40000000000146,
+      "longTasks": 1,
+      "longTaskMaxMs": 58,
+      "longTaskEntries": [
+        {
+          "start": 3463,
+          "duration": 58
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:32",
+          "at": 3254
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

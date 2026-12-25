@@ -1,0 +1,52 @@
+{
+  "host": "https://dulle1846.github.io",
+  "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+  "error": "AssertionError [ERR_ASSERTION]: border-walk-materialise window p95 83.29999999999563ms exceeds 55ms\n    at endAction (file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:222:16)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/frontier-prompt6-loop.mjs:556:5",
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 47571,
+      "durationMs": 9017,
+      "frames": 190,
+      "p50Ms": 50,
+      "p95Ms": 83.29999999999563,
+      "maxMs": 149.90000000000146,
+      "longTasks": 6,
+      "longTaskMaxMs": 90,
+      "longTaskEntries": [
+        {
+          "start": 905,
+          "duration": 51
+        },
+        {
+          "start": 1623,
+          "duration": 67
+        },
+        {
+          "start": 2573,
+          "duration": 81
+        },
+        {
+          "start": 2796,
+          "duration": 52
+        },
+        {
+          "start": 3302,
+          "duration": 90
+        },
+        {
+          "start": 7576,
+          "duration": 50
+        }
+      ],
+      "marks": [
+        {
+          "name": "border-reached:20",
+          "at": 2448
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

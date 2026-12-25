@@ -1,0 +1,5973 @@
+{
+  "proof": "p7-world-content",
+  "generatedAt": "2026-12-25T02:50:23.920Z",
+  "appCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+  "version": "3.131.0",
+  "live": true,
+  "commitSource": "/version.json",
+  "expectedCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+  "expectedVersion": "3.131.0",
+  "served": {
+    "version": "3.131.0",
+    "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+    "branch": "ulmweb-branch",
+    "builtAt": "2026-12-24T21:35:10.454Z",
+    "source": "github-actions",
+    "releaseCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+    "releaseManifest": "/release-manifest.json",
+    "releaseManifestVersion": "3.131.0"
+  },
+  "servedAfter": {
+    "version": "3.131.0",
+    "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+    "branch": "ulmweb-branch",
+    "builtAt": "2026-12-24T21:35:10.454Z",
+    "source": "github-actions",
+    "releaseCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+    "releaseManifest": "/release-manifest.json",
+    "releaseManifestVersion": "3.131.0"
+  },
+  "servedMarkersStart": [
+    {
+      "path": "js/world/world-content.js",
+      "marker": "WONDER_LANDSCAPE_AFFINITY",
+      "ok": true,
+      "status": 200,
+      "bytes": 46171
+    },
+    {
+      "path": "js/world/world-content.js",
+      "marker": "WONDER_GENERIC_IDS",
+      "ok": true,
+      "status": 200,
+      "bytes": 46171
+    },
+    {
+      "path": "js/systems/exploration.js",
+      "marker": "discoverSitesOnGround",
+      "ok": true,
+      "status": 200,
+      "bytes": 59762
+    },
+    {
+      "path": "js/presentation/rendering/world-content-render.js",
+      "marker": "drawMarkerGlyph",
+      "ok": true,
+      "status": 200,
+      "bytes": 37925
+    },
+    {
+      "path": "js/presentation/rendering/world-content-render.js",
+      "marker": "drawBadgeMarker",
+      "ok": true,
+      "status": 200,
+      "bytes": 37925
+    },
+    {
+      "path": "js/presentation/rendering/world-content-render.js",
+      "marker": "worldContentMarkerSummary",
+      "ok": true,
+      "status": 200,
+      "bytes": 37925
+    },
+    {
+      "path": "js/world/world-content.js",
+      "marker": "landscapeCellReport",
+      "ok": true,
+      "status": 200,
+      "bytes": 46171
+    },
+    {
+      "path": "js/presentation/exploration-panel.js",
+      "marker": "exploration-marker-key",
+      "ok": true,
+      "status": 200,
+      "bytes": 17211
+    },
+    {
+      "path": "js/presentation/exploration-panel.js",
+      "marker": "exploration-summary__of",
+      "ok": true,
+      "status": 200,
+      "bytes": 17211
+    }
+  ],
+  "servedMarkersEnd": [
+    {
+      "path": "js/world/world-content.js",
+      "marker": "WONDER_LANDSCAPE_AFFINITY",
+      "ok": true,
+      "status": 200,
+      "bytes": 46171
+    },
+    {
+      "path": "js/world/world-content.js",
+      "marker": "WONDER_GENERIC_IDS",
+      "ok": true,
+      "status": 200,
+      "bytes": 46171
+    },
+    {
+      "path": "js/systems/exploration.js",
+      "marker": "discoverSitesOnGround",
+      "ok": true,
+      "status": 200,
+      "bytes": 59762
+    },
+    {
+      "path": "js/presentation/rendering/world-content-render.js",
+      "marker": "drawMarkerGlyph",
+      "ok": true,
+      "status": 200,
+      "bytes": 37925
+    },
+    {
+      "path": "js/presentation/rendering/world-content-render.js",
+      "marker": "drawBadgeMarker",
+      "ok": true,
+      "status": 200,
+      "bytes": 37925
+    },
+    {
+      "path": "js/presentation/rendering/world-content-render.js",
+      "marker": "worldContentMarkerSummary",
+      "ok": true,
+      "status": 200,
+      "bytes": 37925
+    },
+    {
+      "path": "js/world/world-content.js",
+      "marker": "landscapeCellReport",
+      "ok": true,
+      "status": 200,
+      "bytes": 46171
+    },
+    {
+      "path": "js/presentation/exploration-panel.js",
+      "marker": "exploration-marker-key",
+      "ok": true,
+      "status": 200,
+      "bytes": 17211
+    },
+    {
+      "path": "js/presentation/exploration-panel.js",
+      "marker": "exploration-summary__of",
+      "ok": true,
+      "status": 200,
+      "bytes": 17211
+    }
+  ],
+  "host": "https://dulle1846.github.io/ulmweb",
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "softwareCanvas": true,
+  "budget": {
+    "p95Ms": 55,
+    "longTasks": 50
+  },
+  "seed": 204,
+  "settings": {
+    "renderScale": 0.9799999999999999,
+    "frameLimit": 60,
+    "zoom": 1
+  },
+  "world": {
+    "seed": 204,
+    "w": 176,
+    "h": 176
+  },
+  "sweep": {
+    "rows": 6,
+    "rowPresses": 18,
+    "dropPresses": 2,
+    "presses": 208,
+    "durationMs": 30979,
+    "settled": {
+      "settled": true,
+      "ms": 2416
+    },
+    "startCenter": {
+      "x": 88,
+      "y": 88.37050405706728
+    },
+    "endCenter": {
+      "x": 292.08163265306126,
+      "y": 201.74918886432354
+    },
+    "zoom": 0.17639999999999997,
+    "cellPx": 8.467199999999998,
+    "distanceTiles": 233,
+    "exploredAfter": 19212,
+    "frontierChunks": 31
+  },
+  "explorationAfterSweep": {
+    "totals": {
+      "legacyTiles": 3725,
+      "frontierTiles": 19324,
+      "exploredTiles": 23049,
+      "regionsSeen": 17,
+      "regionsExplored": 1,
+      "regionsScouted": 0,
+      "wondersKnown": 20,
+      "wondersStudied": 0,
+      "tracesKnown": 26,
+      "tracesExplored": 0,
+      "settlementsKnown": 18,
+      "settlementsContacted": 0,
+      "discoveries": 0,
+      "insight": 0,
+      "expeditionsCompleted": 0,
+      "routesKnown": 0,
+      "kingdomsKnown": 10,
+      "progressPercent": 100,
+      "regionsKnown": 17,
+      "knownSites": 64,
+      "activeExpeditions": 0,
+      "unlocks": 0
+    },
+    "progressPercent": 100,
+    "regions": [
+      {
+        "id": "3,2",
+        "name": "DawnWatch",
+        "explored": 3692,
+        "percent": 90,
+        "status": "explored",
+        "tier": "seen",
+        "landscape": "Dune Fields",
+        "culture": "Folk of the Green",
+        "kingdom": "The Silver Confederation",
+        "sites": 7
+      },
+      {
+        "id": "3,1",
+        "name": "ElderStrand",
+        "explored": 2938,
+        "percent": 72,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "Light Mixed Woodlands",
+        "culture": "Star-Riders",
+        "kingdom": "The Wyrm Kingdom",
+        "sites": 7
+      },
+      {
+        "id": "4,2",
+        "name": "ValeVale",
+        "explored": 2841,
+        "percent": 69,
+        "status": "partial",
+        "tier": "visible",
+        "landscape": "Rolling Hill Country",
+        "culture": "Star-Riders",
+        "kingdom": "The Silver Crown",
+        "sites": 7
+      },
+      {
+        "id": "4,1",
+        "name": "NorthWood",
+        "explored": 2224,
+        "percent": 54,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "Cliff Coasts",
+        "culture": "Order of the Lantern",
+        "kingdom": "The Ash Kingdom",
+        "sites": 7
+      },
+      {
+        "id": "2,2",
+        "name": "LarkFell",
+        "explored": 1905,
+        "percent": 47,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "Subalpine Zones",
+        "culture": "Saltwind League",
+        "kingdom": "The Yew Kingdom",
+        "sites": 7
+      },
+      {
+        "id": "1,1",
+        "name": "MistReach",
+        "explored": 1649,
+        "percent": 40,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "",
+        "culture": "Folk of the Green",
+        "kingdom": "The Red Reach",
+        "sites": 0
+      },
+      {
+        "id": "2,3",
+        "name": "AlderShore",
+        "explored": 1267,
+        "percent": 31,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "Salt Marshes",
+        "culture": "Watchbound",
+        "kingdom": "The Wyrm Crown",
+        "sites": 7
+      },
+      {
+        "id": "3,3",
+        "name": "LarkReach",
+        "explored": 1266,
+        "percent": 31,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "Steppes",
+        "culture": "Shorefolk",
+        "kingdom": "The Gale Confederation",
+        "sites": 7
+      },
+      {
+        "id": "4,3",
+        "name": "DunGlen",
+        "explored": 1026,
+        "percent": 25,
+        "status": "partial",
+        "tier": "visible",
+        "landscape": "Subalpine Zones",
+        "culture": "Marchlanders",
+        "kingdom": "The Cold Confederation",
+        "sites": 7
+      },
+      {
+        "id": "1,3",
+        "name": "BrightWood",
+        "explored": 983,
+        "percent": 24,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "Old Broadleaf Forests",
+        "culture": "Marchlanders",
+        "kingdom": "The Wyrm Reach",
+        "sites": 7
+      },
+      {
+        "id": "2,1",
+        "name": "RavenVale",
+        "explored": 929,
+        "percent": 23,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "Moorlands",
+        "culture": "Freeburghers",
+        "kingdom": "The Dawn March",
+        "sites": 6
+      },
+      {
+        "id": "1,2",
+        "name": "WolfWood",
+        "explored": 916,
+        "percent": 22,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "Montane Forests",
+        "culture": "Deepdelvers",
+        "kingdom": "The Ash Crown",
+        "sites": 7
+      },
+      {
+        "id": "0,0",
+        "name": "NorthWater",
+        "explored": 375,
+        "percent": 9,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "",
+        "culture": "",
+        "kingdom": "",
+        "sites": 0
+      },
+      {
+        "id": "2,0",
+        "name": "StoneCliff",
+        "explored": 327,
+        "percent": 8,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "",
+        "culture": "",
+        "kingdom": "",
+        "sites": 0
+      },
+      {
+        "id": "0,2",
+        "name": "RedVale",
+        "explored": 327,
+        "percent": 8,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "",
+        "culture": "",
+        "kingdom": "",
+        "sites": 0
+      },
+      {
+        "id": "1,0",
+        "name": "ElderMoor",
+        "explored": 192,
+        "percent": 5,
+        "status": "partial",
+        "tier": "seen",
+        "landscape": "",
+        "culture": "",
+        "kingdom": "",
+        "sites": 0
+      }
+    ],
+    "sitesKnown": 64,
+    "sitesTotal": 76,
+    "knownByKind": {
+      "wonder": [
+        "monumental-massif",
+        "stone-arch",
+        "geothermal-field",
+        "crystal-formation",
+        "great-waterfall",
+        "vast-cave-system",
+        "wildlife-habitat",
+        "hidden-valley",
+        "primordial-grove",
+        "volcano-crater"
+      ],
+      "trace": [
+        "old-road",
+        "shrine",
+        "monument",
+        "fortress",
+        "battlefield",
+        "abandoned-harbor",
+        "ruined-bridge",
+        "sunken-settlement",
+        "pilgrimage-site",
+        "monastery",
+        "graveyard",
+        "castle-ruin",
+        "old-kingdom-ruins",
+        "watchtower"
+      ],
+      "settlement": [
+        "harbor-city",
+        "small-village",
+        "religious-center",
+        "trading-town",
+        "fishing-village",
+        "regional-capital",
+        "mountain-settlement",
+        "border-fortress",
+        "fortified-city"
+      ]
+    },
+    "landscapes": [
+      "Dune Fields",
+      "Light Mixed Woodlands",
+      "Rolling Hill Country",
+      "Cliff Coasts",
+      "Subalpine Zones",
+      "Salt Marshes",
+      "Steppes",
+      "Old Broadleaf Forests",
+      "Moorlands",
+      "Montane Forests"
+    ],
+    "cultures": [
+      "Folk of the Green",
+      "Star-Riders",
+      "Order of the Lantern",
+      "Saltwind League",
+      "Watchbound",
+      "Shorefolk",
+      "Marchlanders",
+      "Freeburghers",
+      "Deepdelvers"
+    ],
+    "reports": [
+      {
+        "kind": "wonder",
+        "title": "Ancient Volcano Crater of DunGlen",
+        "regionKey": "4,3",
+        "year": 1
+      },
+      {
+        "kind": "wonder",
+        "title": "Natural Stone Arch of BrightWood",
+        "regionKey": "1,3",
+        "year": 1
+      },
+      {
+        "kind": "settlement",
+        "title": "Caldburg",
+        "regionKey": "3,3",
+        "year": 1
+      },
+      {
+        "kind": "trace",
+        "title": "Watchtower",
+        "regionKey": "3,3",
+        "year": 1
+      },
+      {
+        "kind": "wonder",
+        "title": "Natural Stone Arch of LarkReach",
+        "regionKey": "3,3",
+        "year": 1
+      },
+      {
+        "kind": "wonder",
+        "title": "Great Waterfall of LarkReach",
+        "regionKey": "3,3",
+        "year": 1
+      },
+      {
+        "kind": "settlement",
+        "title": "Ildcairn",
+        "regionKey": "2,3",
+        "year": 1
+      },
+      {
+        "kind": "trace",
+        "title": "Old Graveyard",
+        "regionKey": "2,3",
+        "year": 1
+      }
+    ],
+    "logDiscoveries": [
+      "DISCOVERED · ULSTEAD",
+      "DISCOVERED · ABANDONED HARBOR",
+      "DISCOVERED · ANCIENT MONUMENT",
+      "DISCOVERED · OLD BATTLEFIELD",
+      "DISCOVERED · RARE CRYSTAL FORMATION OF RAVENVALE",
+      "DISCOVERED · PELHOLLOW",
+      "DISCOVERED · FRONTIER FORTRESS",
+      "DISCOVERED · GEOTHERMAL FIELD OF NORTHWOOD"
+    ],
+    "routes": {
+      "known": 0,
+      "unknown": 6
+    }
+  },
+  "domPanel": {
+    "openMs": 2259,
+    "topText": "THE WILDS BEYOND THE WALLS\nRoyal expeditions\n\nEight seeded landmarks lie outside the settlement. A named resident leads one party at a time; their command, learning, care and trade skills, the supply level and the site's danger decide what returns. Studying or quarantining a blight decree places one bounded follow-up order on a landmark; the next successful visit closes that chain. The party reveals the map when it arrives, can be wounded, and feeds real resources, prestige, memories and the chronicle.\n\nLANDMARKS\n8\nSURVEYED\n0\nFOLLOW-UPS READY\n0\nCHAINS CLOSED\n0\nPARTIES RETURNED\n0\nFRAGMENTS RECOVERED\n0\nWORLD SURVEY & EXPLORATION\n\nThe frontier holds 29 regional landscapes, 16 natural wonders, 20 kinds of human trace and 11 settlement cultures. Reveal ground by walking the map, then send cartographers, scouts and observation watches to turn ground into knowledge, routes, rewards and permanent unlocks.\n\nEXPLORED TILES\n23049\nSURVEY PROGRESS\n100%\nREGIONS ENTERED\n17\nREGIONS EXPLORED\n1\nWONDERS STUDIED\n0\nof 20 known\nTRACES EXPLORED\n0\nof 26 known\nSETTLEMENTS CONTACTED\n0\nof 18 known\nKNOWN ROUTES\n0\nKINGDOMS MET\n10\nUNLOCKS\n0\n\n19324 frontier tiles surveyed toward the 2400-tile royal survey bar · 3725 heartland tiles and 23049 tiles in total recorded · 0 active expeditions · 0 insight gathered.\n\nKNOWLEDGE & FOG TIERS\nUnknown\nOpaque fog. No route, site or terrain is known here.\nFar-Known\nCharts and rumours show the outline, not the ground.\nOnce Seen\nThe ground was surveyed once. It stays on the map after chunks unload.\nCurrently Visible\nInside the royal survey circle right now.\nLong Observed\nA watch is kept on the region. Its sites and routes are charted.\nScouted\nA scout has walked the region. All sites and hidden paths are revealed.\n\nMap markers: gold glyphs are natural wonders, cool stone glyphs are human traces and warm cream glyphs are living settlements. Close zoom draws the pictogram of each site type, landscape zoom draws round kind badges and the far overview draws small kind pips (diamond for a wonder, ring for a trace, square for a settlement); a dark ring marks a resolved site. Site names sit beside the nearest markers at every zoom.\n\nSURVEY STAFF\nCOURT CARTOGRAPHER\nNot appointed · 20 gold · extends charting radius and speeds charting travel\nAPPOINT · 20 GOLD\nFRONTIER SCOUT\nNot appointed · 12 gold + 8 food · scout patrols reveal every site in a region\nAPPOINT · 12g 8f\nNEARBY REGIONS TO SURVEY\nDunGlen\nREGION 4, 3 · PARTIAL · HERE\nCHART · 6d\nSCOUT · 3d\nWATCH · 2d\nTRAVEL\nValeVale\nREGION 4, 2 · PARTIAL\nCHART · 5d\nSCOUT · 3d\nWATCH · 2d\nTRAVEL\nIronCrag\nREGION 5, 2 ·",
+    "firstIntro": "Royal expeditions",
+    "legends": [
+      "unknown:Unknown",
+      "farKnown:Far-Known",
+      "seen:Once Seen",
+      "visible:Currently Visible",
+      "observed:Long Observed",
+      "scouted:Scouted"
+    ],
+    "summary": "EXPLORED TILES\n23049\nSURVEY PROGRESS\n100%\nREGIONS ENTERED\n17\nREGIONS EXPLORED\n1\nWONDERS STUDIED\n0\nof 20 known\nTRACES EXPLORED\n0\nof 26 known\nSETTLEMENTS CONTACTED\n0\nof 18 known\nKNOWN ROUTES\n0\nKINGDOMS MET\n10\nUNLOCKS\n0",
+    "markerKey": "Map markers: gold glyphs are natural wonders, cool stone glyphs are human traces and warm cream glyphs are living settlements. Close zoom draws the pictogram of each site type, landscape zoom draws round kind badges and the far overview draws small kind pips (diamond for a wonder, ring for a trace, square for a settlement); a dark ring marks a resolved site. Site names sit beside the nearest markers at every zoom.",
+    "cards": [
+      {
+        "region": "3,2",
+        "tier": "seen",
+        "header": "DawnWatch | REGION 3, 2 · EXPLORED · ONCE SEEN | 90%",
+        "meta": "Dune Fields · Shifting sand, wind ridges and scarce water. · Folk of the Green · The Silver Confederation",
+        "pct": "90%",
+        "sites": [
+          {
+            "site": "3,2|wonder:3,2:0",
+            "kind": "wonder",
+            "text": "WONDER | Great Waterfall of DawnWatch | KNOWN · Great Waterfall · +14 gold · +24 food · unlocks Water Mill Plans |  | A river throws itself over a mossy lip into a basin of white spray. The roar carries for miles.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,2|wonder:3,2:1",
+            "kind": "wonder",
+            "text": "WONDER | Natural Stone Arch of DawnWatch | KNOWN · Natural Stone Arch · +24 stone · +10 gold · unlocks Arch Survey Notes |  | Wind and time have carved a bridge of stone that frames the horizon.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,2|trace:3,2:2",
+            "kind": "trace",
+            "text": "TRACE | Pilgrimage Site | KNOWN · Pilgrimage Site · +14 gold · +8 food · unlocks Pilgrim Road |  | Worn steps and votive ribbons lead to a spring or a stone said to grant safe passage.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,2|trace:3,2:0",
+            "kind": "trace",
+            "text": "TRACE | Ruined Bridge | KNOWN · Ruined Bridge · +12 wood · +12 stone · unlocks Bridge Engineering |  | Two piers and a broken arch mark an old crossing. The abutments can be reused.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,2|trace:3,2:1",
+            "kind": "trace",
+            "text": "TRACE | Sunken Settlement | KNOWN · Sunken Settlement · +16 gold · +14 food · unlocks Drowned Archive |  | Roof beams and wall footings emerge from the shallows after a dry year.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,2|settlement:3,2:1",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Gormmere | KNOWN · Fishing Village · +11 gold · +8 food · unlocks Fishing Village Trade Charter |  | Fishing and boat building",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,2|settlement:3,2:0",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Tarnreach | KNOWN · Trading Town · +30 gold · +8 food · unlocks Trading Town Trade Charter |  | Commerce and workshops",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          }
+        ]
+      },
+      {
+        "region": "3,1",
+        "tier": "seen",
+        "header": "ElderStrand | REGION 3, 1 · PARTIAL · ONCE SEEN | 72%",
+        "meta": "Light Mixed Woodlands · Open canopy, glades and easy passage for carts. · Star-Riders · The Wyrm Kingdom",
+        "pct": "72%",
+        "sites": [
+          {
+            "site": "3,1|wonder:3,1:0",
+            "kind": "wonder",
+            "text": "WONDER | Monumental Massif of ElderStrand | KNOWN · Monumental Massif · +36 stone · +10 gold · unlocks High Quarry Maps |  | A single stone giant rises above its range, its shoulders wrapped in cloud.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,1|wonder:3,1:1",
+            "kind": "wonder",
+            "text": "WONDER | Natural Stone Arch of ElderStrand | KNOWN · Natural Stone Arch · +24 stone · +10 gold · unlocks Arch Survey Notes |  | Wind and time have carved a bridge of stone that frames the horizon.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,1|trace:3,1:2",
+            "kind": "trace",
+            "text": "TRACE | Ancient Monument | KNOWN · Ancient Monument · +14 stone · +12 gold · unlocks Chronicle Stone |  | A standing stone carved with kings, rivers and victories that no book remembers.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,1|trace:3,1:0",
+            "kind": "trace",
+            "text": "TRACE | Old Highway | KNOWN · Old Highway · +8 gold · +10 food · unlocks Road Charter |  | Stone kerbs and a wide bed run straight across the country, still sound after ages.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,1|trace:3,1:1",
+            "kind": "trace",
+            "text": "TRACE | Roadside Shrine | KNOWN · Roadside Shrine · +8 gold · +8 food · unlocks Local Blessing |  | A small carved niche with fresh offerings. Travellers leave a coin for good weather.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,1|settlement:3,1:0",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Bramholm | KNOWN · Harbor City · +42 gold · +8 food · unlocks Harbor City Trade Charter |  | Maritime trade and shipyards",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,1|settlement:3,1:1",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Quengate | KNOWN · Small Village · +11 gold · +8 food · unlocks Small Village Trade Charter |  | Farming and cottage crafts",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          }
+        ]
+      },
+      {
+        "region": "4,2",
+        "tier": "visible",
+        "header": "ValeVale | REGION 4, 2 · PARTIAL · CURRENTLY VISIBLE | 69%",
+        "meta": "Rolling Hill Country · Gentle ridges, orchards, pasture and good roads. · Star-Riders · The Silver Crown",
+        "pct": "69%",
+        "sites": [
+          {
+            "site": "4,2|wonder:4,2:0",
+            "kind": "wonder",
+            "text": "WONDER | Natural Stone Arch of ValeVale | KNOWN · Natural Stone Arch · +24 stone · +10 gold · unlocks Arch Survey Notes |  | Wind and time have carved a bridge of stone that frames the horizon.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,2|wonder:4,2:1",
+            "kind": "wonder",
+            "text": "WONDER | Vast Cave System of ValeVale | KNOWN · Vast Cave System · +22 stone · +20 gold · unlocks Deep Mine Shafts |  | A cold breath leaves a black mouth in the hillside. Passages run far into the dark.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,2|trace:4,2:2",
+            "kind": "trace",
+            "text": "TRACE | Abandoned Harbor | KNOWN · Abandoned Harbor · +18 gold · +14 food · unlocks Harbor Charter |  | A stone quay, rotted piles and a warehouse with a sound roof over grey water.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,2|trace:4,2:0",
+            "kind": "trace",
+            "text": "TRACE | Old Battlefield | KNOWN · Old Battlefield · +12 stone · +16 gold · unlocks War Archive |  | Broken blades and shield bosses litter the turf. Ravens keep watch on the cairn.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,2|trace:4,2:1",
+            "kind": "trace",
+            "text": "TRACE | Old Monastery | KNOWN · Old Monastery · +16 gold · +12 food · unlocks Scriptorium Copying |  | A cloister garden still bears fruit beside a library of patient chronicles.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,2|settlement:4,2:0",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Gormgate | KNOWN · Fortified City · +31 gold · +8 food · unlocks Fortified City Trade Charter |  | Garrison, guilds and trade",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,2|settlement:4,2:1",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Ulhaven | KNOWN · Regional Capital · +79 gold · +8 food · unlocks Regional Capital Trade Charter |  | Administration, trade and industry",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          }
+        ]
+      },
+      {
+        "region": "4,1",
+        "tier": "seen",
+        "header": "NorthWood | REGION 4, 1 · PARTIAL · ONCE SEEN | 54%",
+        "meta": "Cliff Coasts · White cliffs, sea stacks and hidden coves. · Order of the Lantern · The Ash Kingdom",
+        "pct": "54%",
+        "sites": [
+          {
+            "site": "4,1|wonder:4,1:1",
+            "kind": "wonder",
+            "text": "WONDER | Geothermal Field of NorthWood | KNOWN · Geothermal Field · +18 stone · +22 gold · unlocks Geothermal Works |  | Vents hiss through yellow crust. The ground itself is warm enough to dry timber.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,1|wonder:4,1:0",
+            "kind": "wonder",
+            "text": "WONDER | Monumental Massif of NorthWood | KNOWN · Monumental Massif · +36 stone · +10 gold · unlocks High Quarry Maps |  | A single stone giant rises above its range, its shoulders wrapped in cloud.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,1|trace:4,1:0",
+            "kind": "trace",
+            "text": "TRACE | Frontier Fortress | KNOWN · Frontier Fortress · +16 stone · +10 gold · unlocks Fortification Plans |  | Thick walls and a dry moat were built to hold this pass. The garrison is gone.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,1|trace:4,1:2",
+            "kind": "trace",
+            "text": "TRACE | Old Highway | KNOWN · Old Highway · +8 gold · +10 food · unlocks Road Charter |  | Stone kerbs and a wide bed run straight across the country, still sound after ages.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,1|trace:4,1:1",
+            "kind": "trace",
+            "text": "TRACE | Ruins of an Old Kingdom | KNOWN · Ruins of an Old Kingdom · +14 stone · +24 gold · unlocks Crown Legacy |  | Fallen columns, a paved forum and boundary inscriptions from a vanished realm.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,1|settlement:4,1:0",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Eldton | KNOWN · Trading Town · +26 gold · +8 food · unlocks Trading Town Trade Charter |  | Commerce and workshops",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,1|settlement:4,1:1",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Pelhollow | KNOWN · Small Village · +12 gold · +8 food · unlocks Small Village Trade Charter |  | Farming and cottage crafts",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          }
+        ]
+      },
+      {
+        "region": "2,2",
+        "tier": "seen",
+        "header": "LarkFell | REGION 2, 2 · PARTIAL · ONCE SEEN | 47%",
+        "meta": "Subalpine Zones · Krummholz, scree and a short growing season. · Saltwind League · The Yew Kingdom",
+        "pct": "47%",
+        "sites": [
+          {
+            "site": "2,2|wonder:2,2:1",
+            "kind": "wonder",
+            "text": "WONDER | Great Wildlife Habitat of LarkFell | KNOWN · Great Wildlife Habitat · +8 gold · +30 food · unlocks Royal Game Wardens |  | Herds, predators and rare birds share one rich range. This is the land's living heart.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,2|wonder:2,2:0",
+            "kind": "wonder",
+            "text": "WONDER | Vast Cave System of LarkFell | KNOWN · Vast Cave System · +22 stone · +20 gold · unlocks Deep Mine Shafts |  | A cold breath leaves a black mouth in the hillside. Passages run far into the dark.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,2|trace:2,2:0",
+            "kind": "trace",
+            "text": "TRACE | Abandoned Harbor | KNOWN · Abandoned Harbor · +18 gold · +14 food · unlocks Harbor Charter |  | A stone quay, rotted piles and a warehouse with a sound roof over grey water.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,2|trace:2,2:2",
+            "kind": "trace",
+            "text": "TRACE | Old Battlefield | KNOWN · Old Battlefield · +12 stone · +16 gold · unlocks War Archive |  | Broken blades and shield bosses litter the turf. Ravens keep watch on the cairn.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,2|trace:2,2:1",
+            "kind": "trace",
+            "text": "TRACE | Old Graveyard | KNOWN · Old Graveyard · +10 gold · +6 food · unlocks Ancestor Records |  | Weathered markers record names, trades and plagues. The ground is quiet but not empty.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,2|settlement:2,2:0",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Aldcairn | KNOWN · Small Village · +12 gold · +8 food · unlocks Small Village Trade Charter |  | Farming and cottage crafts",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,2|settlement:2,2:1",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Lornhollow | KNOWN · Isolated Mountain Settlement · +11 gold · +8 food · unlocks Isolated Mountain Settlement Trade Charter |  | Pasture, herbs and mining",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          }
+        ]
+      },
+      {
+        "region": "1,1",
+        "tier": "seen",
+        "header": "MistReach | REGION 1, 1 · PARTIAL · ONCE SEEN | 40%",
+        "meta": "· Folk of the Green · The Red Reach",
+        "pct": "40%",
+        "sites": []
+      },
+      {
+        "region": "2,3",
+        "tier": "seen",
+        "header": "AlderShore | REGION 2, 3 · PARTIAL · ONCE SEEN | 31%",
+        "meta": "Salt Marshes · Brine pools, salt pans, reeds and seabirds. · Watchbound · The Wyrm Crown",
+        "pct": "31%",
+        "sites": [
+          {
+            "site": "2,3|wonder:2,3:1",
+            "kind": "wonder",
+            "text": "WONDER | Great Waterfall of AlderShore | KNOWN · Great Waterfall · +14 gold · +24 food · unlocks Water Mill Plans |  | A river throws itself over a mossy lip into a basin of white spray. The roar carries for miles.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,3|wonder:2,3:0",
+            "kind": "wonder",
+            "text": "WONDER | Primordial Grove of AlderShore | KNOWN · Primordial Grove · +34 wood · +10 food · unlocks Sacred Timber Charter |  | Trees older than any crown stand so wide that three people cannot join hands around them.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,3|trace:2,3:1",
+            "kind": "trace",
+            "text": "TRACE | Old Graveyard | KNOWN · Old Graveyard · +10 gold · +6 food · unlocks Ancestor Records |  | Weathered markers record names, trades and plagues. The ground is quiet but not empty.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,3|trace:2,3:2",
+            "kind": "trace",
+            "text": "TRACE | Roadside Shrine | KNOWN · Roadside Shrine · +8 gold · +8 food · unlocks Local Blessing |  | A small carved niche with fresh offerings. Travellers leave a coin for good weather.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,3|trace:2,3:0",
+            "kind": "trace",
+            "text": "TRACE | Watchtower | KNOWN · Watchtower · +8 gold · +8 food · unlocks Signal Network |  | A narrow tower with a brass signal mirror still set toward the old border.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,3|settlement:2,3:1",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Ildcairn | KNOWN · Border Fortress · +17 gold · +8 food · unlocks Border Fortress Trade Charter |  | Garrison and tolls",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,3|settlement:2,3:0",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Jorhollow | KNOWN · Small Village · +11 gold · +8 food · unlocks Small Village Trade Charter |  | Farming and cottage crafts",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          }
+        ]
+      },
+      {
+        "region": "3,3",
+        "tier": "seen",
+        "header": "LarkReach | REGION 3, 3 · PARTIAL · ONCE SEEN | 31%",
+        "meta": "Steppes · Open grass sea, horse pasture and long sight lines. · Shorefolk · The Gale Confederation",
+        "pct": "31%",
+        "sites": [
+          {
+            "site": "3,3|wonder:3,3:0",
+            "kind": "wonder",
+            "text": "WONDER | Great Waterfall of LarkReach | KNOWN · Great Waterfall · +14 gold · +24 food · unlocks Water Mill Plans |  | A river throws itself over a mossy lip into a basin of white spray. The roar carries for miles.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,3|wonder:3,3:1",
+            "kind": "wonder",
+            "text": "WONDER | Natural Stone Arch of LarkReach | KNOWN · Natural Stone Arch · +24 stone · +10 gold · unlocks Arch Survey Notes |  | Wind and time have carved a bridge of stone that frames the horizon.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,3|trace:3,3:1",
+            "kind": "trace",
+            "text": "TRACE | Old Castle Ruin | KNOWN · Old Castle Ruin · +20 stone · +12 gold · unlocks Masonry Lore |  | A broken keep keeps watch over the valley. Cellars and a collapsed stair remain.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,3|trace:3,3:2",
+            "kind": "trace",
+            "text": "TRACE | Ruins of an Old Kingdom | KNOWN · Ruins of an Old Kingdom · +14 stone · +24 gold · unlocks Crown Legacy |  | Fallen columns, a paved forum and boundary inscriptions from a vanished realm.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,3|trace:3,3:0",
+            "kind": "trace",
+            "text": "TRACE | Watchtower | KNOWN · Watchtower · +8 gold · +8 food · unlocks Signal Network |  | A narrow tower with a brass signal mirror still set toward the old border.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,3|settlement:3,3:0",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Caldburg | KNOWN · Trading Town · +18 gold · +8 food · unlocks Trading Town Trade Charter |  | Commerce and workshops",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          },
+          {
+            "site": "3,3|settlement:3,3:1",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Wenwick | KNOWN · Small Village · +11 gold · +8 food · unlocks Small Village Trade Charter |  | Farming and cottage crafts",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          }
+        ]
+      },
+      {
+        "region": "4,3",
+        "tier": "visible",
+        "header": "DunGlen | REGION 4, 3 · PARTIAL · CURRENTLY VISIBLE | 25%",
+        "meta": "Subalpine Zones · Krummholz, scree and a short growing season. · Marchlanders · The Cold Confederation",
+        "pct": "25%",
+        "sites": [
+          {
+            "site": "4,3|wonder:4,3:0",
+            "kind": "wonder",
+            "text": "WONDER | Ancient Volcano Crater of DunGlen | KNOWN · Ancient Volcano Crater · +30 stone · +16 gold · unlocks Obsidian Trade |  | A broken caldera holds a dark lake and glassy black stone.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,3|wonder:4,3:1",
+            "kind": "wonder",
+            "text": "WONDER | Geothermal Field of DunGlen | UNSEEN · Geothermal Field · +18 stone · +22 gold · unlocks Geothermal Works |  | Vents hiss through yellow crust. The ground itself is warm enough to dry timber.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": true
+          },
+          {
+            "site": "4,3|trace:4,3:0",
+            "kind": "trace",
+            "text": "TRACE | Frontier Fortress | UNSEEN · Frontier Fortress · +16 stone · +10 gold · unlocks Fortification Plans |  | Thick walls and a dry moat were built to hold this pass. The garrison is gone.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": true
+          },
+          {
+            "site": "4,3|trace:4,3:2",
+            "kind": "trace",
+            "text": "TRACE | Old Graveyard | UNSEEN · Old Graveyard · +10 gold · +6 food · unlocks Ancestor Records |  | Weathered markers record names, trades and plagues. The ground is quiet but not empty.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": true
+          },
+          {
+            "site": "4,3|trace:4,3:1",
+            "kind": "trace",
+            "text": "TRACE | Watchtower | UNSEEN · Watchtower · +8 gold · +8 food · unlocks Signal Network |  | A narrow tower with a brass signal mirror still set toward the old border.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": true
+          },
+          {
+            "site": "4,3|settlement:4,3:1",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Fenmere | KNOWN · Harbor City · +38 gold · +8 food · unlocks Harbor City Trade Charter |  | Maritime trade and shipyards",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          },
+          {
+            "site": "4,3|settlement:4,3:0",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Ravreach | UNSEEN · Trading Town · +30 gold · +8 food · unlocks Trading Town Trade Charter |  | Commerce and workshops",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": true
+          }
+        ]
+      },
+      {
+        "region": "1,3",
+        "tier": "seen",
+        "header": "BrightWood | REGION 1, 3 · PARTIAL · ONCE SEEN | 24%",
+        "meta": "Old Broadleaf Forests · Ancient crowns, deep leaf litter and rich forage. · Marchlanders · The Wyrm Reach",
+        "pct": "24%",
+        "sites": [
+          {
+            "site": "1,3|wonder:1,3:1",
+            "kind": "wonder",
+            "text": "WONDER | Great Waterfall of BrightWood | KNOWN · Great Waterfall · +14 gold · +24 food · unlocks Water Mill Plans |  | A river throws itself over a mossy lip into a basin of white spray. The roar carries for miles.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "1,3|wonder:1,3:0",
+            "kind": "wonder",
+            "text": "WONDER | Natural Stone Arch of BrightWood | KNOWN · Natural Stone Arch · +24 stone · +10 gold · unlocks Arch Survey Notes |  | Wind and time have carved a bridge of stone that frames the horizon.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "1,3|trace:1,3:2",
+            "kind": "trace",
+            "text": "TRACE | Hidden Camp | UNSEEN · Hidden Camp · +10 gold · +14 food · unlocks Forest Tracks |  | A screened fire pit, cached supplies and a trail that avoids the road.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": true
+          },
+          {
+            "site": "1,3|trace:1,3:1",
+            "kind": "trace",
+            "text": "TRACE | Old Battlefield | UNSEEN · Old Battlefield · +12 stone · +16 gold · unlocks War Archive |  | Broken blades and shield bosses litter the turf. Ravens keep watch on the cairn.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": true
+          },
+          {
+            "site": "1,3|trace:1,3:0",
+            "kind": "trace",
+            "text": "TRACE | Old Graveyard | UNSEEN · Old Graveyard · +10 gold · +6 food · unlocks Ancestor Records |  | Weathered markers record names, trades and plagues. The ground is quiet but not empty.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": true
+          },
+          {
+            "site": "1,3|settlement:1,3:0",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Caldhaven | UNSEEN · Small Village · +12 gold · +8 food · unlocks Small Village Trade Charter |  | Farming and cottage crafts",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": true
+          },
+          {
+            "site": "1,3|settlement:1,3:1",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Ulburg | UNSEEN · Fortified City · +36 gold · +8 food · unlocks Fortified City Trade Charter |  | Garrison, guilds and trade",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": true
+          }
+        ]
+      },
+      {
+        "region": "2,1",
+        "tier": "seen",
+        "header": "RavenVale | REGION 2, 1 · PARTIAL · ONCE SEEN | 23%",
+        "meta": "Moorlands · Peat, heather, mist and treacherous bog. · Freeburghers · The Dawn March",
+        "pct": "23%",
+        "sites": [
+          {
+            "site": "2,1|wonder:2,1:1",
+            "kind": "wonder",
+            "text": "WONDER | Great Waterfall of RavenVale | UNSEEN · Great Waterfall · +14 gold · +24 food · unlocks Water Mill Plans |  | A river throws itself over a mossy lip into a basin of white spray. The roar carries for miles.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": true
+          },
+          {
+            "site": "2,1|wonder:2,1:0",
+            "kind": "wonder",
+            "text": "WONDER | Rare Crystal Formation of RavenVale | KNOWN · Rare Crystal Formation · +8 stone · +32 gold · unlocks Crystal Lore |  | Columns of clear mineral catch the light far below ground and sing faintly in the wind.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,1|trace:2,1:2",
+            "kind": "trace",
+            "text": "TRACE | Abandoned Harbor | KNOWN · Abandoned Harbor · +18 gold · +14 food · unlocks Harbor Charter |  | A stone quay, rotted piles and a warehouse with a sound roof over grey water.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,1|trace:2,1:1",
+            "kind": "trace",
+            "text": "TRACE | Ancient Monument | KNOWN · Ancient Monument · +14 stone · +12 gold · unlocks Chronicle Stone |  | A standing stone carved with kings, rivers and victories that no book remembers.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,1|trace:2,1:0",
+            "kind": "trace",
+            "text": "TRACE | Old Battlefield | KNOWN · Old Battlefield · +12 stone · +16 gold · unlocks War Archive |  | Broken blades and shield bosses litter the turf. Ravens keep watch on the cairn.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "2,1|settlement:2,1:0",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Ulstead | KNOWN · Religious Center · +13 gold · +8 food · unlocks Religious Center Trade Charter |  | Pilgrimage, copying and healing",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          }
+        ]
+      },
+      {
+        "region": "1,2",
+        "tier": "seen",
+        "header": "WolfWood | REGION 1, 2 · PARTIAL · ONCE SEEN | 22%",
+        "meta": "Montane Forests · Slope-hardy timber and cool mountain streams. · Deepdelvers · The Ash Crown",
+        "pct": "22%",
+        "sites": [
+          {
+            "site": "1,2|wonder:1,2:0",
+            "kind": "wonder",
+            "text": "WONDER | Great Waterfall of WolfWood | KNOWN · Great Waterfall · +14 gold · +24 food · unlocks Water Mill Plans |  | A river throws itself over a mossy lip into a basin of white spray. The roar carries for miles.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "1,2|wonder:1,2:1",
+            "kind": "wonder",
+            "text": "WONDER | Hidden Valley of WolfWood | KNOWN · Hidden Valley · +14 wood · +26 food · unlocks Sheltered Haven Site |  | Sheer walls open into a green hollow with water, game and no wind.",
+            "actionCommand": "exploration-study",
+            "actionDisabled": false
+          },
+          {
+            "site": "1,2|trace:1,2:1",
+            "kind": "trace",
+            "text": "TRACE | Abandoned Harbor | UNSEEN · Abandoned Harbor · +18 gold · +14 food · unlocks Harbor Charter |  | A stone quay, rotted piles and a warehouse with a sound roof over grey water.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": true
+          },
+          {
+            "site": "1,2|trace:1,2:0",
+            "kind": "trace",
+            "text": "TRACE | Frontier Fortress | KNOWN · Frontier Fortress · +16 stone · +10 gold · unlocks Fortification Plans |  | Thick walls and a dry moat were built to hold this pass. The garrison is gone.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "1,2|trace:1,2:2",
+            "kind": "trace",
+            "text": "TRACE | Old Highway | KNOWN · Old Highway · +8 gold · +10 food · unlocks Road Charter |  | Stone kerbs and a wide bed run straight across the country, still sound after ages.",
+            "actionCommand": "exploration-explore",
+            "actionDisabled": false
+          },
+          {
+            "site": "1,2|settlement:1,2:1",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Pelwick | KNOWN · Border Fortress · +17 gold · +8 food · unlocks Border Fortress Trade Charter |  | Garrison and tolls",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          },
+          {
+            "site": "1,2|settlement:1,2:0",
+            "kind": "settlement",
+            "text": "SETTLEMENT | Ravcairn | KNOWN · Isolated Mountain Settlement · +12 gold · +8 food · unlocks Isolated Mountain Settlement Trade Charter |  | Pasture, herbs and mining",
+            "actionCommand": "exploration-contact",
+            "actionDisabled": false
+          }
+        ]
+      }
+    ]
+  },
+  "siteActions": [
+    {
+      "kind": "wonder",
+      "key": "3,2|wonder:3,2:0",
+      "typeId": "great-waterfall",
+      "name": "Great Waterfall of DawnWatch",
+      "regionId": "3,2",
+      "toast": "WONDER STUDIED · GREAT WATERFALL OF DAWNWATCH · +14 GOLD · +24 FOOD",
+      "command": "exploration-study",
+      "resourcesBefore": {
+        "gold": 103.99858055721538,
+        "food": 98.5586755892472
+      },
+      "resourcesAfter": {
+        "gold": 105.99858055721538,
+        "food": 122.5586755892472,
+        "wood": 190.8233060908076,
+        "stone": 99.98937865871387
+      },
+      "reward": {
+        "gold": 14,
+        "food": 24
+      },
+      "cost": {
+        "gold": 12,
+        "food": 0
+      },
+      "goldDelta": 2,
+      "foodDelta": 24,
+      "unlocksBefore": 0,
+      "unlocksAfter": 1,
+      "newUnlocks": [
+        {
+          "id": "water-mills",
+          "label": "Water Mill Plans"
+        }
+      ],
+      "routesBefore": 0,
+      "routesAfter": 0,
+      "newRoutes": [],
+      "reportsBefore": 8,
+      "reportsAfter": 8,
+      "newReports": [
+        {
+          "kind": "wonder",
+          "title": "Wonder Studied · Great Waterfall of DawnWatch",
+          "regionKey": "3,2",
+          "year": 1
+        },
+        {
+          "kind": "wonder",
+          "title": "Ancient Volcano Crater of DunGlen",
+          "regionKey": "4,3",
+          "year": 1
+        },
+        {
+          "kind": "wonder",
+          "title": "Natural Stone Arch of BrightWood",
+          "regionKey": "1,3",
+          "year": 1
+        }
+      ],
+      "discoveries": [
+        "Great Waterfall of DawnWatch"
+      ],
+      "kingdoms": [
+        "The Cold Confederation | Harbor City of the Marchlanders",
+        "The Gale Confederation | Small Village of the Shorefolk",
+        "The Wyrm Crown | Small Village of the Watchbound"
+      ],
+      "resolved": true,
+      "status": "studied",
+      "knownAfter": "1/0/0",
+      "recordBefore": false,
+      "report": {
+        "kind": "wonder",
+        "title": "Wonder Studied · Great Waterfall of DawnWatch",
+        "regionKey": "3,2",
+        "year": 1
+      },
+      "domCard": "WONDER | Great Waterfall of DawnWatch | STUDIED · Great Waterfall · +14 gold · +24 food · unlocks Water Mill Plans | A river throws itself over a mossy lip into a basin of white spray. The roar carries for miles. | STUDIED | GO",
+      "rowView": {
+        "text": "WONDER | Great Waterfall of DawnWatch | STUDIED · Great Waterfall · +14 gold · +24 food · unlocks Water Mill Plans | A river throws itself over a mossy lip into a basin of white spray. The roar carries for miles. | STUDIED | GO",
+        "inView": true,
+        "rowTop": 458,
+        "rowBottom": 571,
+        "panelTop": 150,
+        "panelBottom": 863,
+        "regionHeader": "DawnWatch | REGION 3, 2 · EXPLORED · ONCE SEEN | 90%"
+      },
+      "shot": {
+        "file": "04-resolved-wonder-great-waterfall.png",
+        "hash": "6d4c853d11afbe0c"
+      }
+    },
+    {
+      "kind": "trace",
+      "key": "3,2|trace:3,2:2",
+      "typeId": "pilgrimage-site",
+      "name": "Pilgrimage Site",
+      "regionId": "3,2",
+      "toast": "TRACE EXPLORED · PILGRIMAGE SITE · +14 GOLD · +8 FOOD",
+      "command": "exploration-explore",
+      "resourcesBefore": {
+        "gold": 110.0275571076526,
+        "food": 94.87530186131167
+      },
+      "resourcesAfter": {
+        "gold": 118.0275571076526,
+        "food": 94.87530186131167,
+        "wood": 190.8233060908076,
+        "stone": 99.98937865871387
+      },
+      "reward": {
+        "gold": 14,
+        "food": 8
+      },
+      "cost": {
+        "gold": 6,
+        "food": 8
+      },
+      "goldDelta": 8,
+      "foodDelta": 0,
+      "unlocksBefore": 1,
+      "unlocksAfter": 2,
+      "newUnlocks": [
+        {
+          "id": "pilgrim-road",
+          "label": "Pilgrim Road"
+        }
+      ],
+      "routesBefore": 0,
+      "routesAfter": 0,
+      "newRoutes": [],
+      "reportsBefore": 8,
+      "reportsAfter": 8,
+      "newReports": [
+        {
+          "kind": "trace",
+          "title": "Trace Explored · Pilgrimage Site",
+          "regionKey": "3,2",
+          "year": 1
+        },
+        {
+          "kind": "wonder",
+          "title": "Wonder Studied · Great Waterfall of DawnWatch",
+          "regionKey": "3,2",
+          "year": 1
+        },
+        {
+          "kind": "wonder",
+          "title": "Ancient Volcano Crater of DunGlen",
+          "regionKey": "4,3",
+          "year": 1
+        }
+      ],
+      "discoveries": [
+        "Pilgrimage Site",
+        "Great Waterfall of DawnWatch"
+      ],
+      "kingdoms": [
+        "The Cold Confederation | Harbor City of the Marchlanders",
+        "The Gale Confederation | Small Village of the Shorefolk",
+        "The Wyrm Crown | Small Village of the Watchbound"
+      ],
+      "resolved": true,
+      "status": "explored",
+      "knownAfter": "1/1/0",
+      "recordBefore": false,
+      "report": {
+        "kind": "trace",
+        "title": "Trace Explored · Pilgrimage Site",
+        "regionKey": "3,2",
+        "year": 1
+      },
+      "domCard": "TRACE | Pilgrimage Site | EXPLORED · Pilgrimage Site · +14 gold · +8 food · unlocks Pilgrim Road | Worn steps and votive ribbons lead to a spring or a stone said to grant safe passage. | EXPLORED | GO",
+      "rowView": {
+        "text": "TRACE | Pilgrimage Site | EXPLORED · Pilgrimage Site · +14 gold · +8 food · unlocks Pilgrim Road | Worn steps and votive ribbons lead to a spring or a stone said to grant safe passage. | EXPLORED | GO",
+        "inView": true,
+        "rowTop": 458,
+        "rowBottom": 571,
+        "panelTop": 150,
+        "panelBottom": 863,
+        "regionHeader": "DawnWatch | REGION 3, 2 · EXPLORED · ONCE SEEN | 90%"
+      },
+      "shot": {
+        "file": "04-resolved-trace-pilgrimage-site.png",
+        "hash": "9ebf2d4860f1308b"
+      }
+    },
+    {
+      "kind": "settlement",
+      "key": "3,2|settlement:3,2:1",
+      "typeId": "fishing-village",
+      "name": "Gormmere",
+      "regionId": "3,2",
+      "toast": "SETTLEMENT CONTACTED · GORMMERE · +11 GOLD · +8 FOOD",
+      "command": "exploration-contact",
+      "resourcesBefore": {
+        "gold": 123.38208756330988,
+        "food": 75.19192813337614
+      },
+      "resourcesAfter": {
+        "gold": 124.38208756330988,
+        "food": 83.19192813337614,
+        "wood": 193.98608304341758,
+        "stone": 101.56187397090251
+      },
+      "reward": {
+        "gold": 11,
+        "food": 8
+      },
+      "cost": {
+        "gold": 10,
+        "food": 0
+      },
+      "goldDelta": 1,
+      "foodDelta": 8,
+      "unlocksBefore": 2,
+      "unlocksAfter": 4,
+      "newUnlocks": [
+        {
+          "id": "alliance-fishing-village",
+          "label": "Alliance Envoy · Fishing Village"
+        },
+        {
+          "id": "contact-fishing-village",
+          "label": "Fishing Village Trade Charter"
+        }
+      ],
+      "routesBefore": 0,
+      "routesAfter": 1,
+      "newRoutes": [
+        {
+          "id": "route:3,2:0",
+          "name": "Timber Haul",
+          "regionKey": "3,2"
+        }
+      ],
+      "reportsBefore": 8,
+      "reportsAfter": 8,
+      "newReports": [
+        {
+          "kind": "settlement",
+          "title": "Settlement Contacted · Gormmere",
+          "regionKey": "3,2",
+          "year": 1
+        },
+        {
+          "kind": "trace",
+          "title": "Trace Explored · Pilgrimage Site",
+          "regionKey": "3,2",
+          "year": 1
+        },
+        {
+          "kind": "wonder",
+          "title": "Wonder Studied · Great Waterfall of DawnWatch",
+          "regionKey": "3,2",
+          "year": 1
+        }
+      ],
+      "discoveries": [
+        "Gormmere",
+        "Pilgrimage Site",
+        "Great Waterfall of DawnWatch"
+      ],
+      "kingdoms": [
+        "The Silver Confederation · Gormmere | Fishing Village contacted",
+        "The Cold Confederation | Harbor City of the Marchlanders",
+        "The Gale Confederation | Small Village of the Shorefolk"
+      ],
+      "resolved": true,
+      "status": "contacted",
+      "knownAfter": "1/1/1",
+      "recordBefore": false,
+      "report": {
+        "kind": "settlement",
+        "title": "Settlement Contacted · Gormmere",
+        "regionKey": "3,2",
+        "year": 1
+      },
+      "domCard": "SETTLEMENT | Gormmere | CONTACTED · Fishing Village · +11 gold · +8 food · unlocks Fishing Village Trade Charter | Fishing and boat building | CONTACTED | GO",
+      "rowView": {
+        "text": "SETTLEMENT | Gormmere | CONTACTED · Fishing Village · +11 gold · +8 food · unlocks Fishing Village Trade Charter | Fishing and boat building | CONTACTED | GO",
+        "inView": true,
+        "rowTop": 458,
+        "rowBottom": 570,
+        "panelTop": 150,
+        "panelBottom": 863,
+        "regionHeader": "DawnWatch | REGION 3, 2 · EXPLORED · ONCE SEEN | 90%"
+      },
+      "shot": {
+        "file": "04-resolved-settlement-fishing-village.png",
+        "hash": "e1c824b7ba2e4bdf"
+      }
+    }
+  ],
+  "travelShots": [
+    {
+      "kind": "wonder",
+      "typeId": "great-waterfall",
+      "name": "Great Waterfall of DawnWatch",
+      "file": "05-map-wonder-great-waterfall.png",
+      "center": {
+        "x": 202.5,
+        "y": 158.50179018976013
+      },
+      "zoom": 0.9309999999999998,
+      "cellPx": 44.68799999999999,
+      "settled": true,
+      "markers": {
+        "band": "close",
+        "drawn": 1,
+        "kinds": {
+          "wonder": 1,
+          "trace": 0,
+          "settlement": 0
+        },
+        "resolved": 1,
+        "labels": [
+          "Great Waterfall of DawnWatch"
+        ],
+        "named": 1
+      },
+      "pixel": {
+        "marker": {
+          "name": "Great Waterfall of DawnWatch",
+          "sx": 294,
+          "sy": 273.4
+        },
+        "control": {
+          "sx": 268,
+          "sy": 273.4
+        },
+        "meanMarker": 75,
+        "meanControl": 86,
+        "meanDiff": 28
+      },
+      "terrainMode": "canvas"
+    },
+    {
+      "kind": "trace",
+      "typeId": "pilgrimage-site",
+      "name": "Pilgrimage Site",
+      "file": "05-map-trace-pilgrimage-site.png",
+      "center": {
+        "x": 249.5,
+        "y": 178.50008950948802
+      },
+      "zoom": 0.9309999999999998,
+      "cellPx": 44.68799999999999,
+      "settled": true,
+      "markers": {
+        "band": "close",
+        "drawn": 1,
+        "kinds": {
+          "wonder": 0,
+          "trace": 1,
+          "settlement": 0
+        },
+        "resolved": 1,
+        "labels": [
+          "Pilgrimage Site"
+        ],
+        "named": 1
+      },
+      "pixel": {
+        "marker": {
+          "name": "Pilgrimage Site",
+          "sx": 294,
+          "sy": 273.5
+        },
+        "control": {
+          "sx": 268,
+          "sy": 273.5
+        },
+        "meanMarker": 101,
+        "meanControl": 116,
+        "meanDiff": 14
+      },
+      "terrainMode": "canvas"
+    },
+    {
+      "kind": "settlement",
+      "typeId": "fishing-village",
+      "name": "Gormmere",
+      "file": "05-map-settlement-fishing-village.png",
+      "center": {
+        "x": 240.50000000000006,
+        "y": 172.500089509488
+      },
+      "zoom": 0.9309999999999998,
+      "cellPx": 44.68799999999999,
+      "settled": true,
+      "markers": {
+        "band": "close",
+        "drawn": 2,
+        "kinds": {
+          "wonder": 0,
+          "trace": 1,
+          "settlement": 1
+        },
+        "resolved": 2,
+        "labels": [
+          "Gormmere",
+          "Pilgrimage Site"
+        ],
+        "named": 1
+      },
+      "pixel": {
+        "marker": {
+          "name": "Gormmere",
+          "sx": 294,
+          "sy": 273.5
+        },
+        "control": {
+          "sx": 268,
+          "sy": 273.5
+        },
+        "meanMarker": 125,
+        "meanControl": 119,
+        "meanDiff": 51
+      },
+      "terrainMode": "canvas"
+    }
+  ],
+  "landscapeShots": [
+    {
+      "region": "3,2",
+      "name": "DawnWatch",
+      "landscapeId": "dunefields",
+      "landscapeLabel": "Dune Fields",
+      "culture": "Folk of the Green",
+      "file": "06-landscape-dunefields-3-2.png",
+      "center": {
+        "x": 224.5,
+        "y": 160.50566893424036
+      },
+      "zoom": 0.29399999999999993,
+      "cellPx": 14.111999999999997,
+      "markers": {
+        "band": "landscape",
+        "drawn": 3,
+        "kinds": {
+          "wonder": 1,
+          "trace": 0,
+          "settlement": 2
+        },
+        "labels": [
+          "Tarnreach",
+          "Gormmere",
+          "Great Waterfall of DawnWatch"
+        ]
+      }
+    },
+    {
+      "region": "4,2",
+      "name": "ValeVale",
+      "landscapeId": "rolling-hills",
+      "landscapeLabel": "Rolling Hill Country",
+      "culture": "Star-Riders",
+      "file": "06-landscape-rolling-hills-4-2.png",
+      "center": {
+        "x": 288.5,
+        "y": 160.50566893424036
+      },
+      "zoom": 0.29399999999999993,
+      "cellPx": 14.111999999999997,
+      "markers": {
+        "band": "landscape",
+        "drawn": 3,
+        "kinds": {
+          "wonder": 2,
+          "trace": 0,
+          "settlement": 1
+        },
+        "labels": [
+          "Natural Stone Arch of ValeVale",
+          "Vast Cave System of ValeVale",
+          "Ulhaven"
+        ]
+      }
+    },
+    {
+      "region": "3,1",
+      "name": "ElderStrand",
+      "landscapeId": "light-mixed",
+      "landscapeLabel": "Light Mixed Woodlands",
+      "culture": "Star-Riders",
+      "file": "06-landscape-light-mixed-3-1.png",
+      "center": {
+        "x": 224.5,
+        "y": 96.50566893424038
+      },
+      "zoom": 0.29399999999999993,
+      "cellPx": 14.111999999999997,
+      "markers": {
+        "band": "landscape",
+        "drawn": 5,
+        "kinds": {
+          "wonder": 1,
+          "trace": 3,
+          "settlement": 1
+        },
+        "labels": [
+          "Ancient Monument",
+          "Roadside Shrine",
+          "Bramholm"
+        ]
+      }
+    },
+    {
+      "region": "4,1",
+      "name": "NorthWood",
+      "landscapeId": "cliff-coasts",
+      "landscapeLabel": "Cliff Coasts",
+      "culture": "Order of the Lantern",
+      "file": "06-landscape-cliff-coasts-4-1.png",
+      "center": {
+        "x": 288.5,
+        "y": 96.50566893424038
+      },
+      "zoom": 0.29399999999999993,
+      "cellPx": 14.111999999999997,
+      "markers": {
+        "band": "landscape",
+        "drawn": 5,
+        "kinds": {
+          "wonder": 2,
+          "trace": 2,
+          "settlement": 1
+        },
+        "labels": [
+          "Monumental Massif of NorthWood",
+          "Geothermal Field of NorthWood",
+          "Frontier Fortress"
+        ]
+      }
+    }
+  ],
+  "landscapeVariety": {
+    "cells": 46,
+    "distinct": 16,
+    "authored": 29,
+    "labels": [
+      {
+        "id": "light-mixed",
+        "label": "Light Mixed Woodlands",
+        "count": 6
+      },
+      {
+        "id": "cliff-coasts",
+        "label": "Cliff Coasts",
+        "count": 4
+      },
+      {
+        "id": "dunefields",
+        "label": "Dune Fields",
+        "count": 4
+      },
+      {
+        "id": "steppes",
+        "label": "Steppes",
+        "count": 4
+      },
+      {
+        "id": "subalpine",
+        "label": "Subalpine Zones",
+        "count": 4
+      },
+      {
+        "id": "ancient-conifer",
+        "label": "Ancient Conifer Forests",
+        "count": 3
+      },
+      {
+        "id": "jagged-mountains",
+        "label": "Jagged Mountains",
+        "count": 3
+      },
+      {
+        "id": "old-broadleaf",
+        "label": "Old Broadleaf Forests",
+        "count": 3
+      },
+      {
+        "id": "river-valley",
+        "label": "River Valleys",
+        "count": 3
+      },
+      {
+        "id": "rolling-hills",
+        "label": "Rolling Hill Country",
+        "count": 3
+      },
+      {
+        "id": "alpine-meadow",
+        "label": "Alpine Meadows",
+        "count": 2
+      },
+      {
+        "id": "high-plateau",
+        "label": "High Plateaus",
+        "count": 2
+      },
+      {
+        "id": "moorlands",
+        "label": "Moorlands",
+        "count": 2
+      },
+      {
+        "id": "fertile-floodplains",
+        "label": "Fertile Floodplains",
+        "count": 1
+      },
+      {
+        "id": "lake-district",
+        "label": "Lake Districts",
+        "count": 1
+      },
+      {
+        "id": "montane-forest",
+        "label": "Montane Forests",
+        "count": 1
+      }
+    ],
+    "missing": [
+      "dense-jungle",
+      "mangroves",
+      "salt-marshes",
+      "desert-oases",
+      "rocky-desert",
+      "savannas",
+      "tundras",
+      "ice-fields",
+      "volcanic-fields",
+      "geothermal-regions",
+      "island-worlds",
+      "fjords",
+      "tropical-coasts"
+    ],
+    "longestRun": {
+      "cells": 2,
+      "landscape": "dunefields"
+    },
+    "adjacentSamePairs": 1,
+    "regionsExplored": 17,
+    "regionLabels": [
+      "Montane Forests",
+      "Subalpine Zones",
+      "Moorlands",
+      "Light Mixed Woodlands",
+      "Cliff Coasts",
+      "Rolling Hill Country",
+      "Dune Fields",
+      "Steppes",
+      "Salt Marshes",
+      "Old Broadleaf Forests"
+    ],
+    "regionDistinct": 10,
+    "regions": [
+      {
+        "id": "0,0",
+        "landscape": null,
+        "explored": 375
+      },
+      {
+        "id": "0,1",
+        "landscape": null,
+        "explored": 192
+      },
+      {
+        "id": "0,2",
+        "landscape": null,
+        "explored": 327
+      },
+      {
+        "id": "1,0",
+        "landscape": null,
+        "explored": 192
+      },
+      {
+        "id": "1,2",
+        "landscape": "Montane Forests",
+        "explored": 916
+      },
+      {
+        "id": "1,1",
+        "landscape": null,
+        "explored": 1649
+      },
+      {
+        "id": "2,0",
+        "landscape": null,
+        "explored": 327
+      },
+      {
+        "id": "2,2",
+        "landscape": "Subalpine Zones",
+        "explored": 1905
+      },
+      {
+        "id": "2,1",
+        "landscape": "Moorlands",
+        "explored": 929
+      },
+      {
+        "id": "3,1",
+        "landscape": "Light Mixed Woodlands",
+        "explored": 2938
+      },
+      {
+        "id": "4,1",
+        "landscape": "Cliff Coasts",
+        "explored": 2224
+      },
+      {
+        "id": "4,2",
+        "landscape": "Rolling Hill Country",
+        "explored": 2841
+      },
+      {
+        "id": "3,2",
+        "landscape": "Dune Fields",
+        "explored": 3692
+      },
+      {
+        "id": "4,3",
+        "landscape": "Subalpine Zones",
+        "explored": 914
+      },
+      {
+        "id": "3,3",
+        "landscape": "Steppes",
+        "explored": 1266
+      },
+      {
+        "id": "2,3",
+        "landscape": "Salt Marshes",
+        "explored": 1267
+      },
+      {
+        "id": "1,3",
+        "landscape": "Old Broadleaf Forests",
+        "explored": 983
+      }
+    ],
+    "rowBand": {
+      "x0": 0,
+      "x1": 12,
+      "y0": 0,
+      "y1": 9
+    }
+  },
+  "overviewMarkers": {
+    "summary": {
+      "band": "overview",
+      "cellPx": 8.47,
+      "renderScale": 0.98,
+      "viewport": {
+        "w": 588,
+        "h": 547
+      },
+      "drawn": 6,
+      "kinds": {
+        "wonder": 1,
+        "trace": 2,
+        "settlement": 3
+      },
+      "resolved": 0,
+      "unresolved": 6,
+      "labelLimit": 4,
+      "labels": [
+        "Fenmere",
+        "Ancient Volcano Crater of DunGlen",
+        "Old Monastery",
+        "Abandoned Harbor"
+      ],
+      "panning": false,
+      "markers": [
+        {
+          "key": "4,3|settlement:4,3:1",
+          "kind": "settlement",
+          "typeId": "harbor-city",
+          "name": "Fenmere",
+          "x": 294,
+          "y": 199,
+          "sx": 314.5,
+          "sy": 239.2,
+          "resolved": false,
+          "tier": "visible"
+        },
+        {
+          "key": "4,3|wonder:4,3:0",
+          "kind": "wonder",
+          "typeId": "volcano-crater",
+          "name": "Ancient Volcano Crater of DunGlen",
+          "x": 297,
+          "y": 214,
+          "sx": 339.9,
+          "sy": 366.2,
+          "resolved": false,
+          "tier": "farKnown"
+        },
+        {
+          "key": "4,2|trace:4,2:1",
+          "kind": "trace",
+          "typeId": "monastery",
+          "name": "Old Monastery",
+          "x": 301,
+          "y": 182,
+          "sx": 373.7,
+          "sy": 95.2,
+          "resolved": false,
+          "tier": "visible"
+        },
+        {
+          "key": "4,2|trace:4,2:2",
+          "kind": "trace",
+          "typeId": "abandoned-harbor",
+          "name": "Abandoned Harbor",
+          "x": 273,
+          "y": 186,
+          "sx": 136.7,
+          "sy": 129.1,
+          "resolved": false,
+          "tier": "visible"
+        },
+        {
+          "key": "4,2|settlement:4,2:0",
+          "kind": "settlement",
+          "typeId": "fortified-city",
+          "name": "Gormgate",
+          "x": 314,
+          "y": 188,
+          "sx": 483.8,
+          "sy": 146,
+          "resolved": false,
+          "tier": "farKnown"
+        },
+        {
+          "key": "4,2|settlement:4,2:1",
+          "kind": "settlement",
+          "typeId": "regional-capital",
+          "name": "Ulhaven",
+          "x": 278,
+          "y": 174,
+          "sx": 179,
+          "sy": 27.5,
+          "resolved": false,
+          "tier": "visible"
+        }
+      ]
+    },
+    "pixel": {
+      "marker": {
+        "name": "Fenmere",
+        "sx": 314.5,
+        "sy": 239.2
+      },
+      "control": {
+        "sx": 288.5,
+        "sy": 239.2
+      },
+      "meanMarker": 131,
+      "meanControl": 118,
+      "meanDiff": 65
+    },
+    "terrainMode": "canvas",
+    "zoom": 0.17639999999999997,
+    "panning": false
+  },
+  "landscapeMarkers": {
+    "summary": {
+      "band": "landscape",
+      "cellPx": 14.11,
+      "renderScale": 0.98,
+      "viewport": {
+        "w": 588,
+        "h": 547
+      },
+      "drawn": 4,
+      "kinds": {
+        "wonder": 1,
+        "trace": 1,
+        "settlement": 2
+      },
+      "resolved": 0,
+      "unresolved": 4,
+      "labelLimit": 3,
+      "labels": [
+        "Fenmere",
+        "Ancient Volcano Crater of DunGlen",
+        "Abandoned Harbor"
+      ],
+      "panning": false,
+      "markers": [
+        {
+          "key": "4,3|settlement:4,3:1",
+          "kind": "settlement",
+          "typeId": "harbor-city",
+          "name": "Fenmere",
+          "x": 294,
+          "y": 199,
+          "sx": 328.1,
+          "sy": 167.1,
+          "resolved": false,
+          "tier": "visible"
+        },
+        {
+          "key": "4,3|wonder:4,3:0",
+          "kind": "wonder",
+          "typeId": "volcano-crater",
+          "name": "Ancient Volcano Crater of DunGlen",
+          "x": 297,
+          "y": 214,
+          "sx": 370.5,
+          "sy": 378.7,
+          "resolved": false,
+          "tier": "farKnown"
+        },
+        {
+          "key": "4,2|trace:4,2:2",
+          "kind": "trace",
+          "typeId": "abandoned-harbor",
+          "name": "Abandoned Harbor",
+          "x": 273,
+          "y": 186,
+          "sx": 31.8,
+          "sy": -16.4,
+          "resolved": false,
+          "tier": "visible"
+        },
+        {
+          "key": "4,2|settlement:4,2:0",
+          "kind": "settlement",
+          "typeId": "fortified-city",
+          "name": "Gormgate",
+          "x": 314,
+          "y": 188,
+          "sx": 610.4,
+          "sy": 11.8,
+          "resolved": false,
+          "tier": "farKnown"
+        }
+      ]
+    },
+    "pixel": {
+      "marker": {
+        "name": "Fenmere",
+        "sx": 328.1,
+        "sy": 167.1
+      },
+      "control": {
+        "sx": 302.1,
+        "sy": 167.1
+      },
+      "meanMarker": 150,
+      "meanControl": 121,
+      "meanDiff": 72
+    },
+    "terrainMode": "canvas",
+    "zoom": 0.29399999999999993,
+    "panning": false
+  },
+  "wonderHamlet": {
+    "file": "05-map-wonder-great-waterfall-hamlet.png",
+    "site": {
+      "key": "3,2|wonder:3,2:0",
+      "name": "Great Waterfall of DawnWatch",
+      "x": 202,
+      "y": 158
+    },
+    "center": {
+      "x": 202.5,
+      "y": 158.5074591240005
+    },
+    "zoom": 0.29399999999999993,
+    "cellPx": 14.111999999999997,
+    "entities": [
+      {
+        "id": "fr-6-4-store",
+        "type": 62,
+        "role": "store",
+        "x": 205,
+        "y": 156,
+        "distance": 3.6
+      },
+      {
+        "id": "fr-6-4-house-2",
+        "type": 1,
+        "role": "house-2",
+        "x": 201,
+        "y": 152,
+        "distance": 6.1
+      },
+      {
+        "id": "fr-6-4-seat",
+        "type": 0,
+        "role": "seat",
+        "x": 205,
+        "y": 152,
+        "distance": 6.7
+      },
+      {
+        "id": "fr-6-4-resident-1",
+        "type": 20,
+        "role": "resident",
+        "x": 207,
+        "y": 152,
+        "distance": 7.8
+      },
+      {
+        "id": "fr-6-4-house",
+        "type": 1,
+        "role": "house",
+        "x": 209,
+        "y": 152,
+        "distance": 9.2
+      },
+      {
+        "id": "fr-6-4-works",
+        "type": 63,
+        "role": "works",
+        "x": 205,
+        "y": 148,
+        "distance": 10.4
+      },
+      {
+        "id": "fr-6-4-resident-0",
+        "type": 20,
+        "role": "resident",
+        "x": 209,
+        "y": 150,
+        "distance": 10.6
+      },
+      {
+        "id": "fr-5-4-resident-1",
+        "type": 20,
+        "role": "resident",
+        "x": 191,
+        "y": 153,
+        "distance": 12.1
+      },
+      {
+        "id": "fr-6-5-resident-1",
+        "type": 20,
+        "role": "resident",
+        "x": 213,
+        "y": 166,
+        "distance": 13.6
+      },
+      {
+        "id": "fr-6-5-resident-0",
+        "type": 20,
+        "role": "resident",
+        "x": 215,
+        "y": 164,
+        "distance": 14.3
+      },
+      {
+        "id": "fr-6-5-house",
+        "type": 1,
+        "role": "house",
+        "x": 215,
+        "y": 166,
+        "distance": 15.3
+      },
+      {
+        "id": "fr-5-4-resident-0",
+        "type": 20,
+        "role": "resident",
+        "x": 187,
+        "y": 153,
+        "distance": 15.8
+      }
+    ]
+  },
+  "staff": {
+    "before": {
+      "gold": 125.99057274863611,
+      "food": 86.19192813337614,
+      "wood": 194.7903256360807,
+      "stone": 101.96399526723407
+    },
+    "clicks": [
+      {
+        "role": "cartographer",
+        "staff": {
+          "cartographer": true,
+          "scout": false
+        },
+        "resources": {
+          "gold": 105.99057274863611,
+          "food": 86.19192813337614,
+          "wood": 194.7903256360807,
+          "stone": 101.96399526723407
+        }
+      },
+      {
+        "role": "scout",
+        "staff": {
+          "cartographer": true,
+          "scout": true
+        },
+        "resources": {
+          "gold": 93.99057274863611,
+          "food": 78.19192813337614,
+          "wood": 194.7903256360807,
+          "stone": 101.96399526723407
+        }
+      }
+    ],
+    "after": {
+      "staff": {
+        "cartographer": true,
+        "scout": true
+      },
+      "resources": {
+        "gold": 93.99057274863611,
+        "food": 78.19192813337614,
+        "wood": 194.7903256360807,
+        "stone": 101.96399526723407
+      }
+    },
+    "goldSpent": 32,
+    "foodSpent": 8,
+    "dom": [
+      "COURT CARTOGRAPHER | APPOINTED · charting expeditions reach 4 tiles further and travel 25% faster | APPOINTED",
+      "FRONTIER SCOUT | APPOINTED · scout patrols cover more ground and observation watches cost less time | APPOINTED"
+    ]
+  },
+  "expeditions": {
+    "plan": [
+      {
+        "kind": "scout",
+        "target": "2,-1",
+        "name": "KingsRidge"
+      },
+      {
+        "kind": "observe",
+        "target": "4,0",
+        "name": "HollowGlen"
+      },
+      {
+        "kind": "chart",
+        "target": "3,0",
+        "name": "LarkReach"
+      }
+    ],
+    "dispatched": [
+      {
+        "kind": "scout",
+        "target": "2,-1",
+        "rx": 2,
+        "ry": -1,
+        "name": "KingsRidge",
+        "command": "exploration-scout",
+        "travelDays": {
+          "chart": 3,
+          "scout": 3,
+          "observe": 2
+        },
+        "goldDelta": -10,
+        "foodDelta": -14,
+        "expeditions": [
+          "scout:2,-1:3"
+        ],
+        "toast": "SCOUT PATROL DISPATCHED · 3 DAYS"
+      },
+      {
+        "kind": "observe",
+        "target": "4,0",
+        "rx": 4,
+        "ry": 0,
+        "name": "HollowGlen",
+        "command": "exploration-observe",
+        "travelDays": {
+          "chart": 4,
+          "scout": 3,
+          "observe": 2
+        },
+        "goldDelta": -8,
+        "foodDelta": -6,
+        "expeditions": [
+          "scout:2,-1:3",
+          "observe:4,0:2"
+        ],
+        "toast": "OBSERVATION WATCH DISPATCHED · 2 DAYS"
+      },
+      {
+        "kind": "chart",
+        "target": "3,0",
+        "rx": 3,
+        "ry": 0,
+        "name": "LarkReach",
+        "command": "exploration-chart",
+        "travelDays": {
+          "chart": 4,
+          "scout": 3,
+          "observe": 2
+        },
+        "goldDelta": -18,
+        "foodDelta": -10,
+        "expeditions": [
+          "scout:2,-1:3",
+          "observe:4,0:2",
+          "chart:3,0:4"
+        ],
+        "toast": "CHARTING EXPEDITION DISPATCHED · 4 DAYS"
+      }
+    ],
+    "targetsOffered": [
+      "3,0",
+      "4,0",
+      "5,0",
+      "5,1",
+      "5,2",
+      "2,-1"
+    ],
+    "activeDom": "SCOUTKingsRidgeScout Patrol · 2,-1 · ARRIVES IN 3 DAYSOBSERVEHollowGlenObservation Watch · 4,0 · ARRIVES IN 2 DAYSCHARTLarkReachCharting Expedition · 3,0 · ARRIVES IN 4 DAYS",
+    "activeDebug": {
+      "hasActive": true,
+      "rows": 3,
+      "text": "SCOUTKingsRidgeScout Patrol · 2,-1 · ARRIVES IN 3 DAYSOBSERVEHollowGlenObservation Watch · 4,0 · ARRIVES IN 2 DAYSCHARTLarkReachCharting Expedition · 3,0 · ARRIVES IN 4 DAYS",
+      "inner": "SCOUT KingsRidge Scout Patrol · 2,-1 · ARRIVES IN 3 DAYS OBSERVE HollowGlen Observation Watch · 4,0 · ARRIVES IN 2 DAYS CHART LarkReach Charting Expedition · 3,0 · ARRIVES IN 4 DAYS",
+      "emptyText": "",
+      "regions": 12,
+      "targets": 6,
+      "scrollTop": 1680,
+      "scrollHeight": 16115,
+      "inView": true,
+      "vis": "",
+      "timing": {
+        "parts": 1314,
+        "stages": 362,
+        "totalMs": 6581.4
+      }
+    },
+    "travel": {
+      "arrived": true,
+      "waitedMs": 8214,
+      "tickAtArrival": 115
+    },
+    "outcomes": {
+      "scout": {
+        "id": "2,-1",
+        "scouted": true,
+        "tier": "scouted",
+        "tierLabel": "scouted",
+        "sites": 7,
+        "known": 7,
+        "explored": 3824
+      },
+      "observe": {
+        "id": "4,0",
+        "observed": true,
+        "tier": "observed",
+        "tierLabel": "observed",
+        "sites": 2,
+        "known": 2,
+        "explored": 2054
+      },
+      "chart": {
+        "id": "3,0",
+        "charted": true,
+        "sitesCharted": true,
+        "explored": 3616,
+        "sites": 5
+      },
+      "reports": [
+        "expedition: Charting Expedition returned from LarkReach",
+        "wonder: Natural Stone Arch of LarkReach",
+        "trace: Frontier Fortress",
+        "trace: Old Castle Ruin",
+        "trace: Old Battlefield"
+      ],
+      "routesKnown": 4
+    }
+  },
+  "fogTiers": {
+    "points": [
+      {
+        "x": 160,
+        "y": -32,
+        "label": "scouted-region-centre",
+        "explored": true,
+        "regionKey": "2,-1",
+        "tierHidden": "scouted",
+        "tierView": "scouted"
+      },
+      {
+        "x": 288,
+        "y": 32,
+        "label": "observed-region-centre",
+        "explored": true,
+        "regionKey": "4,0",
+        "tierHidden": "observed",
+        "tierView": "observed"
+      },
+      {
+        "x": 1952,
+        "y": 1952,
+        "label": "unknown-region",
+        "explored": false,
+        "regionKey": "30,30",
+        "tierHidden": "unknown",
+        "tierView": "unknown"
+      },
+      {
+        "x": 288,
+        "y": -32,
+        "label": "far-known-neighbour",
+        "explored": false,
+        "regionKey": "4,-1",
+        "tierHidden": "farKnown",
+        "tierView": "farKnown"
+      },
+      {
+        "x": 199,
+        "y": 78,
+        "label": "once-seen-site",
+        "explored": true,
+        "regionKey": "3,1",
+        "tierHidden": "seen",
+        "tierView": "seen"
+      }
+    ],
+    "awayCenter": {
+      "x": 288.5,
+      "y": 99.16005995988142
+    },
+    "farRegion": "4,-1"
+  },
+  "unload": {
+    "chunkKey": "6,4",
+    "chunkCoord": {
+      "cx": 6,
+      "cy": 4
+    },
+    "residentInRenderCache": true,
+    "streamState": "partial-simulated",
+    "streamCounts": {
+      "not-generated": 0,
+      "queued": 0,
+      "generating": 0,
+      "generated": 0,
+      "loading": 4,
+      "loaded": 0,
+      "active-simulated": 4,
+      "partial-simulated": 32,
+      "unloading": 0,
+      "saved": 0,
+      "durable": 69,
+      "failed-recoverable": 0
+    },
+    "metrics": {
+      "unloaded": 149,
+      "durableWrites": 149,
+      "durableHits": 68,
+      "generated": 121
+    },
+    "visibleBakes": {
+      "visible": 4,
+      "total": 4,
+      "pending": 0,
+      "fogPending": 0
+    },
+    "renderCacheSize": 32,
+    "camera": {
+      "x": 160.5,
+      "y": -31.5
+    },
+    "distanceTiles": 194,
+    "site": {
+      "key": "3,2|wonder:3,2:0",
+      "name": "Great Waterfall of DawnWatch",
+      "x": 202,
+      "y": 158,
+      "known": true,
+      "resolved": true
+    },
+    "tierHidden": "seen",
+    "explored": true,
+    "siteChunkExplored": true,
+    "returnedTier": {
+      "x": 202,
+      "y": 158,
+      "label": "returned-site",
+      "explored": true,
+      "regionKey": "3,2",
+      "tierHidden": "seen",
+      "tierView": "visible"
+    },
+    "returnedCenter": {
+      "x": 202.5,
+      "y": 158.50008950948802
+    }
+  },
+  "reload": {
+    "before": {
+      "totals": {
+        "legacyTiles": 3725,
+        "frontierTiles": 36230,
+        "exploredTiles": 39955,
+        "regionsSeen": 27,
+        "regionsExplored": 6,
+        "regionsScouted": 1,
+        "wondersKnown": 28,
+        "wondersStudied": 1,
+        "tracesKnown": 40,
+        "tracesExplored": 1,
+        "settlementsKnown": 25,
+        "settlementsContacted": 1,
+        "discoveries": 3,
+        "insight": 6,
+        "expeditionsCompleted": 3,
+        "routesKnown": 4,
+        "kingdomsKnown": 14,
+        "progressPercent": 100,
+        "regionsKnown": 28,
+        "knownSites": 93,
+        "activeExpeditions": 0,
+        "unlocks": 4
+      },
+      "progressPercent": 100,
+      "resources": {
+        "gold": 85.59912900132514,
+        "food": 9,
+        "wood": 202.6918575484741,
+        "stone": 106.27929764236369
+      },
+      "tick": 179,
+      "year": 1
+    },
+    "exported": {
+      "bytes": 4940746,
+      "hasExploration": true,
+      "savedSites": 104,
+      "savedRegions": 28,
+      "keys": [
+        "version",
+        "savedAt",
+        "profileId",
+        "profileName",
+        "snapshot"
+      ]
+    },
+    "importStatus": "Realm imported · 3:00:57 AM",
+    "after": {
+      "totals": {
+        "legacyTiles": 3725,
+        "frontierTiles": 36230,
+        "exploredTiles": 39955,
+        "regionsSeen": 27,
+        "regionsExplored": 6,
+        "regionsScouted": 1,
+        "wondersKnown": 28,
+        "wondersStudied": 1,
+        "tracesKnown": 40,
+        "tracesExplored": 1,
+        "settlementsKnown": 25,
+        "settlementsContacted": 1,
+        "discoveries": 3,
+        "insight": 6,
+        "expeditionsCompleted": 3,
+        "routesKnown": 4,
+        "kingdomsKnown": 14,
+        "progressPercent": 100,
+        "regionsKnown": 28,
+        "knownSites": 93,
+        "activeExpeditions": 0,
+        "unlocks": 4
+      },
+      "progressPercent": 100,
+      "resources": {
+        "gold": 85.6480133877709,
+        "food": 2,
+        "wood": 203.27763225256757,
+        "stone": 106.5359631090055
+      },
+      "tick": 184,
+      "year": 1,
+      "center": {
+        "x": 202.50000000000003,
+        "y": 159.385787890055
+      },
+      "zoom": 0.9309999999999999,
+      "settings": {
+        "renderScale": 0.9799999999999999,
+        "frameLimit": 60,
+        "zoom": 1
+      }
+    },
+    "mismatches": [],
+    "tierBefore": [],
+    "tierAfter": [
+      {
+        "x": 202,
+        "y": 158,
+        "label": "reloaded-site",
+        "explored": true,
+        "regionKey": "3,2",
+        "tierHidden": "seen",
+        "tierView": "visible"
+      }
+    ],
+    "panelProgress": "100%"
+  },
+  "performance": {
+    "overall": {
+      "frames": 16244,
+      "frameP50": 16.70000000001164,
+      "frameP95": 150,
+      "frameMax": 1366.5,
+      "drawP95": 12.5,
+      "drawMax": 372,
+      "over55": 1328,
+      "longTasks": 471,
+      "longTaskMaxMs": 1063
+    },
+    "phases": {
+      "start-idle": {
+        "frames": 118,
+        "frameP50": 33.29999999999927,
+        "frameP95": 50.099999999998545,
+        "frameMax": 416.7000000000007,
+        "drawP95": 17.099999994039536,
+        "drawMax": 372,
+        "over55": 2,
+        "longTasks": 2,
+        "longTaskMaxMs": 387,
+        "longTaskMs": 487,
+        "userMsPerFrameP50": 10.5
+      },
+      "sweep": {
+        "frames": 1563,
+        "frameP50": 16.70000000001164,
+        "frameP95": 50,
+        "frameMax": 683.2999999999956,
+        "drawP95": 9,
+        "drawMax": 55.79999999701977,
+        "over55": 32,
+        "longTasks": 17,
+        "longTaskMaxMs": 655,
+        "longTaskMs": 2082,
+        "userMsPerFrameP50": 4.299999997019768
+      },
+      "overview-markers": {
+        "frames": 581,
+        "frameP50": 16.69999999999709,
+        "frameP95": 33.39999999999418,
+        "frameMax": 83.39999999999418,
+        "drawP95": 8.700000002980232,
+        "drawMax": 18.69999998807907,
+        "over55": 3,
+        "longTasks": 1,
+        "longTaskMaxMs": 57,
+        "longTaskMs": 57,
+        "userMsPerFrameP50": 5.299999997019768
+      },
+      "explore-panel": {
+        "frames": 3657,
+        "frameP50": 16.69999999999709,
+        "frameP95": 16.80000000000291,
+        "frameMax": 116.69999999999709,
+        "drawP95": 8.899999991059303,
+        "drawMax": 8.899999991059303,
+        "over55": 16,
+        "longTasks": 14,
+        "longTaskMaxMs": 105,
+        "longTaskMs": 923,
+        "userMsPerFrameP50": 5.799999997019768
+      },
+      "site-wonder": {
+        "frames": 102,
+        "frameP50": 16.69999999999709,
+        "frameP95": 33.30000000000291,
+        "frameMax": 633.3999999999942,
+        "drawP95": 5.799999997019768,
+        "drawMax": 5.799999997019768,
+        "over55": 2,
+        "longTasks": 5,
+        "longTaskMaxMs": 653,
+        "longTaskMs": 1175,
+        "userMsPerFrameP50": 5.799999997019768
+      },
+      "site-trace": {
+        "frames": 106,
+        "frameP50": 16.69999999999709,
+        "frameP95": 16.80000000000291,
+        "frameMax": 216.6999999999971,
+        "drawP95": 5.799999997019768,
+        "drawMax": 5.799999997019768,
+        "over55": 1,
+        "longTasks": 2,
+        "longTaskMaxMs": 213,
+        "longTaskMs": 279,
+        "userMsPerFrameP50": 5.799999997019768
+      },
+      "site-settlement": {
+        "frames": 104,
+        "frameP50": 16.699999999982538,
+        "frameP95": 16.800000000017462,
+        "frameMax": 349.8999999999942,
+        "drawP95": 5.799999997019768,
+        "drawMax": 5.799999997019768,
+        "over55": 1,
+        "longTasks": 3,
+        "longTaskMaxMs": 329,
+        "longTaskMs": 439,
+        "userMsPerFrameP50": 5.799999997019768
+      },
+      "travel-shots": {
+        "frames": 3864,
+        "frameP50": 16.70000000001164,
+        "frameP95": 349.8999999999942,
+        "frameMax": 1366.5,
+        "drawP95": 18.200000002980232,
+        "drawMax": 217.30000001192093,
+        "over55": 934,
+        "longTasks": 270,
+        "longTaskMaxMs": 1001,
+        "longTaskMs": 50453,
+        "userMsPerFrameP50": 7.700000002980232
+      },
+      "staff-expeditions": {
+        "frames": 1230,
+        "frameP50": 16.70000000001164,
+        "frameP95": 33.40000000002328,
+        "frameMax": 499.9000000000233,
+        "drawP95": 7.799999997019768,
+        "drawMax": 20.600000008940697,
+        "over55": 34,
+        "longTasks": 34,
+        "longTaskMaxMs": 302,
+        "longTaskMs": 4179,
+        "userMsPerFrameP50": 7.799999997019768
+      },
+      "expedition-travel": {
+        "frames": 740,
+        "frameP50": 33.29999999998836,
+        "frameP95": 66.79999999998836,
+        "frameMax": 833.2999999999884,
+        "drawP95": 16.299999997019768,
+        "drawMax": 120.5,
+        "over55": 75,
+        "longTasks": 30,
+        "longTaskMaxMs": 806,
+        "longTaskMs": 2998,
+        "userMsPerFrameP50": 11.599999994039536
+      },
+      "fog-expeditions": {
+        "frames": 3116,
+        "frameP50": 16.699999999953434,
+        "frameP95": 50,
+        "frameMax": 783.3000000000466,
+        "drawP95": 6.5,
+        "drawMax": 93.79999999701977,
+        "over55": 88,
+        "longTasks": 42,
+        "longTaskMaxMs": 532,
+        "longTaskMs": 4540,
+        "userMsPerFrameP50": 7.5
+      },
+      "return-and-reload": {
+        "frames": 778,
+        "frameP50": 33.300000000046566,
+        "frameP95": 83.39999999990687,
+        "frameMax": 1116.5999999999767,
+        "drawP95": 15.899999991059303,
+        "drawMax": 134,
+        "over55": 110,
+        "longTasks": 40,
+        "longTaskMaxMs": 1063,
+        "longTaskMs": 4454,
+        "userMsPerFrameP50": 8.599999994039536
+      },
+      "export-save": {
+        "frames": 55,
+        "frameP50": 33.29999999993015,
+        "frameP95": 150,
+        "frameMax": 716.5,
+        "drawP95": 17,
+        "drawMax": 119.80000001192093,
+        "over55": 5,
+        "longTasks": 4,
+        "longTaskMaxMs": 713,
+        "longTaskMs": 1170,
+        "userMsPerFrameP50": 6.799999997019768
+      },
+      "reload-import": {
+        "frames": 15,
+        "frameP50": 33.300000000046566,
+        "frameP95": 33.40000000002328,
+        "frameMax": 33.40000000002328,
+        "drawP95": 10.400000005960464,
+        "drawMax": 10.400000005960464,
+        "over55": 0,
+        "longTasks": 0,
+        "longTaskMaxMs": 0,
+        "longTaskMs": 0,
+        "userMsPerFrameP50": 8.100000008940697
+      },
+      "reloaded-view": {
+        "frames": 215,
+        "frameP50": 33.30000000000291,
+        "frameP95": 83.29999999999563,
+        "frameMax": 116.60000000000582,
+        "drawP95": 13.5,
+        "drawMax": 41.79999999701977,
+        "over55": 25,
+        "longTasks": 7,
+        "longTaskMaxMs": 83,
+        "longTaskMs": 470,
+        "userMsPerFrameP50": 7
+      }
+    },
+    "longTasks": [
+      {
+        "start": 28016,
+        "duration": 100,
+        "phase": "start-idle"
+      },
+      {
+        "start": 28375,
+        "duration": 387,
+        "phase": "start-idle"
+      },
+      {
+        "start": 33969,
+        "duration": 94,
+        "phase": "sweep"
+      },
+      {
+        "start": 34855,
+        "duration": 51,
+        "phase": "sweep"
+      },
+      {
+        "start": 36504,
+        "duration": 90,
+        "phase": "sweep"
+      },
+      {
+        "start": 37674,
+        "duration": 59,
+        "phase": "sweep"
+      },
+      {
+        "start": 39313,
+        "duration": 51,
+        "phase": "sweep"
+      },
+      {
+        "start": 39368,
+        "duration": 50,
+        "phase": "sweep"
+      },
+      {
+        "start": 41307,
+        "duration": 159,
+        "phase": "sweep"
+      },
+      {
+        "start": 43282,
+        "duration": 83,
+        "phase": "sweep"
+      },
+      {
+        "start": 44720,
+        "duration": 58,
+        "phase": "sweep"
+      },
+      {
+        "start": 44791,
+        "duration": 81,
+        "phase": "sweep"
+      },
+      {
+        "start": 50043,
+        "duration": 53,
+        "phase": "sweep"
+      },
+      {
+        "start": 54824,
+        "duration": 57,
+        "phase": "sweep"
+      },
+      {
+        "start": 58313,
+        "duration": 213,
+        "phase": "sweep"
+      },
+      {
+        "start": 58537,
+        "duration": 197,
+        "phase": "sweep"
+      },
+      {
+        "start": 60504,
+        "duration": 655,
+        "phase": "sweep"
+      },
+      {
+        "start": 63531,
+        "duration": 62,
+        "phase": "sweep"
+      },
+      {
+        "start": 68868,
+        "duration": 69,
+        "phase": "sweep"
+      },
+      {
+        "start": 74852,
+        "duration": 57,
+        "phase": "overview-markers"
+      },
+      {
+        "start": 83515,
+        "duration": 51,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 87100,
+        "duration": 63,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 87213,
+        "duration": 105,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 88966,
+        "duration": 56,
+        "phase": "site-wonder"
+      },
+      {
+        "start": 89529,
+        "duration": 58,
+        "phase": "site-wonder"
+      },
+      {
+        "start": 90115,
+        "duration": 357,
+        "phase": "site-wonder"
+      },
+      {
+        "start": 90898,
+        "duration": 51,
+        "phase": "site-wonder"
+      },
+      {
+        "start": 91126,
+        "duration": 653,
+        "phase": "site-wonder"
+      },
+      {
+        "start": 92076,
+        "duration": 52,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 92705,
+        "duration": 87,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 96128,
+        "duration": 66,
+        "phase": "site-trace"
+      },
+      {
+        "start": 97228,
+        "duration": 213,
+        "phase": "site-trace"
+      },
+      {
+        "start": 122420,
+        "duration": 64,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 125843,
+        "duration": 74,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 137162,
+        "duration": 55,
+        "phase": "site-settlement"
+      },
+      {
+        "start": 137693,
+        "duration": 55,
+        "phase": "site-settlement"
+      },
+      {
+        "start": 138262,
+        "duration": 329,
+        "phase": "site-settlement"
+      },
+      {
+        "start": 139769,
+        "duration": 72,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 141182,
+        "duration": 60,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 141786,
+        "duration": 50,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 144019,
+        "duration": 58,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 148930,
+        "duration": 52,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 149266,
+        "duration": 122,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 151531,
+        "duration": 183,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 151715,
+        "duration": 184,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 151945,
+        "duration": 261,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 154953,
+        "duration": 74,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 155031,
+        "duration": 74,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 155145,
+        "duration": 99,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 155301,
+        "duration": 55,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 155747,
+        "duration": 80,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 155827,
+        "duration": 330,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 156157,
+        "duration": 61,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 156664,
+        "duration": 444,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 160962,
+        "duration": 314,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 165011,
+        "duration": 52,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 165399,
+        "duration": 322,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 165733,
+        "duration": 359,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 168923,
+        "duration": 428,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 169352,
+        "duration": 70,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 169422,
+        "duration": 444,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 169879,
+        "duration": 464,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 170673,
+        "duration": 443,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 171137,
+        "duration": 492,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 171630,
+        "duration": 70,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 172594,
+        "duration": 472,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 173390,
+        "duration": 51,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 174519,
+        "duration": 347,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 175571,
+        "duration": 1001,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 177296,
+        "duration": 370,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 177667,
+        "duration": 81,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 181673,
+        "duration": 52,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 184925,
+        "duration": 281,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 185687,
+        "duration": 52,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 186480,
+        "duration": 245,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 188278,
+        "duration": 241,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 188833,
+        "duration": 223,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 189064,
+        "duration": 270,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 189873,
+        "duration": 250,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 190131,
+        "duration": 239,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 190379,
+        "duration": 232,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 194264,
+        "duration": 63,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 195067,
+        "duration": 131,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 197456,
+        "duration": 65,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 198558,
+        "duration": 179,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 198740,
+        "duration": 58,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 198914,
+        "duration": 55,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 199492,
+        "duration": 88,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 202703,
+        "duration": 444,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 203468,
+        "duration": 361,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 203842,
+        "duration": 286,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 205018,
+        "duration": 55,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 205251,
+        "duration": 83,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 205747,
+        "duration": 103,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 206106,
+        "duration": 88,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 207629,
+        "duration": 53,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 208848,
+        "duration": 103,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 210126,
+        "duration": 53,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 210455,
+        "duration": 194,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 210650,
+        "duration": 164,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 212217,
+        "duration": 79,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 213244,
+        "duration": 199,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 213444,
+        "duration": 149,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 213627,
+        "duration": 275,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 213932,
+        "duration": 69,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 214160,
+        "duration": 58,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 219008,
+        "duration": 66,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 219243,
+        "duration": 144,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 219388,
+        "duration": 102,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 220457,
+        "duration": 87,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 220989,
+        "duration": 51,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 221042,
+        "duration": 53,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 222015,
+        "duration": 320,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 222335,
+        "duration": 270,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 222620,
+        "duration": 376,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 223029,
+        "duration": 121,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 226617,
+        "duration": 59,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 228300,
+        "duration": 88,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 228465,
+        "duration": 92,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 229146,
+        "duration": 87,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 229234,
+        "duration": 377,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 229612,
+        "duration": 56,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 230200,
+        "duration": 376,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 231200,
+        "duration": 78,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 231985,
+        "duration": 349,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 233114,
+        "duration": 387,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 233875,
+        "duration": 337,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 235504,
+        "duration": 103,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 235955,
+        "duration": 368,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 236332,
+        "duration": 293,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 236635,
+        "duration": 249,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 236891,
+        "duration": 265,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 237685,
+        "duration": 272,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 239384,
+        "duration": 59,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 244739,
+        "duration": 281,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 247061,
+        "duration": 285,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 247733,
+        "duration": 88,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 251365,
+        "duration": 63,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 251429,
+        "duration": 50,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 251931,
+        "duration": 70,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 252002,
+        "duration": 161,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 253951,
+        "duration": 105,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 255039,
+        "duration": 252,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 255292,
+        "duration": 162,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 255465,
+        "duration": 273,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 256216,
+        "duration": 58,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 256510,
+        "duration": 131,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 256645,
+        "duration": 101,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 256801,
+        "duration": 78,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 257374,
+        "duration": 52,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 257427,
+        "duration": 380,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 257829,
+        "duration": 402,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 258701,
+        "duration": 447,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 259588,
+        "duration": 53,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 260089,
+        "duration": 87,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 264380,
+        "duration": 116,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 264496,
+        "duration": 459,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 264955,
+        "duration": 112,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 265532,
+        "duration": 304,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 266350,
+        "duration": 66,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 266956,
+        "duration": 59,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 267211,
+        "duration": 80,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 267409,
+        "duration": 61,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 267616,
+        "duration": 71,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 267990,
+        "duration": 219,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 272053,
+        "duration": 72,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 272662,
+        "duration": 487,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 273151,
+        "duration": 72,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 273315,
+        "duration": 59,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 273570,
+        "duration": 55,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 274997,
+        "duration": 71,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 275920,
+        "duration": 214,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 276154,
+        "duration": 337,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 276530,
+        "duration": 52,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 277844,
+        "duration": 149,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 278025,
+        "duration": 56,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 278524,
+        "duration": 102,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 279077,
+        "duration": 442,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 280755,
+        "duration": 110,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 283253,
+        "duration": 348,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 283981,
+        "duration": 572,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 286972,
+        "duration": 154,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 288921,
+        "duration": 63,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 293020,
+        "duration": 66,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 301555,
+        "duration": 52,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 302375,
+        "duration": 226,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 303844,
+        "duration": 166,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 304015,
+        "duration": 147,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 307821,
+        "duration": 213,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 308049,
+        "duration": 225,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 308678,
+        "duration": 278,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 309544,
+        "duration": 369,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 310969,
+        "duration": 190,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 313383,
+        "duration": 80,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 314419,
+        "duration": 58,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 315575,
+        "duration": 261,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 317287,
+        "duration": 52,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 318173,
+        "duration": 109,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 318283,
+        "duration": 436,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 319494,
+        "duration": 62,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 319929,
+        "duration": 88,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 320018,
+        "duration": 65,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 320115,
+        "duration": 60,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 320249,
+        "duration": 549,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 320799,
+        "duration": 64,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 322176,
+        "duration": 266,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 322683,
+        "duration": 70,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 322753,
+        "duration": 255,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 323027,
+        "duration": 222,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 323811,
+        "duration": 292,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 326560,
+        "duration": 317,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 326878,
+        "duration": 146,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 327185,
+        "duration": 210,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 328239,
+        "duration": 160,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 328410,
+        "duration": 128,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 331038,
+        "duration": 63,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 333087,
+        "duration": 163,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 333258,
+        "duration": 216,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 333691,
+        "duration": 156,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 335115,
+        "duration": 89,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 335665,
+        "duration": 154,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 336212,
+        "duration": 126,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 336348,
+        "duration": 158,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 337343,
+        "duration": 309,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 338199,
+        "duration": 241,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 338967,
+        "duration": 50,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 339227,
+        "duration": 85,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 343468,
+        "duration": 51,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 349375,
+        "duration": 358,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 350059,
+        "duration": 245,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 350311,
+        "duration": 394,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 350995,
+        "duration": 224,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 351959,
+        "duration": 94,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 352314,
+        "duration": 242,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 352807,
+        "duration": 222,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 354778,
+        "duration": 444,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 356693,
+        "duration": 231,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 357151,
+        "duration": 268,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 357430,
+        "duration": 276,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 360090,
+        "duration": 52,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 362531,
+        "duration": 193,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 364403,
+        "duration": 389,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 365589,
+        "duration": 178,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 366204,
+        "duration": 193,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 366403,
+        "duration": 229,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 376751,
+        "duration": 67,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 376818,
+        "duration": 341,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 377167,
+        "duration": 332,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 377500,
+        "duration": 60,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 377560,
+        "duration": 336,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 380591,
+        "duration": 71,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 384022,
+        "duration": 264,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 384538,
+        "duration": 117,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 385356,
+        "duration": 380,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 394669,
+        "duration": 257,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 396313,
+        "duration": 216,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 398559,
+        "duration": 87,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 399478,
+        "duration": 75,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 400568,
+        "duration": 108,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 400727,
+        "duration": 99,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 401000,
+        "duration": 51,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 402419,
+        "duration": 134,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 402554,
+        "duration": 86,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 404049,
+        "duration": 50,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 404280,
+        "duration": 56,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 404942,
+        "duration": 143,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 405086,
+        "duration": 229,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 407917,
+        "duration": 104,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 408348,
+        "duration": 60,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 409239,
+        "duration": 66,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 412281,
+        "duration": 205,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 413942,
+        "duration": 310,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 414577,
+        "duration": 381,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 414971,
+        "duration": 300,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 417334,
+        "duration": 333,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 417677,
+        "duration": 243,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 418152,
+        "duration": 241,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 418980,
+        "duration": 202,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 420110,
+        "duration": 69,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 421322,
+        "duration": 90,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 425373,
+        "duration": 57,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 426648,
+        "duration": 178,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 429529,
+        "duration": 89,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 429916,
+        "duration": 149,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 430826,
+        "duration": 161,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 431525,
+        "duration": 145,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 431875,
+        "duration": 161,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 432043,
+        "duration": 145,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 432643,
+        "duration": 205,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 433689,
+        "duration": 228,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 433924,
+        "duration": 180,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 434341,
+        "duration": 147,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 435696,
+        "duration": 148,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 436140,
+        "duration": 195,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 436791,
+        "duration": 216,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 437883,
+        "duration": 65,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 438427,
+        "duration": 338,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 438918,
+        "duration": 201,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 439159,
+        "duration": 158,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 440145,
+        "duration": 229,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 440381,
+        "duration": 147,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 441269,
+        "duration": 183,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 441807,
+        "duration": 133,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 442429,
+        "duration": 153,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 443195,
+        "duration": 216,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 443817,
+        "duration": 197,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 444470,
+        "duration": 134,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 444763,
+        "duration": 186,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 445809,
+        "duration": 76,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 445985,
+        "duration": 52,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 447224,
+        "duration": 50,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 448722,
+        "duration": 80,
+        "phase": "travel-shots"
+      },
+      {
+        "start": 449299,
+        "duration": 95,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 449855,
+        "duration": 72,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 450947,
+        "duration": 225,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 451172,
+        "duration": 255,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 451687,
+        "duration": 96,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 451794,
+        "duration": 53,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 451923,
+        "duration": 107,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 452140,
+        "duration": 58,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 453127,
+        "duration": 67,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 453850,
+        "duration": 58,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 457079,
+        "duration": 102,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 457227,
+        "duration": 249,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 457903,
+        "duration": 120,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 459696,
+        "duration": 61,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 460202,
+        "duration": 182,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 460428,
+        "duration": 244,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 461082,
+        "duration": 88,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 461749,
+        "duration": 78,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 464664,
+        "duration": 50,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 467118,
+        "duration": 92,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 467253,
+        "duration": 302,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 468650,
+        "duration": 193,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 469242,
+        "duration": 89,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 470156,
+        "duration": 78,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 470405,
+        "duration": 105,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 470545,
+        "duration": 161,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 470926,
+        "duration": 53,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 471315,
+        "duration": 135,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 471657,
+        "duration": 92,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 471956,
+        "duration": 164,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 472790,
+        "duration": 75,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 473564,
+        "duration": 77,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 473724,
+        "duration": 208,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 474717,
+        "duration": 95,
+        "phase": "staff-expeditions"
+      },
+      {
+        "start": 475495,
+        "duration": 51,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 476607,
+        "duration": 102,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 477153,
+        "duration": 60,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 478210,
+        "duration": 50,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 478742,
+        "duration": 67,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 479314,
+        "duration": 94,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 479578,
+        "duration": 55,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 480708,
+        "duration": 99,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 480878,
+        "duration": 67,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 481264,
+        "duration": 87,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 482620,
+        "duration": 73,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 482876,
+        "duration": 95,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 483003,
+        "duration": 70,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 483776,
+        "duration": 80,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 485493,
+        "duration": 131,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 485772,
+        "duration": 61,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 486334,
+        "duration": 75,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 486911,
+        "duration": 84,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 488323,
+        "duration": 78,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 488577,
+        "duration": 68,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 489640,
+        "duration": 50,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 490575,
+        "duration": 65,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 490943,
+        "duration": 61,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 491674,
+        "duration": 109,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 493816,
+        "duration": 111,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 495325,
+        "duration": 63,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 497005,
+        "duration": 66,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 498860,
+        "duration": 63,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 499369,
+        "duration": 57,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 501541,
+        "duration": 806,
+        "phase": "expedition-travel"
+      },
+      {
+        "start": 502847,
+        "duration": 53,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 502931,
+        "duration": 54,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 503383,
+        "duration": 61,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 504012,
+        "duration": 122,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 505712,
+        "duration": 78,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 506129,
+        "duration": 51,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 506655,
+        "duration": 106,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 507850,
+        "duration": 76,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 509121,
+        "duration": 58,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 516988,
+        "duration": 88,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 517077,
+        "duration": 56,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 517338,
+        "duration": 65,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 521521,
+        "duration": 65,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 522654,
+        "duration": 55,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 522804,
+        "duration": 129,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 526837,
+        "duration": 88,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 531355,
+        "duration": 73,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 531428,
+        "duration": 149,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 532904,
+        "duration": 50,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 534287,
+        "duration": 259,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 534547,
+        "duration": 239,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 535854,
+        "duration": 55,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 539596,
+        "duration": 72,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 541565,
+        "duration": 54,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 543040,
+        "duration": 61,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 546131,
+        "duration": 269,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 546402,
+        "duration": 532,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 547214,
+        "duration": 65,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 548080,
+        "duration": 322,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 549464,
+        "duration": 79,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 551435,
+        "duration": 98,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 552333,
+        "duration": 54,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 553586,
+        "duration": 74,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 554252,
+        "duration": 51,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 554563,
+        "duration": 63,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 556360,
+        "duration": 228,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 556950,
+        "duration": 75,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 557427,
+        "duration": 59,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 561687,
+        "duration": 70,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 562579,
+        "duration": 97,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 562718,
+        "duration": 67,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 566423,
+        "duration": 120,
+        "phase": "fog-expeditions"
+      },
+      {
+        "start": 573763,
+        "duration": 112,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 573995,
+        "duration": 122,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 574581,
+        "duration": 174,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 574756,
+        "duration": 85,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 576148,
+        "duration": 52,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 576248,
+        "duration": 65,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 577067,
+        "duration": 101,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 577169,
+        "duration": 389,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 577975,
+        "duration": 51,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 578564,
+        "duration": 84,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 579875,
+        "duration": 95,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 580955,
+        "duration": 68,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 581980,
+        "duration": 1063,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 583211,
+        "duration": 95,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 583709,
+        "duration": 64,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 583773,
+        "duration": 73,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 584032,
+        "duration": 57,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 585467,
+        "duration": 90,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 587130,
+        "duration": 123,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 587529,
+        "duration": 71,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 589004,
+        "duration": 100,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 591047,
+        "duration": 62,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 591149,
+        "duration": 168,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 592452,
+        "duration": 60,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 593604,
+        "duration": 57,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 594100,
+        "duration": 55,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 594644,
+        "duration": 55,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 595175,
+        "duration": 50,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 596044,
+        "duration": 64,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 596744,
+        "duration": 69,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 596931,
+        "duration": 50,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 597362,
+        "duration": 71,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 597492,
+        "duration": 79,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 598489,
+        "duration": 75,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 598805,
+        "duration": 64,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 599250,
+        "duration": 100,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 600150,
+        "duration": 52,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 601850,
+        "duration": 61,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 603175,
+        "duration": 50,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 603255,
+        "duration": 78,
+        "phase": "return-and-reload"
+      },
+      {
+        "start": 605491,
+        "duration": 232,
+        "phase": "export-save"
+      },
+      {
+        "start": 605989,
+        "duration": 713,
+        "phase": "export-save"
+      },
+      {
+        "start": 606845,
+        "duration": 133,
+        "phase": "export-save"
+      },
+      {
+        "start": 607298,
+        "duration": 92,
+        "phase": "export-save"
+      },
+      {
+        "start": 41062,
+        "duration": 51,
+        "phase": "reloaded-view"
+      },
+      {
+        "start": 41204,
+        "duration": 59,
+        "phase": "reloaded-view"
+      },
+      {
+        "start": 41844,
+        "duration": 75,
+        "phase": "reloaded-view"
+      },
+      {
+        "start": 43782,
+        "duration": 83,
+        "phase": "reloaded-view"
+      },
+      {
+        "start": 45036,
+        "duration": 66,
+        "phase": "reloaded-view"
+      },
+      {
+        "start": 45231,
+        "duration": 65,
+        "phase": "reloaded-view"
+      },
+      {
+        "start": 45354,
+        "duration": 71,
+        "phase": "reloaded-view"
+      },
+      {
+        "start": 48861,
+        "duration": 65,
+        "phase": "explore-panel"
+      },
+      {
+        "start": 51321,
+        "duration": 70,
+        "phase": "explore-panel"
+      }
+    ],
+    "visibleBakes": {
+      "visible": 2,
+      "total": 2,
+      "pending": 0,
+      "fogPending": 0
+    },
+    "chunkStats": {
+      "near": 6,
+      "far": 0,
+      "total": 6,
+      "peak": 6,
+      "bakes": 6,
+      "evictions": 0,
+      "lastBakeMs": 99.5,
+      "averageBakeMs": 154.5,
+      "lastDrawMs": 2.1
+    },
+    "streamer": {
+      "total": 9,
+      "durable": 0,
+      "queue": 0,
+      "inFlight": 0,
+      "localGenerating": false,
+      "metrics": {
+        "updates": 143,
+        "requests": 9,
+        "generated": 9,
+        "generationFailures": 0,
+        "recoveries": 0,
+        "unloaded": 0,
+        "durableWrites": 0,
+        "durableHits": 0,
+        "prefetchedVisual": 3,
+        "jobsDispatched": 6,
+        "queueDrops": 0,
+        "transitions": 52,
+        "anchorPins": 7,
+        "evictions": 0,
+        "durableEvictions": 0,
+        "recordsPruned": 0,
+        "lastRequested": 0,
+        "lastPlanned": 6
+      },
+      "counts": {
+        "not-generated": 0,
+        "queued": 0,
+        "generating": 0,
+        "generated": 0,
+        "loading": 1,
+        "loaded": 0,
+        "active-simulated": 5,
+        "partial-simulated": 3,
+        "unloading": 0,
+        "saved": 0,
+        "durable": 0,
+        "failed-recoverable": 0
+      }
+    },
+    "camera": {
+      "x": 8755.32,
+      "y": 6870.75692000001
+    },
+    "zoom": 0.9309999999999998
+  },
+  "finalState": {
+    "seed": 204,
+    "W": 176,
+    "H": 176,
+    "center": {
+      "x": 202.50000000000006,
+      "y": 159.86969477264617
+    },
+    "zoom": 0.9309999999999998,
+    "zoomTarget": 0.9309999999999998,
+    "cellPx": 44.68799999999999,
+    "renderScale": 0.9799999999999999,
+    "canvas": {
+      "w": 588,
+      "h": 547
+    },
+    "resources": {
+      "gold": 86.67467525433811,
+      "food": 2,
+      "wood": 203.79096318585118,
+      "stone": 106.5359631090055
+    },
+    "year": 1,
+    "tick": 186,
+    "gameSpeed": 1,
+    "paused": true,
+    "explored": 36230,
+    "frontierChunks": 58,
+    "sites": 104,
+    "knownSites": 93,
+    "regions": 28,
+    "panning": false
+  },
+  "screenshots": [
+    "01-sweep-overview.png",
+    "01b-sweep-landscape-markers.png",
+    "02-explore-panel-top.png",
+    "03-explore-charted-regions.png",
+    "04-resolved-wonder-great-waterfall.png",
+    "04-resolved-trace-pilgrimage-site.png",
+    "04-resolved-settlement-fishing-village.png",
+    "05-map-wonder-great-waterfall.png",
+    "05-map-wonder-great-waterfall-hamlet.png",
+    "05-map-trace-pilgrimage-site.png",
+    "05-map-settlement-fishing-village.png",
+    "06-landscape-dunefields-3-2.png",
+    "06-landscape-rolling-hills-4-2.png",
+    "06-landscape-light-mixed-3-1.png",
+    "06-landscape-cliff-coasts-4-1.png",
+    "07-staff-appointed.png",
+    "08-expeditions-active.png",
+    "09-return-resolved-site.png",
+    "10-reloaded-site.png",
+    "11-reloaded-explore-panel.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failures": [],
+  "checks": {
+    "totals": {
+      "explored": 39955,
+      "frontier": 36230,
+      "progress": 100,
+      "regionsSeen": 27,
+      "regionsCharted": 6,
+      "wonders": "1/28",
+      "traces": "1/40",
+      "settlements": "1/25",
+      "routes": 4,
+      "kingdoms": 14,
+      "unlocks": 4,
+      "reports": 8,
+      "sitesKnown": 93,
+      "sitesTotal": 104
+    },
+    "sweep": {
+      "rows": 6,
+      "rowPresses": 18,
+      "dropPresses": 2,
+      "presses": 208,
+      "durationMs": 30979,
+      "settled": {
+        "settled": true,
+        "ms": 2416
+      },
+      "startCenter": {
+        "x": 88,
+        "y": 88.37050405706728
+      },
+      "endCenter": {
+        "x": 292.08163265306126,
+        "y": 201.74918886432354
+      },
+      "zoom": 0.17639999999999997,
+      "cellPx": 8.467199999999998,
+      "distanceTiles": 233,
+      "exploredAfter": 19212,
+      "frontierChunks": 31
+    },
+    "landscapeVariety": {
+      "cells": 46,
+      "distinct": 16,
+      "authored": 29,
+      "longestRun": {
+        "cells": 2,
+        "landscape": "dunefields"
+      },
+      "adjacentSamePairs": 1,
+      "regionDistinct": 10,
+      "regionLabels": [
+        "Montane Forests",
+        "Subalpine Zones",
+        "Moorlands",
+        "Light Mixed Woodlands",
+        "Cliff Coasts",
+        "Rolling Hill Country",
+        "Dune Fields",
+        "Steppes",
+        "Salt Marshes",
+        "Old Broadleaf Forests"
+      ],
+      "labels": [
+        {
+          "id": "light-mixed",
+          "label": "Light Mixed Woodlands",
+          "count": 6
+        },
+        {
+          "id": "cliff-coasts",
+          "label": "Cliff Coasts",
+          "count": 4
+        },
+        {
+          "id": "dunefields",
+          "label": "Dune Fields",
+          "count": 4
+        },
+        {
+          "id": "steppes",
+          "label": "Steppes",
+          "count": 4
+        },
+        {
+          "id": "subalpine",
+          "label": "Subalpine Zones",
+          "count": 4
+        },
+        {
+          "id": "ancient-conifer",
+          "label": "Ancient Conifer Forests",
+          "count": 3
+        },
+        {
+          "id": "jagged-mountains",
+          "label": "Jagged Mountains",
+          "count": 3
+        },
+        {
+          "id": "old-broadleaf",
+          "label": "Old Broadleaf Forests",
+          "count": 3
+        },
+        {
+          "id": "river-valley",
+          "label": "River Valleys",
+          "count": 3
+        },
+        {
+          "id": "rolling-hills",
+          "label": "Rolling Hill Country",
+          "count": 3
+        },
+        {
+          "id": "alpine-meadow",
+          "label": "Alpine Meadows",
+          "count": 2
+        },
+        {
+          "id": "high-plateau",
+          "label": "High Plateaus",
+          "count": 2
+        },
+        {
+          "id": "moorlands",
+          "label": "Moorlands",
+          "count": 2
+        },
+        {
+          "id": "fertile-floodplains",
+          "label": "Fertile Floodplains",
+          "count": 1
+        },
+        {
+          "id": "lake-district",
+          "label": "Lake Districts",
+          "count": 1
+        },
+        {
+          "id": "montane-forest",
+          "label": "Montane Forests",
+          "count": 1
+        }
+      ],
+      "missing": [
+        "dense-jungle",
+        "mangroves",
+        "salt-marshes",
+        "desert-oases",
+        "rocky-desert",
+        "savannas",
+        "tundras",
+        "ice-fields",
+        "volcanic-fields",
+        "geothermal-regions",
+        "island-worlds",
+        "fjords",
+        "tropical-coasts"
+      ]
+    },
+    "markers": {
+      "overview": {
+        "band": "overview",
+        "cellPx": 8.47,
+        "drawn": 6,
+        "kinds": {
+          "wonder": 1,
+          "trace": 2,
+          "settlement": 3
+        },
+        "resolved": 0,
+        "labels": [
+          "Fenmere",
+          "Ancient Volcano Crater of DunGlen",
+          "Old Monastery",
+          "Abandoned Harbor"
+        ],
+        "pixel": {
+          "marker": {
+            "name": "Fenmere",
+            "sx": 314.5,
+            "sy": 239.2
+          },
+          "control": {
+            "sx": 288.5,
+            "sy": 239.2
+          },
+          "meanMarker": 131,
+          "meanControl": 118,
+          "meanDiff": 65
+        }
+      },
+      "landscape": {
+        "band": "landscape",
+        "cellPx": 14.11,
+        "drawn": 4,
+        "kinds": {
+          "wonder": 1,
+          "trace": 1,
+          "settlement": 2
+        },
+        "labels": [
+          "Fenmere",
+          "Ancient Volcano Crater of DunGlen",
+          "Abandoned Harbor"
+        ],
+        "pixel": {
+          "marker": {
+            "name": "Fenmere",
+            "sx": 328.1,
+            "sy": 167.1
+          },
+          "control": {
+            "sx": 302.1,
+            "sy": 167.1
+          },
+          "meanMarker": 150,
+          "meanControl": 121,
+          "meanDiff": 72
+        }
+      },
+      "close": [
+        {
+          "file": "05-map-wonder-great-waterfall.png",
+          "band": "close",
+          "drawn": 1,
+          "named": 1,
+          "labels": [
+            "Great Waterfall of DawnWatch"
+          ],
+          "pixel": {
+            "marker": {
+              "name": "Great Waterfall of DawnWatch",
+              "sx": 294,
+              "sy": 273.4
+            },
+            "control": {
+              "sx": 268,
+              "sy": 273.4
+            },
+            "meanMarker": 75,
+            "meanControl": 86,
+            "meanDiff": 28
+          }
+        },
+        {
+          "file": "05-map-trace-pilgrimage-site.png",
+          "band": "close",
+          "drawn": 1,
+          "named": 1,
+          "labels": [
+            "Pilgrimage Site"
+          ],
+          "pixel": {
+            "marker": {
+              "name": "Pilgrimage Site",
+              "sx": 294,
+              "sy": 273.5
+            },
+            "control": {
+              "sx": 268,
+              "sy": 273.5
+            },
+            "meanMarker": 101,
+            "meanControl": 116,
+            "meanDiff": 14
+          }
+        },
+        {
+          "file": "05-map-settlement-fishing-village.png",
+          "band": "close",
+          "drawn": 2,
+          "named": 1,
+          "labels": [
+            "Gormmere",
+            "Pilgrimage Site"
+          ],
+          "pixel": {
+            "marker": {
+              "name": "Gormmere",
+              "sx": 294,
+              "sy": 273.5
+            },
+            "control": {
+              "sx": 268,
+              "sy": 273.5
+            },
+            "meanMarker": 125,
+            "meanControl": 119,
+            "meanDiff": 51
+          }
+        }
+      ],
+      "landscapeShots": [
+        {
+          "file": "06-landscape-dunefields-3-2.png",
+          "drawn": 3,
+          "labels": [
+            "Tarnreach",
+            "Gormmere",
+            "Great Waterfall of DawnWatch"
+          ]
+        },
+        {
+          "file": "06-landscape-rolling-hills-4-2.png",
+          "drawn": 3,
+          "labels": [
+            "Natural Stone Arch of ValeVale",
+            "Vast Cave System of ValeVale",
+            "Ulhaven"
+          ]
+        },
+        {
+          "file": "06-landscape-light-mixed-3-1.png",
+          "drawn": 5,
+          "labels": [
+            "Ancient Monument",
+            "Roadside Shrine",
+            "Bramholm"
+          ]
+        },
+        {
+          "file": "06-landscape-cliff-coasts-4-1.png",
+          "drawn": 5,
+          "labels": [
+            "Monumental Massif of NorthWood",
+            "Geothermal Field of NorthWood",
+            "Frontier Fortress"
+          ]
+        }
+      ]
+    },
+    "resolvedStills": [
+      {
+        "kind": "wonder",
+        "file": "04-resolved-wonder-great-waterfall.png",
+        "hash": "6d4c853d11afbe0c",
+        "inView": true,
+        "row": "WONDER | Great Waterfall of DawnWatch | STUDIED · Great Waterfall · +14 gold · +24 food · unlocks Water Mill Plans | A river throws itself over a mossy lip into a basin of white spray. The roar carries for miles. | STUDIED | GO"
+      },
+      {
+        "kind": "trace",
+        "file": "04-resolved-trace-pilgrimage-site.png",
+        "hash": "9ebf2d4860f1308b",
+        "inView": true,
+        "row": "TRACE | Pilgrimage Site | EXPLORED · Pilgrimage Site · +14 gold · +8 food · unlocks Pilgrim Road | Worn steps and votive ribbons lead to a spring or a stone said to grant safe passage. | EXPLORED | GO"
+      },
+      {
+        "kind": "settlement",
+        "file": "04-resolved-settlement-fishing-village.png",
+        "hash": "e1c824b7ba2e4bdf",
+        "inView": true,
+        "row": "SETTLEMENT | Gormmere | CONTACTED · Fishing Village · +11 gold · +8 food · unlocks Fishing Village Trade Charter | Fishing and boat building | CONTACTED | GO"
+      }
+    ],
+    "wonderHamlet": {
+      "file": "05-map-wonder-great-waterfall-hamlet.png",
+      "zoom": 0.29399999999999993,
+      "entities": [
+        "fr-6-4-store@3.6",
+        "fr-6-4-house-2@6.1",
+        "fr-6-4-seat@6.7",
+        "fr-6-4-resident-1@7.8",
+        "fr-6-4-house@9.2",
+        "fr-6-4-works@10.4",
+        "fr-6-4-resident-0@10.6",
+        "fr-5-4-resident-1@12.1",
+        "fr-6-5-resident-1@13.6",
+        "fr-6-5-resident-0@14.3",
+        "fr-6-5-house@15.3",
+        "fr-5-4-resident-0@15.8"
+      ]
+    },
+    "siteActions": [
+      {
+        "kind": "wonder",
+        "typeId": "great-waterfall",
+        "name": "Great Waterfall of DawnWatch",
+        "toast": "WONDER STUDIED · GREAT WATERFALL OF DAWNWATCH · +14 GOLD · +24 FOOD",
+        "newUnlocks": [
+          "Water Mill Plans"
+        ],
+        "routes": 0
+      },
+      {
+        "kind": "trace",
+        "typeId": "pilgrimage-site",
+        "name": "Pilgrimage Site",
+        "toast": "TRACE EXPLORED · PILGRIMAGE SITE · +14 GOLD · +8 FOOD",
+        "newUnlocks": [
+          "Pilgrim Road"
+        ],
+        "routes": 0
+      },
+      {
+        "kind": "settlement",
+        "typeId": "fishing-village",
+        "name": "Gormmere",
+        "toast": "SETTLEMENT CONTACTED · GORMMERE · +11 GOLD · +8 FOOD",
+        "newUnlocks": [
+          "Alliance Envoy · Fishing Village",
+          "Fishing Village Trade Charter"
+        ],
+        "routes": 1
+      }
+    ],
+    "travelShots": [
+      "05-map-wonder-great-waterfall.png",
+      "05-map-trace-pilgrimage-site.png",
+      "05-map-settlement-fishing-village.png"
+    ],
+    "landscapeShots": [
+      {
+        "region": "3,2",
+        "landscape": "Dune Fields",
+        "file": "06-landscape-dunefields-3-2.png"
+      },
+      {
+        "region": "4,2",
+        "landscape": "Rolling Hill Country",
+        "file": "06-landscape-rolling-hills-4-2.png"
+      },
+      {
+        "region": "3,1",
+        "landscape": "Light Mixed Woodlands",
+        "file": "06-landscape-light-mixed-3-1.png"
+      },
+      {
+        "region": "4,1",
+        "landscape": "Cliff Coasts",
+        "file": "06-landscape-cliff-coasts-4-1.png"
+      }
+    ],
+    "expeditions": {
+      "scout": {
+        "id": "2,-1",
+        "scouted": true,
+        "tier": "scouted",
+        "tierLabel": "scouted",
+        "sites": 7,
+        "known": 7,
+        "explored": 3824
+      },
+      "observe": {
+        "id": "4,0",
+        "observed": true,
+        "tier": "observed",
+        "tierLabel": "observed",
+        "sites": 2,
+        "known": 2,
+        "explored": 2054
+      },
+      "chart": {
+        "id": "3,0",
+        "charted": true,
+        "sitesCharted": true,
+        "explored": 3616,
+        "sites": 5
+      },
+      "reports": [
+        "expedition: Charting Expedition returned from LarkReach",
+        "wonder: Natural Stone Arch of LarkReach",
+        "trace: Frontier Fortress",
+        "trace: Old Castle Ruin",
+        "trace: Old Battlefield"
+      ],
+      "routesKnown": 4
+    },
+    "tiers": [
+      {
+        "label": "scouted-region-centre",
+        "hidden": "scouted",
+        "view": "scouted"
+      },
+      {
+        "label": "observed-region-centre",
+        "hidden": "observed",
+        "view": "observed"
+      },
+      {
+        "label": "unknown-region",
+        "hidden": "unknown",
+        "view": "unknown"
+      },
+      {
+        "label": "far-known-neighbour",
+        "hidden": "farKnown",
+        "view": "farKnown"
+      },
+      {
+        "label": "once-seen-site",
+        "hidden": "seen",
+        "view": "seen"
+      }
+    ],
+    "unload": {
+      "chunkKey": "6,4",
+      "resident": true,
+      "inactive": true,
+      "streamState": "partial-simulated",
+      "renderCacheSize": 32,
+      "distanceTiles": 194,
+      "unloadedTotal": 149,
+      "returnedTier": {
+        "x": 202,
+        "y": 158,
+        "label": "returned-site",
+        "explored": true,
+        "regionKey": "3,2",
+        "tierHidden": "seen",
+        "tierView": "visible"
+      }
+    },
+    "reloadMismatches": [],
+    "exploreWindow": {
+      "frames": 1563,
+      "frameP95": 50,
+      "longTasks": 17
+    },
+    "overall": {
+      "frames": 16244,
+      "frameP95": 150,
+      "longTasks": 471
+    }
+  },
+  "ok": true,
+  "unloadTravel": {
+    "region": "2,-1",
+    "name": "KingsRidge",
+    "distance": 195,
+    "renderedRegions": [
+      "4,1",
+      "4,2",
+      "3,2",
+      "2,-1",
+      "3,0",
+      "3,1",
+      "4,0",
+      "2,2",
+      "1,1",
+      "3,3",
+      "4,3",
+      "2,3"
+    ]
+  },
+  "totals": {
+    "explored": 39955,
+    "frontier": 36230,
+    "progress": 100,
+    "regionsSeen": 27,
+    "regionsCharted": 6,
+    "wonders": "1/28",
+    "traces": "1/40",
+    "settlements": "1/25",
+    "routes": 4,
+    "kingdoms": 14,
+    "unlocks": 4,
+    "reports": 8,
+    "sitesKnown": 93,
+    "sitesTotal": 104
+  }
+}
