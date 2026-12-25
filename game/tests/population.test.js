@@ -132,6 +132,20 @@ test("legacy workplace-based home anchors are migrated into balanced households"
     }
 });
 
+test("household repair leaves an explicit ageing year alone and only fills a missing one",()=>{
+    spawnEntity(40,40,TYPE.HOUSE);
+    const keepsNull=spawnEntity(41,43,TYPE.VILLAGER);
+    keepsNull.home={x:35,y:35};
+    keepsNull.lastAgedYear=null;
+    const missing=spawnEntity(42,43,TYPE.VILLAGER);
+    missing.home={x:35,y:35};
+    delete missing.lastAgedYear;
+    state.year=36;
+    normalizeHouseholdAssignments();
+    assert.equal(keepsNull.lastAgedYear,null,"a saved null must survive the repair so a reload stays exact");
+    assert.equal(missing.lastAgedYear,36,"a legacy villager without the field still gets the current year");
+});
+
 test("new residents join the least occupied household with available capacity",()=>{
     const first=spawnEntity(40,40,TYPE.HOUSE);
     const second=spawnEntity(50,40,TYPE.HOUSE);
