@@ -92,7 +92,8 @@ p7_tiers = {p["label"]: p for p in p7c["fogTiers"]["points"]}
 p7_kinds = {k: len(v) for k, v in p7c["explorationAfterSweep"]["knownByKind"].items()}
 p7_landscapes = p7c["explorationAfterSweep"]["landscapes"]
 p7_shot_landscapes = [l["landscapeLabel"] for l in p7c["landscapeShots"]]
-p7_shot_grounds = [l.get("landingGround") or "?" for l in p7c["landscapeShots"]]
+p7_shot_grounds = [l["groundLabel"] for l in p7c["landscapeShots"]]
+assert len(p7_shot_grounds) == len(p7_shot_landscapes) and all(isinstance(g, str) and g for g in p7_shot_grounds), p7_shot_grounds
 p7_window_c = p7c["checks"]["exploreWindow"]
 p7_window_m = p7m["checks"]["exploreWindow"]
 p7_p95 = {side: p7[side]["checks"]["exploreWindow"]["frameP95"] for side in ("canonical", "mirror")}
@@ -107,9 +108,13 @@ p7_ov_frame = p7_ov.get("frame") or {}
 p7_frame_text = ""
 if p7_ov_frame.get("attempts"):
     p7_frame_text = f"framed on a cluster of known sites by the keyboard pan keys in {len(p7_ov_frame['attempts'])} attempt{'s' if len(p7_ov_frame['attempts']) != 1 else ''}, "
-p7_tints = [l.get("landingTint") for l in p7c["landscapeShots"] if isinstance(l.get("landingTint"), list) and len(l["landingTint"]) == 3]
-p7_tint_min = min((math.dist(a, b) for i, a in enumerate(p7_tints) for b in p7_tints[i + 1:]), default=0)
-p7_tint_text = f", chosen so their landing-ground tints sit at least {p7_tint_min:.0f} RGB units apart" if len(p7_tints) == len(p7c["landscapeShots"]) and len(p7_tints) >= 2 else ""
+p7_tints = [l.get("groundTint") for l in p7c["landscapeShots"]]
+assert len(p7_tints) == len(p7_shot_landscapes) and all(isinstance(t, list) and len(t) == 3 and all(isinstance(v, (int, float)) for v in t) for t in p7_tints), p7_tints
+p7_marker_tints = [m.get("landingTint") for m in p7_mk["landscapeShots"]]
+assert p7_marker_tints == p7_tints, (p7_marker_tints, p7_tints)
+p7_tint_min = min(math.dist(a, b) for i, a in enumerate(p7_tints) for b in p7_tints[i + 1:])
+assert p7_tint_min >= 1, p7_tint_min
+p7_tint_text = f", chosen so their landing-ground tints sit at least {p7_tint_min:.0f} RGB units apart"
 p7_hamlet_entities = p7_hamlet.get("entities") or []
 p7_hamlet_store = next((e.split("@")[0] for e in p7_hamlet_entities if "-store@" in e), "")
 p7_ret = p7c["checks"]["returnedStill"]
@@ -197,7 +202,7 @@ p7_para = (
     f"The cartographer and scout were appointed through the deck for {p7c['staff']['goldSpent']} gold and {p7c['staff']['foodSpent']} food; the scout patrol to {p7_disp['scout']['name']} cost {abs(p7_disp['scout']['goldDelta'])} gold and {abs(p7_disp['scout']['foodDelta'])} food, the observation watch to {p7_disp['observe']['name']} cost {abs(p7_disp['observe']['goldDelta'])} gold and {abs(p7_disp['observe']['foodDelta'])} food and the charting expedition to {p7_disp['chart']['name']} cost {abs(p7_disp['chart']['goldDelta'])} gold and {abs(p7_disp['chart']['foodDelta'])} food, and all three arrived: "
     f"region {p7_out['scout']['id']} is {p7_out['scout']['tier']} with {p7_out['scout']['known']}/{p7_out['scout']['sites']} sites known, region {p7_out['observe']['id']} is {p7_out['observe']['tier']} with {p7_out['observe']['known']}/{p7_out['observe']['sites']} sites known and region {p7_out['chart']['id']} is charted with its sites charted ({p7_out['chart']['explored']} tiles explored) and {p7_out['routesKnown']} known routes. "
     f"All six fog tiers were read from the live ledger and the map view: unknown, far-known, once seen, currently visible (the returned site reads `{p7c['unload']['returnedTier']['tierView']}`), long observed and scouted. "
-    f"After travelling {p7c['unload']['distanceTiles']} tiles to region {p7c['unloadTravel']['name']} with the visible TRAVEL button, the first site's chunk `{p7c['unload']['chunkKey']}` read `{p7c['unload']['streamState']}` and its tile stayed explored in the `{p7c['unload']['tierHidden']}` tier. "
+    f"After travelling {p7c['unload']['distanceTiles']} tiles to region {p7c['unloadTravel']['name']} with the visible TRAVEL button, the first site's chunk `{p7c['unload']['chunkKey']}` left the active streamer set (`{p7c['unload']['streamState']}` on canonical, `{p7m['unload']['streamState']}` on mirror) and its tile stayed explored in the `{p7c['unload']['tierHidden']}` tier. "
     f"The save exported through Settings, the page reloaded and the save imported through the start-screen Settings dialog with zero digest mismatches across exploration totals, regions, sites, staff, unlocks, routes, reports and tier views; the reloaded Explore deck showed {p7c['reload']['panelProgress']} progress with the remembered survey, region and site counters (`artifacts/p7-world-content/live-canonical-{SHORT}/11-reloaded-explore-panel.png`). "
     f"The live exploration window stayed inside the low-end budget on both hosts (canonical p95 {fmt(p7_window_c['frameP95'])} ms with {p7_window_c['longTasks']} long tasks over {p7_window_c['frames']} frames; mirror p95 {fmt(p7_window_m['frameP95'])} ms with {p7_window_m['longTasks']} long tasks over {p7_window_m['frames']} frames). "
 )
