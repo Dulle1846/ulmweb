@@ -110,7 +110,7 @@ roles = {
     "proofFixCommits": list(dict.fromkeys(PROOF_FIXES + [E1])),
     "previousMeasuredAppCommit": "08f280ade0ea87fd6f6c1876918f0c6c67fecdb9",
     "previousEvidenceCommit": "54c8812a4d347066702755982f10717eadcac150",
-    "priorProofRegisterCommits": ["bf4e7a069b53fff48a586e211ebfba17d357f1f3", "468b44a2b59b34118c64b84385334850b23f4dd0"],
+    "priorProofRegisterCommits": ["468b44a2b59b34118c64b84385334850b23f4dd0"],
     "measuredAppCommit": M4,
     "lifecycleMeasuredCommit": LIFE,
     "evidenceCommit": E1,
@@ -173,8 +173,8 @@ p7_para = (
     f"The player resolved one site of each kind through the Explore deck: wonder {p7_wonder['name']} ({p7_wonder['typeId']}, reward {reward_text(p7_wonder)}, unlock {unlock_text(p7_wonder)}), "
     f"trace {p7_trace['name']} ({p7_trace['typeId']}, reward {reward_text(p7_trace)}, unlock {unlock_text(p7_trace)}) and "
     f"settlement {p7_settlement['name']} ({p7_settlement['typeId']}, reward {reward_text(p7_settlement)}, unlocks {unlock_text(p7_settlement)}, {len(p7_settlement['newRoutes'])} new trade route). "
-    f"Each resolution still shows the resolved row inside the Explore deck panel ({'; '.join(s['kind'] + ' `' + str(s['file']) + '` in view ' + str(s['inView']).lower() + ', hash ' + str(s['hash']) for s in p7_stills)}) with three different frame hashes. "
-    f"The landscape-zoom still `{p7_hamlet.get('file', '')}` shows the Great Waterfall frontier hamlet with {len(p7_hamlet_entities)} materialised entities ({', '.join(p7_hamlet_entities[:4])}); the tan-roofed warehouse `{p7_hamlet_store}` of chunk 6,4 is the tan patch beside the waterfall marker. "
+    f"Each resolution still shows the resolved row inside the Explore deck panel ({'; '.join(s['kind'] + ' `' + 'artifacts/p7-world-content/live-canonical-' + SHORT + '/' + str(s['file']) + '` in view ' + str(s['inView']).lower() + ', hash ' + str(s['hash']) for s in p7_stills)}) with three different frame hashes. "
+    f"The landscape-zoom still `{'artifacts/p7-world-content/live-canonical-' + SHORT + '/' + str(p7_hamlet.get('file', ''))}` shows the Great Waterfall frontier hamlet with {len(p7_hamlet_entities)} materialised entities ({', '.join(p7_hamlet_entities[:4])}); the tan-roofed warehouse `{p7_hamlet_store}` of chunk 6,4 is the tan patch beside the waterfall marker. "
     f"{len(p7_shot_landscapes)} rendered stills compare the landscapes {', '.join(p7_shot_landscapes)} with the culture labels {', '.join(l['culture'] for l in p7c['landscapeShots'])}. "
     f"The cartographer and scout were appointed through the deck for {p7c['staff']['goldSpent']} gold and {p7c['staff']['foodSpent']} food; the scout patrol to {p7_disp['scout']['name']} cost {abs(p7_disp['scout']['goldDelta'])} gold and {abs(p7_disp['scout']['foodDelta'])} food, the observation watch to {p7_disp['observe']['name']} cost {abs(p7_disp['observe']['goldDelta'])} gold and {abs(p7_disp['observe']['foodDelta'])} food and the charting expedition to {p7_disp['chart']['name']} cost {abs(p7_disp['chart']['goldDelta'])} gold and {abs(p7_disp['chart']['foodDelta'])} food, and all three arrived: "
     f"region {p7_out['scout']['id']} is {p7_out['scout']['tier']} with {p7_out['scout']['known']}/{p7_out['scout']['sites']} sites known, region {p7_out['observe']['id']} is {p7_out['observe']['tier']} with {p7_out['observe']['known']}/{p7_out['observe']['sites']} sites known and region {p7_out['chart']['id']} is charted with its sites charted ({p7_out['chart']['explored']} tiles explored) and {p7_out['routesKnown']} known routes. "

@@ -5,24 +5,31 @@ replace the former git-ignored copies under `game/artifacts/p4-tools/`.
 
 ## Role definitions
 
-- **source-fix commit**: `987b219080d89fa576536376dab039d1cbdf228b`, the Prompt 7
-  world-content player fixes. Walking onto a hidden site reveals it on its own
-  bounded ground pass, natural wonders draw by landscape affinity in wider
-  placement windows, each of the 47 site types has a distinct pictogram with
-  resolved rings, fog-tier opacity and close-zoom labels, and the Explore deck
-  section sits under the Royal expeditions intro with a marker key and a
-  REGIONS EXPLORED counter.
-- **runtime commit** (`RT`): `987b219080d89fa576536376dab039d1cbdf228b`, the last
-  commit before the closing proof register that changed a shipped runtime file.
-- **measured app commit** (`R`): `08f280ade0ea87fd6f6c1876918f0c6c67fecdb9`, the
+- **source-fix commit**: `01a99a7ede8292087ad618134ac3972de49188bf`, the Prompt 7
+  world-content player fixes. The landscape rule resolves each cell and region
+  headline on a repeating 2x2 priority tile (at most 17 cells, four deep) with
+  an 8-neighbour repeat discount, five-probe region pools and a lazy chunk cell
+  grid, so the frontier sweep shows 16 of the 29 landscapes across 46 visited
+  cells with no run longer than 2 cells and 10 region headlines, and a cold
+  chunk costs about 5 ms across slices. Walking onto a hidden site reveals it
+  on its own bounded ground pass, natural wonders draw by landscape affinity in
+  wider placement windows, each of the 47 site types has a distinct pictogram
+  in three zoom bands with resolved rings, and the Explore deck section sits
+  under the Royal expeditions intro with a marker key, N of M known counters and
+  a REGIONS EXPLORED counter.
+- **runtime commit** (`RT`): `7e97349627d5342a454ac1f60496dea02b077ea9`, the
+  committed-tree spec-coverage anchor that both hosts served. It lands on
+  `01a99a7e` and changes only the audit metadata in
+  `js/generated/spec-coverage.js` plus release tooling, so it shares the
+  `01a99a7e` runtime tree. `summary.runtimeCodeCommit` names `01a99a7e`, the
+  last commit that changed shipped game code or assets.
+- **measured app commit** (`R`): `7e97349627d5342a454ac1f60496dea02b077ea9`, the
   runtime-equivalent anchor that both hosts served during every live capture
-  and low-end session. It changes only release tooling and the committed-tree
-  spec audit metadata on top of `987b2190`, so it shares the `987b2190` runtime
-  tree.
-- **evidence commit** (`E`): `54c8812a4d347066702755982f10717eadcac150`, the commit that first adds this register's
-  six low-end sessions, the live captures under `live-*-08f280ad/`, both Prompt 7
-  world-content proofs under `artifacts/p7-world-content/live-*-08f280ad/`,
-  `runtime-equivalence-08f280ad.json` and the refreshed summary.
+  and low-end session.
+- **evidence commit** (`E`): `feba85022439607ea0b90246f15d9dcac282506a`, the commit that first adds this register's
+  six low-end sessions, the live captures under `live-*-7e973496/`, both Prompt 7
+  world-content proofs under `artifacts/p7-world-content/live-*-7e973496/`,
+  `runtime-equivalence-7e973496.json` and the refreshed summary.
   `summary.evidenceCommit`, `summary.auditRecordCommit`, the spec-coverage
   metadata and all three release documents name `E`. The new live capture
   directories are gitignored under `/artifacts/*`; this register's captures were
@@ -40,9 +47,10 @@ replace the former git-ignored copies under `game/artifacts/p4-tools/`.
   outputs, this README and the restored strict evidence gate. It does not
   change gameplay runtime behaviour or the captured proof results.
 - **previous anchors**: measured app commit
-  `2c62c32904f0e6ed64a8bd2e9a0d0cb7a985f39e` and evidence commit
-  `d24eeec808dc4a35663c1c8466557a57b8fcb691` from the prior 3.131.0 closing
-  register.
+  `08f280ade0ea87fd6f6c1876918f0c6c67fecdb9` and evidence commit
+  `54c8812a4d347066702755982f10717eadcac150` from the prior 3.131.0 closing
+  register, with its follow-up proof fix
+  `468b44a2b59b34118c64b84385334850b23f4dd0`.
 
 `js/generated/spec-coverage.js` records the audit of the runtime. Its volatile
 audit metadata (`releaseCommit`, `evidenceCommit`, `generatedAt`,
@@ -124,19 +132,21 @@ All commands run from the repository root unless noted.
 
    ```sh
    cd game && npm run spec:audit && cd ..
-   node tools/release/sync-summary-audit.mjs 54c8812a4d347066702755982f10717eadcac150 <suiteTests>
+   node tools/release/sync-summary-audit.mjs feba85022439607ea0b90246f15d9dcac282506a <suiteTests>
    KAC_RUNTIME_CODE_COMMIT=<RT> KAC_SERVED_VERSION_COMMIT=<R> \
-     node tools/release/build-runtime-equivalence.mjs <R> 3.131.0 artifacts/player-session-final/runtime-equivalence-<R8>.json 54c8812a4d347066702755982f10717eadcac150
-   python3 tools/release/finalize-docs-131.py 54c8812a4d347066702755982f10717eadcac150 <RT> 987b219080d89fa576536376dab039d1cbdf228b <R8> <suiteTests> <R>
+     node tools/release/build-runtime-equivalence.mjs <R> 3.131.0 artifacts/player-session-final/runtime-equivalence-<R8>.json feba85022439607ea0b90246f15d9dcac282506a
+   python3 tools/release/finalize-docs-131.py feba85022439607ea0b90246f15d9dcac282506a <RT> 01a99a7ede8292087ad618134ac3972de49188bf <R8> <suiteTests> <R>
    ```
 
-7. Run the full local suite and the strict evidence gate, then commit the
-   closing proof register `C` and push `C` so `E` and `C` land together:
+7. Commit the closing proof register `C` locally, then run the full local suite
+   and the strict evidence gate on `C` (the gate validates HEAD as the closing
+   register), amend `C` if a check fails and push `C` so `E` and `C` land
+   together:
 
    ```sh
-   cd game && npm test && npm run verify:evidence && node scripts/spec-audit.mjs --check && cd ..
    git add -A
    git commit -m "Close the 3.131.0 Prompt 7 proof register"
+   cd game && npm test && npm run verify:evidence && node scripts/spec-audit.mjs --check && cd ..
    ```
 
 8. Wait for the first-attempt `Game Browser E2E` matrix and both deploys, then
@@ -144,5 +154,5 @@ All commands run from the repository root unless noted.
 
    ```sh
    KAC_RUNTIME_CODE_COMMIT=<RT> KAC_SERVED_VERSION_COMMIT=<HEAD> \
-     node tools/release/build-runtime-equivalence.mjs <HEAD> 3.131.0 /tmp/runtime-equivalence-final.json <R> 54c8812a4d347066702755982f10717eadcac150
+     node tools/release/build-runtime-equivalence.mjs <HEAD> 3.131.0 /tmp/runtime-equivalence-final.json <R> feba85022439607ea0b90246f15d9dcac282506a
    ```

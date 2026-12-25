@@ -51,6 +51,22 @@ for (const shared of sharedCommits) {
     }
     treeHashesByCommit[shared] = trees;
 }
+// The runtime code commit is recorded even when it is not claimed as a shared
+// commit, so the evidence gate can compare its git runtime tree with the live
+// proof commit without widening the shared claim.
+if (!treeHashesByCommit[runtimeCodeCommit]) {
+    const trees = {};
+    for (const runtimePath of RUNTIME_TREE_PATHS) {
+        trees[runtimePath] = runtimeCodeCommit === commit
+            ? baseTrees[runtimePath]
+            : computeRuntimeTreeFingerprint(REPO, runtimeCodeCommit, runtimePath);
+        if (trees[runtimePath] !== baseTrees[runtimePath]) {
+            console.error(`runtime tree ${runtimePath} differs between ${commit} and runtime code commit ${runtimeCodeCommit}; equivalence refused`);
+            process.exit(1);
+        }
+    }
+    treeHashesByCommit[runtimeCodeCommit] = trees;
+}
 const HOSTS = {
     canonical: "https://kings-and-cards.pages.dev",
     mirror: "https://dulle1846.github.io/ulmweb",
