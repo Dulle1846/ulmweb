@@ -261,9 +261,9 @@ function ensureChunkPlaceholder(chunk) {
             if (sample.h >= chunk.sea) {
                 const variety = landscapeVarietyAt(wx, wy, sample);
                 if (variety) {
-                    red = red * 0.68 + variety.tint[0] * 0.32;
-                    green = green * 0.68 + variety.tint[1] * 0.32;
-                    blue = blue * 0.68 + variety.tint[2] * 0.32;
+                    red = red * 0.56 + variety.tint[0] * 0.44;
+                    green = green * 0.56 + variety.tint[1] * 0.44;
+                    blue = blue * 0.56 + variety.tint[2] * 0.44;
                 }
             }
             const i = (py * n + px) * 4;
@@ -389,10 +389,11 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
                     if (v01) { const vi = (v01 - 1) * 3; vr += LANDSCAPE_TINT_FLAT[vi]; vg += LANDSCAPE_TINT_FLAT[vi + 1]; vb += LANDSCAPE_TINT_FLAT[vi + 2]; vn++; }
                     if (v11) { const vi = (v11 - 1) * 3; vr += LANDSCAPE_TINT_FLAT[vi]; vg += LANDSCAPE_TINT_FLAT[vi + 1]; vb += LANDSCAPE_TINT_FLAT[vi + 2]; vn++; }
                     if (vn) {
-                        // Regional identity has to be visible at a glance: a
-                        // third of the palette tint separates moor, steppe,
-                        // ice, volcanic, valley and forest landscapes clearly.
-                        const varietyWash = 0.32;
+                        // Regional identity has to be visible at a glance:
+                        // a 44% wash of the palette tint separates moor,
+                        // steppe, ice, volcanic, valley, coast, dune and
+                        // forest landscapes clearly at region zoom.
+                        const varietyWash = 0.44;
                         red = red * (1 - varietyWash) + (vr / vn) * varietyWash;
                         green = green * (1 - varietyWash) + (vg / vn) * varietyWash;
                         blue = blue * (1 - varietyWash) + (vb / vn) * varietyWash;

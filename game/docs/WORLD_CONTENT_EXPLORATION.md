@@ -56,35 +56,49 @@ A 64-tile charted region has one **headline** landscape, built from five
 weighted probes (heart 4, four edge middles 2) and resolved across touching
 regions with the same priority tile, so touching regions rarely share a
 headline (the only ties are cramped regions with no free candidate). Cells
-inside a region boost the region's five-probe roll, and the region card, the
-TRAVEL landing view and the map normally name one landscape. The cell rule
-reads only probe pools and that roll, never a resolved headline.
+inside a region boost the region's five-probe roll, so a region usually reads
+as its headline on the map; the region card names that headline, while the
+ground right at the region heart (where TRAVEL TO REGION lands) is the
+landscape cell there, which can be a coast, river bend or lake pocket with its
+own label. The cell rule reads only probe pools and that roll, never a
+resolved headline.
 
-The chunk bake stays inside the low-end frame budget: `createLandscapeCellGrid`
-plans the centres of the cells around a chunk and leaves their choices
-unresolved, and `landscapeIndexFromCellGrid` resolves each cell the first time
-the sliced bake loop asks for it. A cold chunk therefore costs a few probe
-pools per slice instead of one blocking grid call: measured on the shipped
-profile the old eager rule blocked a cold chunk for 15-35 ms on a desktop CPU
-(108 ms terrain in the CI pan guard), while the lazy rule spends about 5 ms in
-total across slices with a first-slice burst under 3 ms. In the shipped seed 204 temperate
-inland world the player proof sweep (explored ground after a wide keyboard
-sweep) meets 16 of the 29 authored labels, with no contiguous run longer than
-two cells and one same-label neighbour pair, and ten different headlines
-across the entered land regions. `tests/world/world-content.test.js` pins the
-band at 15 or more labels, a longest run of at most two cells and eight or more
-region headlines, and checks that query order never changes a cell and that
-touching regions rarely share a headline (only a cramped region with no free
-candidate can repeat a neighbour).
+The chunk bake stays bounded: `createLandscapeCellGrid` plans the centres of
+the cells around a chunk and leaves their choices unresolved, and
+`landscapeIndexFromCellGrid` resolves each cell the first time the sliced bake
+loop asks for it. A cold chunk therefore resolves a few cells per slice instead
+of one blocking grid call, and a single cell lookup never walks more than
+seventeen cells within three cells of it, four deep. The live player proof
+pins the real low-end budget on both hosts: its exploration window stayed
+inside the 55 ms p95 / 50 long-task limit with the landscape bake running.
+In the shipped seed 204 temperate inland world the player proof sweep (explored
+ground after a wide keyboard sweep) meets 16 of the 29 authored labels, with no
+contiguous run longer than two cells and one same-label neighbour pair, and ten
+different headlines across the entered land regions.
+`tests/world/world-content.test.js` pins the band at 15 or more labels, a
+longest run of at most two cells and eight or more region headlines, and checks
+that query order never changes a cell and that touching regions rarely share a
+headline (only a cramped region with no free candidate can repeat a neighbour).
 Sites, routes, names, cultures and kingdoms come from their own hashes and stay
 byte-identical to 3.131.0, so existing saves keep every placed site; only the
 landscape label, headline and tint refresh (section 9).
 
-`js/world/chunk-store.js` mixes a smoothed 32% wash of the four nearest grid
+`js/world/chunk-store.js` mixes a smoothed 44% wash of the four nearest grid
 samples into the frontier bake only, so neighbouring landscapes of the same
 base biome still read as different ground at region zoom; legacy samples and
-open water store 0 and stay pixel-identical. `tests/world/world-content.test.js`
-observes all 29 variants across the shipped climates.
+open water store 0 and stay pixel-identical. The 29 palette tints are spread
+across the hue and value range (deep forest and pine greens, pale mixed
+woodland, fresh rolling hills, blue-grey cliff coasts, slate subalpine, warm
+sand dunefields, dry steppe and savanna golds, ice blue, basalt, lake and
+fjord blues) so a temperate inland world already shows clearly different
+ground between its dune, hill, mixed-woodland and cliff regions. The player
+proof compares the clean-ground colour of its four landscape stills and
+requires every pair to differ by at least 15 RGB units, and it travels to
+four regions whose card headlines differ, whose landing ground at the region
+heart differs too, and whose ground tints sit at least 45 RGB units apart (a
+looser spread is accepted when fewer than three regions qualify).
+`tests/world/world-content.test.js` observes all 29 variants across the
+shipped climates.
 
 ## 2. Rare places and natural wonders
 
@@ -208,10 +222,39 @@ a cream ring. Marker opacity follows the real fog tier of the site tile
 (`visible` 1.0 down to `farKnown` 0.62), tiles that are still unknown draw
 nothing, and the legacy heartland keeps no markers. Site names sit in dark
 name plates beside the nearest markers in every band (up to 5 close, 3 at
-landscape zoom, 4 at overview, skipping overlaps) and step aside while the map
-pans. `worldContentMarkerSummary(zoom, cam, canvas)` reports what the pass
-draws at the live view; the player proof reads it with a canvas pixel probe at
-overview, landscape and close zoom.
+landscape zoom, 4 at overview) and step aside while the map pans.
+
+The painter and the summary share one layout pass,
+`worldContentMarkerLayout(zoom, cam, canvas)`: it fixes each marker's ink
+position and ring radius, measures each label with the same font string the
+painter uses, and places plates nearest-first. A plate is accepted only when it
+lies whole inside the canvas, clear of every opaque UI plate over the map
+(zoom toolbar, world-map inset, atlas plaque and legend, map-layer legend,
+placement status, hint box, event notice and dialogs) and clear of the plates
+already placed; it tries the right side, the left side, above and below, and
+is clamped inward near an edge instead of being clipped, and a plate that
+slides over its own marker is rejected. Markers wholly inside the canvas and
+not under an overlay plate are counted as on screen; markers that leave the
+canvas or sit under an overlay are still painted where visible but are never
+counted as drawn, labelled or named.
+
+`worldContentMarkerSummary(zoom, cam, canvas)` reads that same layout and
+reports the band, the painted, on-screen, covered and off-screen counts, the
+kinds and resolved split of the counted markers, the label names, the label
+plate boxes, the overlay rectangles it read and one row per marker
+(`onScreen`, `covered`, `visible`, `label`, `px`, `py`, `radius`). The player
+proof asserts on this summary: only on-screen, uncovered markers are counted;
+every label plate of the overview, landscape, close, returned-site and
+reloaded-site stills lies inside the viewport and clear of the overlays; the
+overview still is captured with no event card or dialog over the map; the
+returned and reloaded stills (09 and 10) show the resolved site's marker, label
+and resolved ring whole inside the map canvas, with the camera framed in the
+proof driver through the real GO button and zoom preset and confirmed by a
+canvas pixel probe on that exact marker. Before the overview still the driver
+steps the real pan keys until the busiest cluster of known sites sits
+mid-canvas, so still 01 always centres a real cluster of wonders, traces and
+settlements. The proof also compares a clean-ground colour signature across
+the four landscape stills.
 
 The Explore deck section (`js/presentation/exploration-panel.js`, styles in
 `css/exploration.css`) sits directly under the Royal expeditions intro and
@@ -243,16 +286,23 @@ the same headline as the map.
   wonder reachability and weighted share across 14 climates, route hints and
   region key alignment, the seed 204 temperate inland sweep (15+ labels, no
   run longer than two cells, lake and wetland pockets present), order
-  independence, the touching-region headline repeat rate, and the marker summary at
-  overview, landscape and close zoom.
+  independence, the touching-region headline repeat rate, the marker summary at
+  overview, landscape and close zoom, and the shared marker layout: on-screen
+  and overlay-covered counts, label plates kept whole inside the canvas and
+  clear of overlays, edge labels flipping left, off-screen sites never counted
+  or labelled, and labels stepping aside while panning.
 - `tests/systems/exploration.test.js`: frontier sync, progress, all six fog
   tiers, unload-safe restore, malformed save rejection, staff, expedition
   costs/timing/reveals, once-only site payouts and unlocks, ground discovery of
   a hidden site, snapshot shape, bounded sync budget and annual rewards.
 - `tests/browser/p7-world-content-proof.mjs`: player-visible proof on both
-  hosts (wide keyboard sweep, landscape variety over explored cells, overview
-  and landscape marker summaries with canvas pixel probes, Explore deck,
-  STUDY/EXPLORE/CONTACT and GO travel, per-row resolution stills that must
-  differ from each other, the Great Waterfall frontier-hamlet capture,
-  landscape comparison shots, staff, all three expeditions, six fog tiers,
-  chunk unload, save export, reload and import) with low-end budget checks.
+  hosts (wide keyboard sweep after dismissing the event card, landscape variety
+  over explored cells, overview and landscape marker summaries that count only
+  on-screen uncovered markers with plates clear of overlays and canvas pixels
+  probed on a visible marker, Explore deck, STUDY/EXPLORE/CONTACT and GO
+  travel, per-row resolution stills that must differ from each other, the
+  Great Waterfall frontier-hamlet capture, landscape comparison shots whose
+  ground colours must differ, on-screen containment and pixel probes for the
+  returned-site still 09 and the reloaded-site still 10, staff, all three
+  expeditions, six fog tiers, chunk unload, save export, reload and import)
+  with low-end budget checks.

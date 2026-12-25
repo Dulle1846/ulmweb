@@ -580,8 +580,81 @@ function drawBadgeMarker(ctx, site, x, y, radius, style) {
     drawKindMark(ctx, site.kind, x, y, radius * 0.46, style);
 }
 
-// Every known site in view that has left the unknown fog, nearest to the view
-// centre first so labels always land on what the player is looking at.
+// ── one layout pass for the painter and the summary ────────────────────────
+// The canvas painter and worldContentMarkerSummary both call the layout below,
+// so a marker or label the summary reports is exactly what the player sees:
+// the same view cull, the same ink radii, the same text measurement and the
+// same placement rules.
+//
+// Opaque UI plates sit over the map canvas. A marker or label under one of
+// them is not "on screen" for the player, so the layout keeps every label
+// plate clear of them and the summary never counts what they hide.
+const MARKER_OVERLAY_SELECTORS = [
+    ".zoom-panel", ".minimap-frame", ".stage-topline", ".stage-compass",
+    ".atlas-cartouche", ".atlas-legend", "#map-layer-legend", "#placement-status",
+    "#hint-box", "#performance-hud", "#event-notification", ".big-message",
+    ".event-overlay", "#realm-event", ".realm-event-panel"
+].join(",");
+const OVERLAY_CACHE_MS = 160;
+const EMPTY_RECTS = Object.freeze([]);
+let overlayCache = { canvas: null, key: "", at: -Infinity, rects: EMPTY_RECTS };
+let labelMeasureCanvas = null;
+
+/**
+ * Opaque DOM plates over the map canvas, as rectangles in canvas backing
+ * pixels. The paint path reuses a short cache; the summary asks for a fresh
+ * read so its counts always match the frame the player is looking at.
+ */
+function markerOverlayRects(canvas, fresh = false) {
+    if (typeof document === "undefined" || !canvas || typeof canvas.getBoundingClientRect !== "function") return EMPTY_RECTS;
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const key = `${canvas.width}x${canvas.height}:${canvas.clientWidth}x${canvas.clientHeight}`;
+    if (!fresh && overlayCache.canvas === canvas && overlayCache.key === key && now - overlayCache.at < OVERLAY_CACHE_MS) return overlayCache.rects;
+    const box = canvas.getBoundingClientRect();
+    const rects = [];
+    if (box.width > 0 && box.height > 0 && canvas.width > 0 && canvas.height > 0) {
+        const kx = canvas.width / box.width, ky = canvas.height / box.height;
+        const win = canvas.ownerDocument?.defaultView || (typeof window !== "undefined" ? window : null);
+        for (const el of document.querySelectorAll(MARKER_OVERLAY_SELECTORS)) {
+            if (el.hidden) continue;
+            const style = win?.getComputedStyle ? win.getComputedStyle(el) : null;
+            if (style && (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) < 0.05)) continue;
+            const rect = el.getBoundingClientRect();
+            if (rect.width < 2 || rect.height < 2) continue;
+            const l = (rect.left - box.left) * kx, t = (rect.top - box.top) * ky;
+            const r = (rect.right - box.left) * kx, b = (rect.bottom - box.top) * ky;
+            if (r <= 0 || b <= 0 || l >= canvas.width || t >= canvas.height) continue;
+            rects.push({ l: Math.max(0, l), t: Math.max(0, t), r: Math.min(canvas.width, r), b: Math.min(canvas.height, b) });
+        }
+    }
+    const frozen = rects.length ? Object.freeze(rects.map(rect => Object.freeze(rect))) : EMPTY_RECTS;
+    overlayCache = { canvas, key, at: now, rects: frozen };
+    return frozen;
+}
+
+function markerLabelFont(scale) {
+    const px = Math.max(9, Math.round(LABEL_CSS_PX * scale));
+    return { px, font: `600 ${px}px system-ui, sans-serif` };
+}
+
+// The summary measures with a scratch 2D context that carries the exact font
+// string of the painter, so plate widths match to the pixel. Node unit tests
+// have no DOM: the painter never runs there and a stable estimate keeps the
+// fitting rules testable.
+function offscreenLabelMeasure(font, px) {
+    if (typeof document !== "undefined") {
+        if (!labelMeasureCanvas) labelMeasureCanvas = document.createElement("canvas");
+        const measureCtx = labelMeasureCanvas.getContext("2d");
+        if (measureCtx) {
+            measureCtx.font = font;
+            return text => measureCtx.measureText(text).width;
+        }
+    }
+    return text => text.length * px * 0.58;
+}
+
+// Every known site that has left the unknown fog, nearest to the view centre
+// first so labels always land on what the player is looking at.
 function collectWorldContentMarkers(zoom, cam, canvas) {
     const ex = state.exploration;
     if (!ex || !ex.sites || !state.frontier?.enabled) return null;
@@ -612,109 +685,188 @@ function collectWorldContentMarkers(zoom, cam, canvas) {
     return { cellPx, band: markerBandFor(cellPx), viewW, viewH, markers };
 }
 
-/**
- * What the marker pass draws at the current view: band, marker count, kinds,
- * resolved split and the labels that fit. The player proof reads this next to
- * the rendered frame so a vanished marker is caught by assertion.
- */
-export function worldContentMarkerSummary(zoom = state.zoom, cam = state.camera, canvas = state.canvas) {
-    const view = collectWorldContentMarkers(zoom, cam, canvas);
-    if (!view) return null;
-    const scale = markerViewScale(canvas);
-    const limit = LABEL_LIMITS[view.band];
-    const panning = state.mapPanning === true;
-    const kinds = { wonder: 0, trace: 0, settlement: 0 };
-    let resolved = 0;
-    for (const entry of view.markers) {
-        kinds[entry.site.kind] = (kinds[entry.site.kind] || 0) + 1;
-        if (entry.site.resolved) resolved++;
+// The single layout pass. For each collected marker it records the exact ink
+// position and radius, whether the whole marker sits inside the canvas
+// (`onScreen`) and whether an overlay plate hides it (`covered`). Labels are
+// placed nearest-first for `visible` markers only, and a plate is accepted
+// only when it lies whole inside the canvas, clear of every overlay and clear
+// of every plate already placed.
+function layoutMarkerPass(view, scale, measure, overlays, showLabels) {
+    const { cellPx, band, viewW, viewH, markers } = view;
+    const { px: labelFont, font } = markerLabelFont(scale);
+    const pipRadius = PIP_CSS_RADIUS * scale;
+    const badgeRadius = BADGE_CSS_RADIUS * scale;
+    const glyphRadius = Math.max(GLYPH_CSS_MIN, Math.min(GLYPH_CSS_MAX, cellPx * 0.26)) * scale;
+    const padX = 5 * scale;
+    const plateH = Math.round(labelFont + 7 * scale);
+    const labelLimit = LABEL_LIMITS[band];
+    const edge = 2 * scale;
+    const rects = overlays || EMPTY_RECTS;
+    const hitsOverlay = box => rects.some(o => box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t);
+    const rows = [];
+    for (const entry of markers) {
+        const { site, tier, sx, sy } = entry;
+        // Ring radius plus its stroke: close glyphs draw their ring at 1.85r,
+        // badges draw their ring at 1.5r with a stroke.
+        const radius = band === "close" ? glyphRadius * 1.95 : (band === "landscape" ? badgeRadius : pipRadius) * 1.65;
+        const disc = { l: sx - radius, t: sy - radius, r: sx + radius, b: sy + radius };
+        const onScreen = disc.l >= 0 && disc.r <= viewW && disc.t >= 0 && disc.b <= viewH;
+        const covered = rects.some(o => disc.l < o.r && disc.r > o.l && disc.t < o.b && disc.b > o.t);
+        rows.push({
+            site, key: site.key, kind: site.kind, typeId: site.typeId,
+            name: String(site.name || site.label || ""),
+            x: site.x, y: site.y, px: sx, py: sy,
+            sx: Math.round(sx * 10) / 10, sy: Math.round(sy * 10) / 10,
+            radius: Math.round(radius * 100) / 100,
+            resolved: site.resolved === true, tier,
+            onScreen, covered, visible: onScreen && !covered, label: null
+        });
     }
-    const rows = view.markers.map(entry => ({
-        key: entry.site.key, kind: entry.site.kind, typeId: entry.site.typeId, name: String(entry.site.name || entry.site.label || ""),
-        x: entry.site.x, y: entry.site.y, sx: Math.round(entry.sx * 10) / 10, sy: Math.round(entry.sy * 10) / 10,
-        resolved: entry.site.resolved === true, tier: entry.tier
-    }));
-    // Mirrors the label pass: nearest unlabelled markers first, skip overlaps.
-    const placed = [];
     const labels = [];
-    if (!panning) {
-        for (const entry of rows) {
-            if (labels.length >= limit) break;
-            let text = entry.name.length > 26 ? entry.name.slice(0, 25) + "\u2026" : entry.name;
-            let width = text.length * LABEL_CSS_PX * scale * 0.56 + 10 * scale;
-            const ax = entry.sx, ay = entry.sy;
-            let lx = ax + (view.band === "close" ? (Math.max(5, Math.min(GLYPH_CSS_MAX, view.cellPx * 0.26)) * scale) * 1.9 + 6 * scale : (view.band === "landscape" ? BADGE_CSS_RADIUS : PIP_CSS_RADIUS) * scale * 1.5 + 6 * scale);
-            if (lx + width > view.viewW - 4 * scale) lx = view.viewW - 4 * scale - width;
-            const ly = ay - (LABEL_CSS_PX * 0.72) * scale;
-            const box = { l: lx - 3 * scale, t: ly - 2 * scale, r: lx + width + 3 * scale, b: ly + (LABEL_CSS_PX + 4) * scale };
-            if (placed.some(rect => box.l < rect.r && box.r > rect.l && box.t < rect.b && box.b > rect.t)) continue;
+    const placed = [];
+    if (showLabels) {
+        const gap = (band === "close" ? glyphRadius * 1.9 : (band === "landscape" ? badgeRadius : pipRadius) * 1.5) + 6 * scale;
+        const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
+        const maxLeft = viewW - edge, maxTop = viewH - edge;
+        for (const row of rows) {
+            if (labels.length >= labelLimit) break;
+            if (!row.visible) continue;
+            // Only a name too long for most of the map width is shortened,
+            // and then only as far as needed: a long site name keeps every
+            // letter that fits instead of hitting a fixed character cap.
+            const maxPlateW = Math.max(1, (viewW - edge * 2) * 0.82);
+            let text = row.name;
+            let width = Math.max(1, measure(text)) + padX * 2;
+            for (let cut = row.name.length; cut > 6 && width > maxPlateW; cut--) {
+                text = row.name.slice(0, cut - 1).trimEnd() + "\u2026";
+                width = Math.max(1, measure(text)) + padX * 2;
+            }
+            if (width > viewW - edge * 2 || plateH > viewH - edge * 2) continue;
+            const midY = row.py - plateH / 2;
+            // Beside the marker first (right, then left), then above and below;
+            // each candidate is clamped inside the canvas so a plate that sits
+            // near an edge is moved inward instead of being clipped.
+            const candidates = [
+                [row.px + gap, midY], [row.px - gap - width, midY],
+                [row.px - width / 2, row.py - gap - plateH], [row.px - width / 2, row.py + gap],
+                [row.px + gap, row.py - gap - plateH], [row.px - gap - width, row.py - gap - plateH],
+                [row.px + gap, row.py + gap], [row.px - gap - width, row.py + gap]
+            ];
+            let box = null;
+            for (const [cx, cy] of candidates) {
+                const l = clamp(cx, edge, Math.max(edge, maxLeft - width));
+                const t = clamp(cy, edge, Math.max(edge, maxTop - plateH));
+                const candidate = { l, t, r: l + width, b: t + plateH };
+                // A clamped plate must never slide across its own marker.
+                if (row.px + row.radius > candidate.l - 1 && row.px - row.radius < candidate.r + 1
+                    && row.py + row.radius > candidate.t - 1 && row.py - row.radius < candidate.b + 1) continue;
+                if (hitsOverlay(candidate)) continue;
+                if (placed.some(rect => candidate.l < rect.r && candidate.r > rect.l && candidate.t < rect.b && candidate.b > rect.t)) continue;
+                box = candidate;
+                break;
+            }
+            if (!box) continue;
             placed.push(box);
-            labels.push(entry.name);
+            row.label = text;
+            labels.push({ key: row.key, name: row.name, text, box, tier: row.tier, kind: row.kind, resolved: row.resolved });
         }
     }
     return {
-        band: view.band, cellPx: Math.round(view.cellPx * 100) / 100, renderScale: Math.round(scale * 100) / 100,
-        viewport: { w: view.viewW, h: view.viewH }, drawn: rows.length, kinds, resolved, unresolved: rows.length - resolved,
-        labelLimit: limit, labels, panning, markers: rows
+        band, cellPx, viewW, viewH, scale, labelFont, font, padX, plateH, labelLimit,
+        pipRadius, badgeRadius, glyphRadius, showLabels: Boolean(showLabels), rows, labels, overlays: rects
+    };
+}
+
+/**
+ * The marker layout at one view, as a plain object. Both the canvas painter
+ * and worldContentMarkerSummary call this function. `options.measure(text)`
+ * returns the label width in canvas pixels for the label font; without it the
+ * layout measures with an offscreen 2D context that carries the same font.
+ * `options.overlays` (canvas-pixel rectangles) replaces the DOM overlay read
+ * for tests; otherwise the opaque UI plates over the canvas are read live.
+ */
+export function worldContentMarkerLayout(zoom = state.zoom, cam = state.camera, canvas = state.canvas, options = {}) {
+    const view = collectWorldContentMarkers(zoom, cam, canvas);
+    if (!view) return null;
+    const scale = markerViewScale(canvas);
+    const { px: labelFont, font } = markerLabelFont(scale);
+    const measure = typeof options.measure === "function" ? options.measure : offscreenLabelMeasure(font, labelFont);
+    const overlays = Array.isArray(options.overlays) ? options.overlays : markerOverlayRects(canvas, options.freshOverlays === true);
+    const panning = options.panning === undefined ? state.mapPanning === true : options.panning === true;
+    return layoutMarkerPass(view, scale, measure, overlays, !panning);
+}
+
+/**
+ * What the marker pass paints at the current view: band, the markers counted
+ * on screen (inside the canvas and clear of overlay plates), kinds, resolved
+ * split and the label plates that fit. The player proof reads this next to
+ * the rendered frame, and it comes from the same layout pass as the painter.
+ */
+export function worldContentMarkerSummary(zoom = state.zoom, cam = state.camera, canvas = state.canvas) {
+    const layout = worldContentMarkerLayout(zoom, cam, canvas, { freshOverlays: true });
+    if (!layout) return null;
+    const kinds = { wonder: 0, trace: 0, settlement: 0 };
+    let resolved = 0, offscreen = 0, covered = 0;
+    for (const row of layout.rows) {
+        if (!row.onScreen) { offscreen++; continue; }
+        if (row.covered) { covered++; continue; }
+        kinds[row.kind] = (kinds[row.kind] || 0) + 1;
+        if (row.resolved) resolved++;
+    }
+    const drawn = layout.rows.length - offscreen - covered;
+    const round2 = value => Math.round(value * 100) / 100;
+    return {
+        band: layout.band, cellPx: Math.round(layout.cellPx * 100) / 100, renderScale: Math.round(layout.scale * 100) / 100,
+        viewport: { w: layout.viewW, h: layout.viewH },
+        drawn, painted: layout.rows.length, offscreen, covered,
+        kinds, resolved, unresolved: drawn - resolved,
+        labelLimit: layout.labelLimit, labels: layout.labels.map(entry => entry.name),
+        labelBoxes: layout.labels.map(entry => ({
+            key: entry.key, name: entry.name, l: round2(entry.box.l), t: round2(entry.box.t), r: round2(entry.box.r), b: round2(entry.box.b)
+        })),
+        overlays: layout.overlays.map(rect => ({ left: round2(rect.l), top: round2(rect.t), right: round2(rect.r), bottom: round2(rect.b) })),
+        panning: !layout.showLabels,
+        markers: layout.rows.map(row => ({
+            key: row.key, kind: row.kind, typeId: row.typeId, name: row.name, x: row.x, y: row.y,
+            sx: row.sx, sy: row.sy, px: Math.round(row.px * 100) / 100, py: Math.round(row.py * 100) / 100, radius: row.radius,
+            resolved: row.resolved, tier: row.tier, onScreen: row.onScreen, covered: row.covered, visible: row.visible, label: row.label
+        }))
     };
 }
 
 export function drawWorldContentMarkers(ctx, zoom, cam, canvas) {
-    const view = collectWorldContentMarkers(zoom, cam, canvas);
-    if (!view || !ctx) return 0;
-    const { cellPx, band, viewW, viewH, markers } = view;
+    if (!ctx) return 0;
     const scale = markerViewScale(canvas);
-    const pipRadius = PIP_CSS_RADIUS * scale;
-    const badgeRadius = BADGE_CSS_RADIUS * scale;
-    const glyphRadius = Math.max(GLYPH_CSS_MIN, Math.min(GLYPH_CSS_MAX, cellPx * 0.26)) * scale;
-    const labelFont = Math.max(9, Math.round(LABEL_CSS_PX * scale));
-    const labelLimit = LABEL_LIMITS[band];
-    const showLabels = state.mapPanning !== true;
-    let drawn = 0;
     ctx.save();
+    // Measure with the exact context and font that paint the plates, so the
+    // shared layout places labels at the widths the player sees.
+    ctx.font = markerLabelFont(scale).font;
+    const layout = worldContentMarkerLayout(zoom, cam, canvas, { measure: text => ctx.measureText(text).width });
+    if (!layout) { ctx.restore(); return 0; }
+    const { band, rows, labels, glyphRadius, badgeRadius, pipRadius, plateH, padX } = layout;
     ctx.textBaseline = "middle";
     // Paint farthest markers first so the nearest one sits on top.
-    for (let i = markers.length - 1; i >= 0; i--) {
-        const { site, tier, sx, sy } = markers[i];
-        const style = KIND_STYLE[site.kind] || KIND_STYLE.trace;
-        const alpha = TIER_ALPHA[tier] ?? 0.8;
-        ctx.globalAlpha = site.resolved ? Math.min(alpha, 0.9) : alpha;
-        if (band === "close") drawMarkerGlyph(ctx, site, sx, sy, glyphRadius);
-        else drawBadgeMarker(ctx, site, sx, sy, band === "landscape" ? badgeRadius : pipRadius, style);
-        drawn++;
+    for (let i = rows.length - 1; i >= 0; i--) {
+        const row = rows[i];
+        const style = KIND_STYLE[row.kind] || KIND_STYLE.trace;
+        const alpha = TIER_ALPHA[row.tier] ?? 0.8;
+        ctx.globalAlpha = row.resolved ? Math.min(alpha, 0.9) : alpha;
+        if (band === "close") drawMarkerGlyph(ctx, row.site, row.px, row.py, glyphRadius);
+        else drawBadgeMarker(ctx, row.site, row.px, row.py, band === "landscape" ? badgeRadius : pipRadius, style);
     }
-    if (showLabels && markers.length) {
-        ctx.font = `600 ${labelFont}px system-ui, sans-serif`;
-        const padX = 5 * scale;
-        const plateH = Math.round(labelFont + 7 * scale);
-        const placed = [];
-        let labelled = 0;
-        for (const { site, tier, sx, sy } of markers) {
-            if (labelled >= labelLimit) break;
-            const style = KIND_STYLE[site.kind] || KIND_STYLE.trace;
-            const name = String(site.name || site.label || "");
-            const text = name.length > 26 ? name.slice(0, 25) + "\u2026" : name;
-            const width = ctx.measureText(text).width;
-            const gap = (band === "close" ? glyphRadius * 1.9 : (band === "landscape" ? badgeRadius : pipRadius) * 1.5) + 6 * scale;
-            let lx = sx + gap;
-            if (lx + width + padX * 2 > viewW - 4 * scale) lx = Math.max(4 * scale, sx - gap - width - padX * 2);
-            const ly = sy - plateH / 2;
-            // Skip a label that would sit on a label already drawn; the next
-            // nearest marker gets its turn so the count still fills up.
-            const box = { l: lx, t: ly, r: lx + width + padX * 2, b: ly + plateH };
-            if (placed.some(rect => box.l < rect.r && box.r > rect.l && box.t < rect.b && box.b > rect.t)) continue;
-            placed.push(box);
-            labelled++;
-            ctx.globalAlpha = tier === "visible" ? 0.95 : 0.84;
-            ctx.fillStyle = "rgba(14, 16, 12, 0.82)";
-            ctx.fillRect(box.l, box.t, width + padX * 2, plateH);
-            ctx.strokeStyle = site.resolved ? "rgba(160, 150, 120, 0.5)" : "rgba(228, 189, 114, 0.7)";
-            ctx.lineWidth = Math.max(1, 1.1 * scale);
-            ctx.strokeRect(box.l, box.t, width + padX * 2, plateH);
-            ctx.fillStyle = style.fill;
-            ctx.fillText(text, lx + padX, sy + 0.5);
-        }
+    for (const entry of labels) {
+        const { box } = entry;
+        const style = KIND_STYLE[entry.kind] || KIND_STYLE.trace;
+        const width = box.r - box.l;
+        ctx.globalAlpha = entry.tier === "visible" ? 0.95 : 0.84;
+        ctx.fillStyle = "rgba(14, 16, 12, 0.82)";
+        ctx.fillRect(box.l, box.t, width, plateH);
+        ctx.strokeStyle = entry.resolved ? "rgba(160, 150, 120, 0.5)" : "rgba(228, 189, 114, 0.7)";
+        ctx.lineWidth = Math.max(1, 1.1 * layout.scale);
+        ctx.strokeRect(box.l, box.t, width, plateH);
+        ctx.fillStyle = style.fill;
+        ctx.fillText(entry.text, box.l + padX, box.t + plateH / 2 + 0.5);
     }
     ctx.restore();
-    return drawn;
+    return rows.length;
 }

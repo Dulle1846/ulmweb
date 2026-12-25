@@ -366,3 +366,82 @@ test("marker summary keeps sites drawn in the overview, landscape and close zoom
     const gated = worldContentMarkerSummary(0.1764, { x: 560 * 8.47, y: 560 * 8.47 }, canvas);
     assert.equal(gated.drawn, 0, "unknown ground never draws a marker");
 });
+
+test("one marker layout feeds the painter and the summary, counts only on-screen uncovered markers and keeps labels inside the canvas and clear of overlay plates", async () => {
+    await setupInland204();
+    const { state: live } = await import("../../js/core/state.js");
+    const { worldContentMarkerLayout } = await import("../../js/presentation/rendering/world-content-render.js");
+    const frontierMod = await import("../../js/world/frontier.js");
+    frontierMod.resetFrontierState({ mode: "endless" });
+    frontierMod.ensureFrontierState();
+    live.exploration = {
+        sites: {
+            "3,2|wonder:3,2:0": { key: "3,2|wonder:3,2:0", kind: "wonder", typeId: "great-waterfall", name: "Great Waterfall of DawnWatch", x: 200, y: 156, known: true, resolved: true },
+            "3,2|trace:3,2:2": { key: "3,2|trace:3,2:2", kind: "trace", typeId: "pilgrimage-site", name: "Pilgrimage Site", x: 204, y: 161, known: true, resolved: false },
+            "3,2|settlement:3,2:1": { key: "3,2|settlement:3,2:1", kind: "settlement", typeId: "fishing-village", name: "Gormmere", x: 207, y: 165, known: true, resolved: false },
+            "3,2|trace:3,2:5": { key: "3,2|trace:3,2:5", kind: "trace", typeId: "old-monastery", name: "Old Monastery", x: 208, y: 146, known: true, resolved: false }
+        },
+        regions: { "3,2": { observed: true, explored: 400 }, "4,2": { observed: true, explored: 400 } }
+    };
+    const canvas = { width: 840, height: 1260, clientWidth: 600 };
+    const zoom = 0.1764;
+    const cellPx = 48 * zoom;
+    const cam = { x: 190 * cellPx, y: 145 * cellPx };
+    const measure = text => text.length * 6;
+    const at = (x, y) => ({ x: (x + 0.5) * cellPx - cam.x, y: (y + 0.5) * cellPx - cam.y });
+    const inside = (box, w, h) => box.l >= 0 && box.t >= 0 && box.r <= w && box.b <= h;
+    const clearOf = (box, rect) => box.r <= rect.l || box.l >= rect.r || box.b <= rect.t || box.t >= rect.b;
+
+    const plain = worldContentMarkerLayout(zoom, cam, canvas, { overlays: [], measure, panning: false });
+    assert.equal(plain.rows.length, 4, "all four known sites in view are collected");
+    assert.equal(plain.rows.filter(row => row.visible).length, 4, "all four markers are on screen and uncovered without overlays");
+    assert.equal(plain.labels.length, 4, "four labels fit the overview limit");
+    for (const entry of plain.labels) assert.ok(inside(entry.box, canvas.width, canvas.height), "label plate inside the canvas: " + JSON.stringify(entry.box));
+
+    // An overlay plate over the nearest marker hides it from the count, and
+    // its label steps aside for the other markers.
+    const near = at(200, 156);
+    const overlay = { l: near.x - 14, t: near.y - 14, r: near.x + 64, b: near.y + 16 };
+    const covered = worldContentMarkerLayout(zoom, cam, canvas, { overlays: [overlay], measure, panning: false });
+    const hidden = covered.rows.find(row => row.key === "3,2|wonder:3,2:0");
+    assert.equal(hidden.onScreen, true);
+    assert.equal(hidden.covered, true);
+    assert.equal(hidden.visible, false, "a marker under an overlay plate is not counted as visible");
+    assert.equal(hidden.label, null);
+    assert.equal(covered.rows.filter(row => row.visible).length, 3);
+    assert.equal(covered.labels.length, 3);
+    assert.ok(!covered.labels.some(entry => entry.key === hidden.key), "a covered marker is not labelled");
+    assert.ok(covered.labels.some(entry => entry.key === "3,2|trace:3,2:5"), "the remaining markers keep their labels");
+    for (const entry of covered.labels) {
+        assert.ok(inside(entry.box, canvas.width, canvas.height), "every label plate lies whole inside the canvas: " + JSON.stringify(entry.box));
+        assert.ok(clearOf(entry.box, overlay), "every label plate stays clear of the overlay: " + JSON.stringify(entry.box));
+    }
+
+    // A label beside a marker near the right edge flips to the left and stays
+    // inside the canvas instead of being clamped over its own marker or clipped.
+    const baseSites = live.exploration.sites;
+    live.exploration.sites = { "4,2|settlement:4,2:7": { key: "4,2|settlement:4,2:7", kind: "settlement", typeId: "harbor-city", name: "Abandoned Harbor", x: 284, y: 146, known: true, resolved: false } };
+    const edge = worldContentMarkerLayout(zoom, cam, canvas, { overlays: [], measure, panning: false });
+    const edgeRow = edge.rows.find(row => row.key === "4,2|settlement:4,2:7");
+    assert.equal(edgeRow.onScreen, true);
+    assert.ok(edgeRow.label, "the edge marker keeps a label");
+    const edgePlate = edge.labels.find(entry => entry.key === edgeRow.key);
+    assert.ok(inside(edgePlate.box, canvas.width, canvas.height), "the edge label stays inside the canvas: " + JSON.stringify(edgePlate.box));
+    assert.ok(edgePlate.box.r <= edgeRow.px - edgeRow.radius + 1, "the edge label sits left of its marker, not over it: " + JSON.stringify({ box: edgePlate.box, px: edgeRow.px, r: edgeRow.radius }));
+
+    // A site just above the canvas edge is collected by the two-tile margin
+    // but is not on screen, so it is never counted or labelled.
+    live.exploration.sites = { ...baseSites, "3,2|trace:3,2:9": { key: "3,2|trace:3,2:9", kind: "trace", typeId: "monastery", name: "Edge Monastery", x: 200, y: 143, known: true, resolved: false } };
+    const off = worldContentMarkerLayout(zoom, cam, canvas, { overlays: [], measure, panning: false });
+    const offRow = off.rows.find(row => row.key === "3,2|trace:3,2:9");
+    assert.ok(offRow, "off-screen site collected: " + JSON.stringify(off.rows.map(row => [row.key, row.sx, row.sy, row.tier, row.onScreen])) + " canvas " + JSON.stringify({ w: canvas.width, h: canvas.height, zoom }));
+    assert.equal(offRow.onScreen, false, "a marker outside the canvas is off screen");
+    assert.equal(offRow.visible, false);
+    assert.equal(offRow.label, null);
+    assert.ok(!off.labels.some(entry => entry.key === offRow.key), "an off-screen marker is not labelled");
+
+    // While panning, markers stay and labels step aside.
+    const panning = worldContentMarkerLayout(zoom, cam, canvas, { overlays: [], measure, panning: true });
+    assert.equal(panning.rows.length, off.rows.length);
+    assert.equal(panning.labels.length, 0);
+});

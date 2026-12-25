@@ -71,9 +71,9 @@ const POCKET_TILT = Object.freeze({
     "salt-marshes": 1.4
 });
 
-// Five region probes: the heart speaks loudest and the four edge midpoints
-// soften it. Five probes keep a cold region pool cheap while still reading
-// every shore and pocket that can host the headline.
+// Five weighted region probes: the heart at weight 4 and the four edge
+// midpoints at weight 2. Five probes keep a cold region pool cheap while still
+// reading every shore and pocket that can host the headline.
 const REGION_PROBES = Object.freeze([
     [32, 32, 4], [32, 6, 2], [6, 32, 2], [58, 32, 2], [32, 58, 2]
 ]);

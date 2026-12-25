@@ -54,16 +54,37 @@ for (const side of ["canonical", "mirror"]) {
         markers: proof.checks?.markers ? {
             overview: {
                 band: proof.checks.markers.overview?.band, cellPx: proof.checks.markers.overview?.cellPx,
-                drawn: proof.checks.markers.overview?.drawn, kinds: proof.checks.markers.overview?.kinds || null,
-                labels: proof.checks.markers.overview?.labels?.length || 0, pixelDiff: proof.checks.markers.overview?.pixel?.meanDiff ?? null,
+                painted: proof.checks.markers.overview?.painted, drawn: proof.checks.markers.overview?.drawn,
+                covered: proof.checks.markers.overview?.covered, offscreen: proof.checks.markers.overview?.offscreen,
+                kinds: proof.checks.markers.overview?.kinds || null,
+                labels: proof.checks.markers.overview?.labels?.length || 0, labelNames: proof.checks.markers.overview?.labels || [],
+                pixelDiff: proof.checks.markers.overview?.pixel?.meanDiff ?? null,
+                eventCardAtCapture: proof.checks.markers.overview?.atCapture?.eventCard ?? null,
             },
             landscape: {
                 band: proof.checks.markers.landscape?.band, cellPx: proof.checks.markers.landscape?.cellPx,
-                drawn: proof.checks.markers.landscape?.drawn, labels: proof.checks.markers.landscape?.labels?.length || 0,
+                painted: proof.checks.markers.landscape?.painted, drawn: proof.checks.markers.landscape?.drawn,
+                covered: proof.checks.markers.landscape?.covered, offscreen: proof.checks.markers.landscape?.offscreen,
+                labels: proof.checks.markers.landscape?.labels?.length || 0, labelNames: proof.checks.markers.landscape?.labels || [],
                 pixelDiff: proof.checks.markers.landscape?.pixel?.meanDiff ?? null,
             },
             close: (proof.checks.markers.close || []).map(row => ({ file: row.file, band: row.band, drawn: row.drawn, named: row.named, labels: row.labels?.length || 0 })),
             landscapeShotsDrawn: (proof.checks.markers.landscapeShots || []).filter(row => (row.drawn || 0) >= 1).length,
+            landscapeShots: (proof.checks.markers.landscapeShots || []).map(row => ({
+                file: row.file, landscape: row.landscape, landingGround: row.landingGround || null,
+                drawn: row.drawn, labels: row.labels, ground: row.ground || null,
+            })),
+            groundDistances: proof.checks.markers.groundDistances || [],
+            returnedStill: proof.checks.markers.returnedStill ? {
+                file: proof.checks.markers.returnedStill.file, name: proof.checks.markers.returnedStill.name,
+                band: proof.checks.markers.returnedStill.band, marker: proof.checks.markers.returnedStill.marker,
+                pixelDiff: proof.checks.markers.returnedStill.pixel?.meanDiff ?? null,
+            } : null,
+            reloadedStill: proof.checks.markers.reloadedStill ? {
+                file: proof.checks.markers.reloadedStill.file, name: proof.checks.markers.reloadedStill.name,
+                band: proof.checks.markers.reloadedStill.band, marker: proof.checks.markers.reloadedStill.marker,
+                pixelDiff: proof.checks.markers.reloadedStill.pixel?.meanDiff ?? null,
+            } : null,
         } : null,
         resolvedStills: (proof.checks?.resolvedStills || []).map(row => ({
             kind: row.kind, file: row.file, hash: row.hash, inView: row.inView,

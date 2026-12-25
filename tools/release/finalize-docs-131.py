@@ -10,7 +10,7 @@ commit remains the last commit that changed a shipped runtime file. When
 [proofFixCommit] is given it is recorded with the evidence commit as a proof
 fix that changed only tests or evidence paths.
 """
-import json, re, sys
+import json, math, re, sys
 from pathlib import Path
 
 if len(sys.argv) < 6:
@@ -90,6 +90,7 @@ p7_tiers = {p["label"]: p for p in p7c["fogTiers"]["points"]}
 p7_kinds = {k: len(v) for k, v in p7c["explorationAfterSweep"]["knownByKind"].items()}
 p7_landscapes = p7c["explorationAfterSweep"]["landscapes"]
 p7_shot_landscapes = [l["landscapeLabel"] for l in p7c["landscapeShots"]]
+p7_shot_grounds = [l.get("landingGround") or "?" for l in p7c["landscapeShots"]]
 p7_window_c = p7c["checks"]["exploreWindow"]
 p7_window_m = p7m["checks"]["exploreWindow"]
 p7_p95 = {side: p7[side]["checks"]["exploreWindow"]["frameP95"] for side in ("canonical", "mirror")}
@@ -100,8 +101,20 @@ p7_close_named = [m["labels"][0] for m in p7_mk["close"] if m.get("labels")]
 p7_land_drawn = sum(1 for m in p7_mk["landscapeShots"] if (m.get("drawn") or 0) >= 1)
 p7_stills = p7c["checks"]["resolvedStills"]
 p7_hamlet = p7c["checks"].get("wonderHamlet") or {}
+p7_ov_frame = p7_ov.get("frame") or {}
+p7_frame_text = ""
+if p7_ov_frame.get("attempts"):
+    p7_frame_text = f"framed on a cluster of known sites by the keyboard pan keys in {len(p7_ov_frame['attempts'])} attempt{'s' if len(p7_ov_frame['attempts']) != 1 else ''}, "
+p7_tints = [l.get("landingTint") for l in p7c["landscapeShots"] if isinstance(l.get("landingTint"), list) and len(l["landingTint"]) == 3]
+p7_tint_min = min((math.dist(a, b) for i, a in enumerate(p7_tints) for b in p7_tints[i + 1:]), default=0)
+p7_tint_text = f", chosen so their landing-ground tints sit at least {p7_tint_min:.0f} RGB units apart" if len(p7_tints) == len(p7c["landscapeShots"]) and len(p7_tints) >= 2 else ""
 p7_hamlet_entities = p7_hamlet.get("entities") or []
 p7_hamlet_store = next((e.split("@")[0] for e in p7_hamlet_entities if "-store@" in e), "")
+p7_ret = p7c["checks"]["returnedStill"]
+p7_rel = p7c["checks"]["reloadedStill"]
+assert p7_ret["marker"]["visible"] is True and p7_ret["marker"]["label"], p7_ret
+assert p7_rel["marker"]["visible"] is True and p7_rel["marker"]["label"], p7_rel
+assert p7_ret["audit"]["consistent"] is True and p7_rel["audit"]["consistent"] is True
 
 roles = {
     "version": "3.131.0",
@@ -110,7 +123,7 @@ roles = {
     "proofFixCommits": list(dict.fromkeys(PROOF_FIXES + [E1])),
     "previousMeasuredAppCommit": "08f280ade0ea87fd6f6c1876918f0c6c67fecdb9",
     "previousEvidenceCommit": "54c8812a4d347066702755982f10717eadcac150",
-    "priorProofRegisterCommits": ["468b44a2b59b34118c64b84385334850b23f4dd0"],
+    "priorProofRegisterCommits": ["468b44a2b59b34118c64b84385334850b23f4dd0", "3dacad3554916ca7b77dc0f180e233a86579ae3f", "ed81a88e7d78c25b86e9ce6a9391ba93c381853f"],
     "measuredAppCommit": M4,
     "lifecycleMeasuredCommit": LIFE,
     "evidenceCommit": E1,
@@ -119,7 +132,7 @@ roles = {
 }
 block = "<!-- evidence-claims:3.131.0\n" + json.dumps(roles, indent=2) + "\n-->"
 commit_para = (
-    f"Commits for 3.131.0: the source-fix commit is `{R1}` (the Prompt 7 player-gap fixes: tolerant habitat probes, five-probe region headlines and a repeating priority-tile anti-repeat with a lazily resolved chunk cell grid make the frontier sweep show 16 of the 29 landscapes across 46 visited cells with no same-label run longer than 2 cells and 10 distinct region headlines, each cold chunk resolves at most 17 cell choices, four levels deep, inside the sliced bake instead of one blocking grid call and the live exploration window stayed inside the 55 ms p95 / 50 long-task budget on both hosts, restored saves refresh their landscape labels, site markers draw in three zoom bands (full glyph, kind badge, kind pip) with dark kind marks, cream or dark resolved rings and dark-plate labels so wonders, traces and settlements stay visible at overview, landscape and close zoom, the Explore deck counters read N of M known, and the proof driver scrolls the resolved site row into the panel, checks still hashes differ and captures the Great Waterfall frontier hamlet); "
+    f"Commits for 3.131.0: the source-fix commit is `{R1}` (the Prompt 7 player-proof and landscape-visibility fixes: the canvas painter and worldContentMarkerSummary share one layout pass, worldContentMarkerLayout, which measures labels with the painter's own font and accepts a label plate only when it is whole inside the canvas, clear of the opaque UI plates over the map (zoom toolbar, world-map inset, atlas plaque and legend, event notice and dialogs) and clear of plates already placed, flipping edge labels inward; the summary counts only markers on screen and uncovered and reports painted, covered and off-screen counts, label plate boxes and overlay rectangles; the landscape wash rises to 44 percent with 29 palette tints spread across hue and value so dune, hill, woodland, coast, water and cold regions read as different ground; the five-probe region set (heart weight 4, four edge midpoints weight 2) and five cell probes (jittered centre and four inner corners) are stated in code comments and docs; and the proof driver dismisses the event card before the sweep, records the overlay state at capture time, asserts on-screen uncovered counts and unclipped unobstructed plates for the overview, landscape, close, returned and reloaded stills, frames the overview cluster through the Explore deck GO button and zoom preset 1 when the sweep end camera does not centre all three marker kinds, frames stills 09 and 10 with the real GO button and zoom preset 3 and asserts the resolved site's marker, label and ring are whole inside the map canvas with a canvas pixel probe on that marker, and compares clean-ground colour signatures across the four landscape stills); "
     f"the runtime commit is `{R4}` (the last commit that changed a shipped file: the committed-tree spec-coverage anchor, which lands on `{R1}` and changes only the audit metadata in `js/generated/spec-coverage.js` plus release tooling); "
     f"the measured app commit for this rerun is `{M4}`, the same commit both hosts served for the new live captures and the six low-end sessions; both hosts served commit `{M4}` from the host switch through the late captures: the six low-end sessions, both hosts' stream, playtest, chunk-lifecycle, frontier, Prompt 6 loop and Crown Zug proofs and both hosts' Prompt 7 world-content proofs ran against that served commit and recorded its hash; the closing proof register refreshes the shipped tree in place without changing that runtime; "
     f"the lifecycle proof served commit is `{LIFE}`; the evidence commit `{E1}` added this register's live captures, the runtime-equivalence artifact and the refreshed 3.131.0 summary, and the evidence commit force-added the gitignored live capture directories for both hosts so clean checkouts contain every referenced proof; `tools/release/README.md` records the force-add step. "
@@ -169,13 +182,14 @@ p7_para = (
     f"({p7c['sweep']['presses']} key presses in {fmt(p7c['sweep']['durationMs'] / 1000)} s, {p7c['sweep']['distanceTiles']} tiles from x {fmt(p7c['sweep']['startCenter']['x'])} to x {fmt(p7c['sweep']['endCenter']['x'])}, {p7c['sweep']['exploredAfter']} tiles explored, {p7c['sweep']['frontierChunks']} frontier chunks) "
     f"and met {len(p7_landscapes)} regional landscapes ({', '.join(p7_landscapes)}), {p7_kinds.get('wonder', 0)} natural-wonder types, {p7_kinds.get('trace', 0)} human-trace types and {p7_kinds.get('settlement', 0)} settlement types ({p7c['explorationAfterSweep']['totals']['knownSites']} known sites in {p7c['explorationAfterSweep']['totals']['regionsKnown']} regions). "
     f"On the explored ground the sweep exposed {p7_var['cells']} landscape cells carrying {p7_var['distinct']} of the {p7_var['authored']} authored landscapes with {p7_var['regionDistinct']} distinct region headlines, no same-label run longer than {p7_var['longestRun']['cells']} cells and {p7_var['adjacentSamePairs']} same-label neighbour pairs. "
-    f"The rendered map showed the known sites at every zoom band: at overview zoom (cell size {fmt(p7_ov['cellPx'])} px) {p7_ov['drawn']} markers were drawn ({p7_ov['kinds'].get('wonder', 0)} wonders, {p7_ov['kinds'].get('trace', 0)} traces, {p7_ov['kinds'].get('settlement', 0)} settlements) with {len(p7_ov['labels'])} labels and a canvas marker pixel difference of {p7_ov['pixel']['meanDiff']} against the control pixel; at landscape zoom (cell size {fmt(p7_lm['cellPx'])} px) {p7_lm['drawn']} markers were drawn with {len(p7_lm['labels'])} labels and a pixel difference of {p7_lm['pixel']['meanDiff']}; the close-zoom travel stills named {', '.join(p7_close_named)} and {p7_land_drawn} of the {len(p7c['landscapeShots'])} landscape stills drew site markers. "
+    f"The rendered map showed the known sites at every zoom band from one shared marker layout: at overview zoom (cell size {fmt(p7_ov['cellPx'])} px) {p7_ov['drawn']} markers were on screen and uncovered of {p7_ov['painted']} painted ({p7_ov['kinds'].get('wonder', 0)} wonders, {p7_ov['kinds'].get('trace', 0)} traces, {p7_ov['kinds'].get('settlement', 0)} settlements; {p7_ov['covered']} covered, {p7_ov['offscreen']} off screen) with {len(p7_ov['labels'])} labels, every label plate inside the viewport and clear of the overlay plates, {p7_frame_text}the overview still captured with no event card or dialog over the map, and a canvas marker pixel difference of {p7_ov['pixel']['meanDiff']} against a clean control pixel; at landscape zoom (cell size {fmt(p7_lm['cellPx'])} px) {p7_lm['drawn']} markers were on screen and uncovered of {p7_lm['painted']} painted with {len(p7_lm['labels'])} unclipped unobstructed labels and a pixel difference of {p7_lm['pixel']['meanDiff']}; the close-zoom travel stills named {', '.join(p7_close_named)}, each visited site's marker and label sat whole inside the canvas, and {p7_land_drawn} of the {len(p7c['landscapeShots'])} landscape stills drew site markers. "
     f"The player resolved one site of each kind through the Explore deck: wonder {p7_wonder['name']} ({p7_wonder['typeId']}, reward {reward_text(p7_wonder)}, unlock {unlock_text(p7_wonder)}), "
     f"trace {p7_trace['name']} ({p7_trace['typeId']}, reward {reward_text(p7_trace)}, unlock {unlock_text(p7_trace)}) and "
     f"settlement {p7_settlement['name']} ({p7_settlement['typeId']}, reward {reward_text(p7_settlement)}, unlocks {unlock_text(p7_settlement)}, {len(p7_settlement['newRoutes'])} new trade route). "
     f"Each resolution still shows the resolved row inside the Explore deck panel ({'; '.join(s['kind'] + ' `' + 'artifacts/p7-world-content/live-canonical-' + SHORT + '/' + str(s['file']) + '` in view ' + str(s['inView']).lower() + ', hash ' + str(s['hash']) for s in p7_stills)}) with three different frame hashes. "
     f"The landscape-zoom still `{'artifacts/p7-world-content/live-canonical-' + SHORT + '/' + str(p7_hamlet.get('file', ''))}` shows the Great Waterfall frontier hamlet with {len(p7_hamlet_entities)} materialised entities ({', '.join(p7_hamlet_entities[:4])}); the tan-roofed warehouse `{p7_hamlet_store}` of chunk 6,4 is the tan patch beside the waterfall marker. "
-    f"{len(p7_shot_landscapes)} rendered stills compare the landscapes {', '.join(p7_shot_landscapes)} with the culture labels {', '.join(l['culture'] for l in p7c['landscapeShots'])}. "
+    f"{len(p7_shot_landscapes)} rendered stills compare the regions {', '.join(p7_shot_landscapes)}, whose landing ground at the region heart reads {', '.join(p7_shot_grounds)}{p7_tint_text}, with the culture labels {', '.join(l['culture'] for l in p7c['landscapeShots'])}; their clean-ground colours differ by {', '.join(str(d['distance']) for d in p7c['checks']['markers'].get('groundDistances', []))} RGB units between pairs, so each still shows visibly different ground. "
+    f"The returned-site still `artifacts/p7-world-content/live-canonical-{SHORT}/09-return-resolved-site.png` framed through the GO button and the zoom preset shows {p7_ret['name']} with its marker and label whole inside the map canvas (on screen {str(p7_ret['marker']['onScreen']).lower()}, covered {str(p7_ret['marker']['covered']).lower()}, {p7_ret['marker']['label']!r} plate, resolved ring {str(p7_ret['marker']['resolved']).lower()}, pixel difference {p7_ret['pixel']['meanDiff']}), and the reloaded-site still `artifacts/p7-world-content/live-canonical-{SHORT}/10-reloaded-site.png` framed again through GO and the zoom preset shows the same site with its marker and label whole inside the canvas (on screen {str(p7_rel['marker']['onScreen']).lower()}, covered {str(p7_rel['marker']['covered']).lower()}, {p7_rel['marker']['label']!r} plate, resolved ring {str(p7_rel['marker']['resolved']).lower()}, pixel difference {p7_rel['pixel']['meanDiff']}). "
     f"The cartographer and scout were appointed through the deck for {p7c['staff']['goldSpent']} gold and {p7c['staff']['foodSpent']} food; the scout patrol to {p7_disp['scout']['name']} cost {abs(p7_disp['scout']['goldDelta'])} gold and {abs(p7_disp['scout']['foodDelta'])} food, the observation watch to {p7_disp['observe']['name']} cost {abs(p7_disp['observe']['goldDelta'])} gold and {abs(p7_disp['observe']['foodDelta'])} food and the charting expedition to {p7_disp['chart']['name']} cost {abs(p7_disp['chart']['goldDelta'])} gold and {abs(p7_disp['chart']['foodDelta'])} food, and all three arrived: "
     f"region {p7_out['scout']['id']} is {p7_out['scout']['tier']} with {p7_out['scout']['known']}/{p7_out['scout']['sites']} sites known, region {p7_out['observe']['id']} is {p7_out['observe']['tier']} with {p7_out['observe']['known']}/{p7_out['observe']['sites']} sites known and region {p7_out['chart']['id']} is charted with its sites charted ({p7_out['chart']['explored']} tiles explored) and {p7_out['routesKnown']} known routes. "
     f"All six fog tiers were read from the live ledger and the map view: unknown, far-known, once seen, currently visible (the returned site reads `{p7c['unload']['returnedTier']['tierView']}`), long observed and scouted. "

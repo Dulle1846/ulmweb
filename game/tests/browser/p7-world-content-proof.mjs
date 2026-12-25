@@ -280,48 +280,192 @@ async function readState() {
         };
     });
 }
-// What the marker pass draws at the live view, plus a pixel probe that copies
-// two small crops of the on-screen canvas (the first marker and a control spot
-// 26 CSS px to its left) into a scratch 2D canvas and compares their colour.
-// A marker that is culled draws nothing, so the two crops would match.
-async function readMarkerView(doubles = []) {
-    return page.evaluate(async () => {
+// What the marker pass paints at the live view, plus a pixel probe that copies
+// two small crops of the on-screen canvas into a scratch 2D canvas: the centre
+// of one on-screen, uncovered marker (the marker named in `expectName` when it
+// is visible, else the nearest visible one) and a clean-ground control spot
+// chosen clear of every label plate and every other marker. A marker that is
+// culled or hidden draws nothing, so the two crops would match.
+async function readMarkerView(expectName = "") {
+    return page.evaluate(async name => {
         const render = await import("./js/presentation/rendering/world-content-render.js");
         const { state } = await import("./js/core/state.js");
-        const summary = render.worldContentMarkerSummary();
-        if (!summary) return { summary: null, pixel: null, terrainMode: state.terrainMode || null, zoom: state.zoom, panning: state.mapPanning === true };
-        let pixel = null;
-        try {
-            const canvasEl = document.querySelector("#canvas");
-            const marker = summary.markers[0];
-            if (canvasEl && marker) {
-                const size = 9, half = 4;
-                const crop = (cx, cy) => {
-                    const scratch = document.createElement("canvas");
-                    scratch.width = size; scratch.height = size;
-                    const sctx = scratch.getContext("2d", { willReadFrequently: true });
-                    sctx.drawImage(canvasEl, Math.round(cx) - half, Math.round(cy) - half, size, size, 0, 0, size, size);
-                    return sctx.getImageData(0, 0, size, size).data;
-                };
-                const dx = Math.round(26 * (Number(canvasEl.width) || 1) / (Number(canvasEl.clientWidth) || 1));
-                const onMarker = crop(marker.sx, marker.sy);
-                const control = crop(marker.sx - dx, marker.sy);
-                let sumA = 0, sumB = 0, sumDiff = 0;
-                for (let i = 0; i < onMarker.length; i += 4) {
-                    sumA += onMarker[i] + onMarker[i + 1] + onMarker[i + 2];
-                    sumB += control[i] + control[i + 1] + control[i + 2];
-                    sumDiff += Math.abs(onMarker[i] - control[i]) + Math.abs(onMarker[i + 1] - control[i + 1]) + Math.abs(onMarker[i + 2] - control[i + 2]);
+        const canvasEl = document.querySelector("#canvas");
+        const base = () => ({ terrainMode: state.terrainMode || null, zoom: state.zoom, panning: state.mapPanning === true });
+        const readOnce = () => {
+            const summary = render.worldContentMarkerSummary();
+            if (!summary) return { summary: null, pixel: null };
+            let pixel = null;
+            try {
+                const listed = summary.markers || [];
+                const marker = (name && listed.find(row => row.name === name && row.visible)) || listed.find(row => row.visible) || listed[0];
+                if (canvasEl && marker) {
+                    const size = 9, half = 4;
+                    const crop = (cx, cy) => {
+                        const scratch = document.createElement("canvas");
+                        scratch.width = size; scratch.height = size;
+                        const sctx = scratch.getContext("2d", { willReadFrequently: true });
+                        sctx.drawImage(canvasEl, Math.round(cx) - half, Math.round(cy) - half, size, size, 0, 0, size, size);
+                        return sctx.getImageData(0, 0, size, size).data;
+                    };
+                    const scale = (Number(canvasEl.width) || 1) / (Number(canvasEl.clientWidth) || 1);
+                    const reach = Math.round(26 * scale);
+                    const mx = Number.isFinite(marker.px) ? marker.px : marker.sx;
+                    const my = Number.isFinite(marker.py) ? marker.py : marker.sy;
+                    const boxes = summary.labelBoxes || [];
+                    const others = listed.filter(row => row !== marker && row.visible);
+                    const clear = (x, y) => {
+                        if (x - 7 < 0 || y - 7 < 0 || x + 7 > canvasEl.width || y + 7 > canvasEl.height) return false;
+                        if (boxes.some(box => x + 7 > box.l && x - 7 < box.r && y + 7 > box.t && y - 7 < box.b)) return false;
+                        return others.every(row => Math.hypot((Number.isFinite(row.px) ? row.px : row.sx) - x, (Number.isFinite(row.py) ? row.py : row.sy) - y) > (Number(row.radius) || 12) + 11);
+                    };
+                    const offsets = [[-reach, 0], [0, -reach], [0, reach], [reach, 0], [-reach, -reach], [reach, -reach], [-reach, reach], [reach, reach]];
+                    const spot = offsets.find(([dx, dy]) => clear(mx + dx, my + dy)) || [-reach, 0];
+                    const cx = mx + spot[0], cy = my + spot[1];
+                    const onMarker = crop(mx, my);
+                    const control = crop(cx, cy);
+                    let sumA = 0, sumB = 0, sumDiff = 0;
+                    for (let i = 0; i < onMarker.length; i += 4) {
+                        sumA += onMarker[i] + onMarker[i + 1] + onMarker[i + 2];
+                        sumB += control[i] + control[i + 1] + control[i + 2];
+                        sumDiff += Math.abs(onMarker[i] - control[i]) + Math.abs(onMarker[i + 1] - control[i + 1]) + Math.abs(onMarker[i + 2] - control[i + 2]);
+                    }
+                    const n = (onMarker.length / 4) * 3;
+                    pixel = {
+                        marker: { key: marker.key, name: marker.name, sx: Math.round(mx * 10) / 10, sy: Math.round(my * 10) / 10, visible: marker.visible === true, onScreen: marker.onScreen === true, covered: marker.covered === true },
+                        control: { sx: Math.round(cx * 10) / 10, sy: Math.round(cy * 10) / 10, offsetX: spot[0], offsetY: spot[1] },
+                        meanMarker: Math.round(sumA / n), meanControl: Math.round(sumB / n), meanDiff: Math.round(sumDiff / n)
+                    };
                 }
-                const n = (onMarker.length / 4) * 3;
-                pixel = {
-                    marker: { name: marker.name, sx: marker.sx, sy: marker.sy },
-                    control: { sx: Math.round((marker.sx - dx) * 10) / 10, sy: marker.sy },
-                    meanMarker: Math.round(sumA / n), meanControl: Math.round(sumB / n), meanDiff: Math.round(sumDiff / n)
-                };
+            } catch (error) { pixel = { error: String(error?.message || error).slice(0, 140) }; }
+            return { summary, pixel };
+        };
+        // A rest-sharp promotion resizes the canvas between frames, so a probe
+        // that lands on that transient sees one blank frame. Wait for the next
+        // painted frame and read the summary again with the crop, so the
+        // reported view and the probed pixels always come from one frame.
+        let out = readOnce();
+        for (let attempt = 0; attempt < 10; attempt++) {
+            if (!out.pixel || out.pixel.error || (out.pixel.meanMarker || 0) > 0 || (out.pixel.meanControl || 0) > 0) break;
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            await new Promise(resolve => setTimeout(resolve, 140));
+            out = readOnce();
+        }
+        return { summary: out.summary, pixel: out.pixel, ...base() };
+    }, String(expectName || ""));
+}
+// A marker summary is consistent when the counted markers are exactly the
+// on-screen rows that no overlay hides and every label plate lies whole inside
+// the canvas and clear of every overlay plate.
+function auditMarkerSummary(summary) {
+    const rows = summary?.markers || [];
+    const onScreen = rows.filter(row => row.onScreen === true);
+    const covered = onScreen.filter(row => row.covered === true);
+    const visible = onScreen.filter(row => row.covered !== true);
+    const boxes = summary?.labelBoxes || [];
+    const overlays = summary?.overlays || [];
+    const w = Number(summary?.viewport?.w) || 0, h = Number(summary?.viewport?.h) || 0;
+    const tolerance = 0.25;
+    const inside = boxes.filter(box => box.l >= -tolerance && box.t >= -tolerance && box.r <= w + tolerance && box.b <= h + tolerance).length;
+    const clear = boxes.filter(box => overlays.every(o => box.r <= o.left + tolerance || box.l >= o.right - tolerance || box.b <= o.top + tolerance || box.t >= o.bottom - tolerance)).length;
+    const labels = (summary?.labels || []).length;
+    const labelledRows = visible.filter(row => row.label != null).length;
+    return {
+        painted: rows.length, onScreen: onScreen.length, covered: covered.length, visible: visible.length,
+        drawn: summary?.drawn, offscreen: summary?.offscreen, kinds: summary?.kinds, resolved: summary?.resolved,
+        labels, labelBoxes: boxes.length, labelledRows, boxesInside: inside, boxesClear: clear, overlays: overlays.length,
+        consistent: summary?.drawn === visible.length && summary?.covered === covered.length && summary?.offscreen === rows.length - onScreen.length
+            && boxes.length === labels && labelledRows === labels && inside === labels && clear === labels
+    };
+}
+// The visible UI plates that would hide an event card or dialog over the map.
+async function readMapOverlayState() {
+    return page.evaluate(() => {
+        const shown = selector => [...document.querySelectorAll(selector)].some(el => {
+            if (el.hidden || el.closest(".hidden")) return false;
+            const rect = el.getBoundingClientRect();
+            if (rect.width < 2 || rect.height < 2) return false;
+            const style = getComputedStyle(el);
+            return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) >= 0.05;
+        });
+        return {
+            eventCard: shown("#event-notification"),
+            realmEvent: shown("#realm-event-modal"),
+            bigMessage: shown("#big-message"),
+            modal: shown("#command-modal"),
+        };
+    }).catch(() => ({ eventCard: null, realmEvent: null, bigMessage: null, modal: null }));
+}
+// Frame a site for a still with real controls only: the Explore deck's GO
+// button (which centres the camera on the site) and the visible zoom preset
+// button (preset 3 close view by default, preset 1 overview for the sweep
+// cluster). Retries when the map has not settled on the site yet.
+async function frameSiteOnMap(action, label, attempts = 3, zoomLevel = 3) {
+    const overview = zoomLevel === 1;
+    const goSelector = `.exploration-region[data-region="${action.regionId}"] .exploration-site[data-site="${action.key.replace(/"/g, "\\\"")}"] [data-command="exploration-travel-site"]`;
+    let last = null;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+        await openExploreTab();
+        let ready = false;
+        for (let waitFor = 0; waitFor < 12 && !ready; waitFor++) {
+            await scrollPanelTo(`.exploration-region[data-region="${action.regionId}"]`);
+            ready = await page.evaluate(sel => Boolean(document.querySelector(sel)), goSelector).catch(() => false);
+            if (!ready) await wait(300);
+        }
+        await closeEvents();
+        const clicked = await clickCommand(goSelector, { label: `${label}-go-${attempt}` });
+        if (!clicked.ok) { last = { attempt, clicked, ok: false, marks: null, state: null, row: null }; continue; }
+        await wait(900);
+        await focusMap();
+        const zoomButton = page.locator(`.zoom-preset[data-zoom-level="${zoomLevel}"]`);
+        if (await zoomButton.isVisible().catch(() => false)) await zoomButton.click({ timeout: 8000 }).catch(() => {});
+        else await page.keyboard.press(String(zoomLevel));
+        await wait(1500);
+        const settle = await waitSettled(30000);
+        const marks = await readMarkerView(overview ? "" : action.name);
+        const st = await readState();
+        const row = marks.summary?.markers?.find(entry => entry.name === action.name);
+        const ok = overview
+            ? Boolean(row && row.onScreen === true && row.covered === false && marks.summary?.band === "overview")
+            : Boolean(row && row.visible === true && row.onScreen === true && row.covered === false && row.label && marks.summary?.labels?.includes(action.name));
+        last = { attempt, clicked, settle, marks, state: st, row, ok };
+        if (last.ok) return last;
+        await wait(400);
+    }
+    return last || { attempt: 0, clicked: null, ok: false, marks: null, state: null, row: null };
+}
+// Mean ground colour of a clean map band, read from the live canvas through a
+// 16x16 scratch downscale. The sampled cells sit in the left-centre band clear
+// of the zoom toolbar, the atlas plaque, the legend and the world-map inset,
+// so two shots of different landscapes differ by the ground they show.
+async function readGroundSignature() {
+    return page.evaluate(async () => {
+        const canvas = document.querySelector("#canvas");
+        if (!canvas || !canvas.width || !canvas.height) return null;
+        const n = 16;
+        const read = () => {
+            const scratch = document.createElement("canvas");
+            scratch.width = n; scratch.height = n;
+            const sctx = scratch.getContext("2d", { willReadFrequently: true });
+            sctx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, n, n);
+            const data = sctx.getImageData(0, 0, n, n).data;
+            let r = 0, g = 0, b = 0, count = 0;
+            for (let y = 7; y <= 10; y++) for (let x = 5; x <= 8; x++) {
+                const i = (y * n + x) * 4;
+                r += data[i]; g += data[i + 1]; b += data[i + 2]; count++;
             }
-        } catch (error) { pixel = { error: String(error?.message || error).slice(0, 140) }; }
-        return { summary, pixel, terrainMode: state.terrainMode || null, zoom: state.zoom, panning: state.mapPanning === true };
-    });
+            return count ? { r: Math.round(r / count), g: Math.round(g / count), b: Math.round(b / count) } : null;
+        };
+        // A rest-sharp promotion resizes the canvas between frames; a blank
+        // frame reads near black, so wait for the next painted frame.
+        let out = read();
+        for (let attempt = 0; attempt < 10 && (!out || out.r + out.g + out.b < 90); attempt++) {
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            await new Promise(resolve => setTimeout(resolve, 140));
+            out = read();
+        }
+        return out;
+    }).catch(() => null);
 }
 // Landscape variety in real play: every 26-tile cell under explored ground,
 // read through the same function the map bake uses, plus region headlines.
@@ -412,7 +556,20 @@ async function readExploration(points = []) {
     return page.evaluate(async ({ points: inputPoints }) => {
         const { state } = await import("./js/core/state.js");
         const ex = await import("./js/systems/exploration.js");
+        const wc = await import("./js/world/world-content.js");
+        const frontier = await import("./js/world/frontier.js");
         const snap = ex.getExplorationSnapshot();
+        // TRAVEL TO REGION lands on the region heart, so the ground at the
+        // heart tile is what the player sees first in that region.
+        const landingGround = (rx, ry) => {
+            try {
+                const wx = rx * 64 + 32, wy = ry * 64 + 32;
+                const probe = frontier.sampleFrontier(wx, wy);
+                if (!probe || probe.legacy || probe.biome === "water") return null;
+                const variety = wc.landscapeVarietyAt(wx, wy, probe);
+                return variety ? { id: variety.id, label: variety.label, tint: Array.from(variety.tint || []) } : null;
+            } catch { return null; }
+        };
         const sites = Object.values(state.exploration?.sites || {}).map(site => ({
             key: site.key, id: site.id, regionKey: site.regionKey, kind: site.kind, typeId: site.typeId, label: site.label,
             name: site.name, x: site.x, y: site.y, known: !!site.known, resolved: !!site.resolved, status: site.status,
@@ -433,6 +590,7 @@ async function readExploration(points = []) {
                 charted: !!region.charted, surveyed: !!region.surveyed, scouted: !!region.scouted, observed: !!region.observed,
                 farKnown: !!region.farKnown, sitesCharted: !!region.sitesCharted,
                 landscapeId: region.landscapeId, landscapeLabel: region.landscapeLabel, ecologyTrait: region.ecologyTrait,
+                ground: landingGround(region.rx, region.ry),
                 culture: region.culture, kingdom: region.kingdom,
                 sites: region.sites.map(site => ({
                     key: site.key, kind: site.kind, typeId: site.typeId, name: site.name, label: site.label,
@@ -513,10 +671,17 @@ async function screenshot(file) {
     // A player pauses the clock before taking in the map; pausing for the still
     // also keeps a new realm event from sliding over the captured view.
     const wasPaused = await setPaused(true);
+    // Pausing shows the action toast ("SIMULATION PAUSED") for under two
+    // seconds over the bottom of the map. Let it fade so no still captures it.
+    await page.waitForFunction(() => !document.getElementById("action-toast")?.classList.contains("is-visible"), { timeout: 2600 }).catch(() => {});
     await closeEvents();
     await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
     await wait(160);
     await closeEvents();
+    // Record what sits over the map at the moment of capture, so the proof can
+    // assert that no event card or dialog covered a still.
+    record.captureOverlays ||= {};
+    record.captureOverlays[file] = await readMapOverlayState();
     // The low-end profile runs the canvas on software raster at 4x CPU
     // throttle; a 90 s ceiling keeps one slow frame from failing a still.
     await page.screenshot({ path: resolve(OUT, file), timeout: 90000 });
@@ -760,6 +925,9 @@ try {
     await startProbe();
     await setPhase("start-idle");
     await wait(1200);
+    // Dismiss any opening realm event card before the sweep: the overview still
+    // must show the map, not an event card over it.
+    await closeEvents();
 
     // 1. Zoom out to the survey overview and sweep a wide frontier area with
     //    the visible keyboard pan keys so the trail expands a real region map.
@@ -797,6 +965,7 @@ try {
 
     // Let the survey pass chart every walked region and run the ground checks.
     await settleExploration("after-sweep");
+    await closeEvents();
 
     // Overview and landscape marker evidence at the real zoom presets the
     // player uses (key 1 = 0.1764, key 2 = 0.294). Below 24 px per tile the
@@ -815,26 +984,100 @@ try {
     check(Boolean(variety) && variety.adjacentSamePairs <= Math.max(3, Math.round(variety.cells * 0.08)), "adjacent landscape cells rarely repeat a label, got " + variety?.adjacentSamePairs + " pairs among " + variety?.cells + " cells");
     check(Boolean(variety) && variety.regionDistinct >= 8, "the swept regions must show a varied run of headlines, got " + variety?.regionDistinct + ": " + JSON.stringify(variety?.regionLabels));
     record.overviewMarkers = await readMarkerView();
-    say("overview markers", JSON.stringify({ band: record.overviewMarkers.summary?.band, cellPx: record.overviewMarkers.summary?.cellPx, drawn: record.overviewMarkers.summary?.drawn, kinds: record.overviewMarkers.summary?.kinds, resolved: record.overviewMarkers.summary?.resolved, labels: record.overviewMarkers.summary?.labels, pixel: record.overviewMarkers.pixel, terrainMode: record.overviewMarkers.terrainMode }));
-    check(record.overviewMarkers.summary?.band === "overview", "the sweep must end on the overview zoom band, got " + JSON.stringify(record.overviewMarkers.summary?.band));
-    check((record.overviewMarkers.summary?.drawn || 0) >= 3, "overview zoom must draw every known site in view, got " + record.overviewMarkers.summary?.drawn);
-    check((record.overviewMarkers.summary?.kinds?.wonder || 0) >= 1 && (record.overviewMarkers.summary?.kinds?.trace || 0) >= 1 && (record.overviewMarkers.summary?.kinds?.settlement || 0) >= 1, "overview zoom must show all three marker kinds, got " + JSON.stringify(record.overviewMarkers.summary?.kinds));
-    check((record.overviewMarkers.summary?.labels?.length || 0) >= 1, "overview zoom must name the nearest sites, got " + JSON.stringify(record.overviewMarkers.summary?.labels));
+    let overviewSummary = record.overviewMarkers.summary;
+    let overviewAudit = auditMarkerSummary(overviewSummary);
+    let overviewOverlay = await readMapOverlayState();
+    record.overviewMarkers.overlay = overviewOverlay;
+    // The sweep's end camera sits wherever the last pan key left it, and the
+    // known sites around it grow with the days that pass. Step the map with
+    // the real pan keys until the busiest cluster of known sites sits in the
+    // middle of the view, so still 01 always centres a real cluster of
+    // wonders, traces and settlements instead of an empty corner.
+    const overviewShowsAllKinds = summary => {
+        const kinds = summary?.kinds || {};
+        return (kinds.wonder || 0) >= 1 && (kinds.trace || 0) >= 1 && (kinds.settlement || 0) >= 1 && (summary?.drawn || 0) >= 3;
+    };
+    record.overviewFrame = null;
+    if (!overviewShowsAllKinds(overviewSummary)) {
+        const knownSites = await page.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            return Object.values(state.exploration?.sites || {}).filter(site => site.known)
+                .map(site => ({ key: site.key, name: site.name, kind: site.kind, regionKey: site.regionKey, x: site.x, y: site.y }));
+        }).catch(() => []);
+        const candidates = knownSites.map(centre => {
+            const near = knownSites.filter(site => Math.abs(site.x - centre.x) <= 10 && Math.abs(site.y - centre.y) <= 7);
+            const kinds = new Set(near.map(site => site.kind));
+            return { centre, kinds: kinds.size, near: near.length, score: kinds.size * 100 + near.length };
+        }).sort((a, b) => (b.score - a.score) || String(a.centre.key).localeCompare(String(b.centre.key)));
+        record.overviewFrame = {
+            known: knownSites.length,
+            candidates: candidates.slice(0, 4).map(item => ({ name: item.centre.name, kind: item.centre.kind, kinds: item.kinds, near: item.near })),
+            attempts: []
+        };
+        for (const candidate of candidates.slice(0, 3)) {
+            if (candidate.kinds < 2) break;
+            // A pan press moves the camera 96 pixels; readState.cellPx is the
+            // tile size in camera pixels at the current zoom. Round to whole
+            // presses and re-read the camera for up to three rounds.
+            for (let round = 0; round < 3; round++) {
+                const st = await readState();
+                const px = Math.round(((candidate.centre.x + 0.5) - st.center.x) * st.cellPx / 96);
+                const py = Math.round(((candidate.centre.y + 0.5) - st.center.y) * st.cellPx / 96);
+                if (px === 0 && py === 0) break;
+                await focusMap();
+                if (px !== 0) await pressKeys(px > 0 ? "d" : "a", Math.min(14, Math.abs(px)), 80);
+                if (py !== 0) await pressKeys(py > 0 ? "s" : "w", Math.min(14, Math.abs(py)), 80);
+                await wait(700);
+                await closeEvents();
+                await waitSettled(30000);
+            }
+            // Crossing new tiles charts sites and raises discovery notices that
+            // slide an event card over the map; dismiss it before reading.
+            await closeEvents();
+            await wait(250);
+            record.overviewMarkers = await readMarkerView();
+            record.overviewMarkers.overlay = await readMapOverlayState();
+            overviewSummary = record.overviewMarkers.summary;
+            overviewAudit = auditMarkerSummary(overviewSummary);
+            overviewOverlay = record.overviewMarkers.overlay;
+            const centred = await readState();
+            record.overviewFrame.attempts.push({
+                name: candidate.centre.name, kind: candidate.centre.kind, clusterKinds: candidate.kinds, clusterNear: candidate.near,
+                band: overviewSummary?.band || null, drawn: overviewSummary?.drawn ?? null, kinds: overviewSummary?.kinds || null,
+                centre: centred.center,
+                views: (overviewSummary?.markers || []).slice(0, 10).map(row => ({ name: row.name, kind: row.kind, px: row.px, py: row.py, onScreen: row.onScreen, covered: row.covered }))
+            });
+            if (overviewShowsAllKinds(overviewSummary) && overviewSummary?.band === "overview") break;
+        }
+    }
+    say("overview markers", JSON.stringify({ band: overviewSummary?.band, cellPx: overviewSummary?.cellPx, drawn: overviewSummary?.drawn, painted: overviewSummary?.painted, offscreen: overviewSummary?.offscreen, covered: overviewSummary?.covered, kinds: overviewSummary?.kinds, resolved: overviewSummary?.resolved, labels: overviewSummary?.labels, frame: record.overviewFrame, rows: (overviewSummary?.markers || []).map(row => ({ name: row.name, kind: row.kind, px: row.px, py: row.py, onScreen: row.onScreen, covered: row.covered, label: row.label })), audit: overviewAudit, overlay: overviewOverlay, pixel: record.overviewMarkers.pixel, terrainMode: record.overviewMarkers.terrainMode }));
+    check(overviewSummary?.band === "overview", "the sweep must end on the overview zoom band, got " + JSON.stringify(overviewSummary?.band));
+    check(overviewOverlay.eventCard === false && overviewOverlay.realmEvent === false && overviewOverlay.bigMessage === false && overviewOverlay.modal === false, "the overview sweep still 01 must show the map with no event card or dialog covering it: " + JSON.stringify(overviewOverlay));
+    check(overviewAudit.consistent, "the overview marker summary must count only markers whole inside the visible viewport and clear of overlay plates, with every label plate inside the canvas and clear of overlays: " + JSON.stringify(overviewAudit));
+    check((overviewSummary?.drawn || 0) >= 3, "overview zoom must show at least three known sites on screen and uncovered, got " + overviewSummary?.drawn);
+    check((overviewSummary?.kinds?.wonder || 0) >= 1 && (overviewSummary?.kinds?.trace || 0) >= 1 && (overviewSummary?.kinds?.settlement || 0) >= 1, "overview zoom must show all three marker kinds on screen and uncovered, got " + JSON.stringify(overviewSummary?.kinds));
+    check((overviewSummary?.labels?.length || 0) >= 1 && overviewAudit.boxesInside === overviewAudit.labels && overviewAudit.boxesClear === overviewAudit.labels, "overview zoom must name the nearest sites with plates that are unclipped and unobstructed, got " + JSON.stringify(overviewSummary?.labels));
     if (record.overviewMarkers.terrainMode === "canvas") {
-        check((record.overviewMarkers.pixel?.meanDiff || 0) >= 12, "the overview marker pixel probe must differ from the control pixel: " + JSON.stringify(record.overviewMarkers.pixel));
+        check((record.overviewMarkers.pixel?.meanDiff || 0) >= 12 && record.overviewMarkers.pixel?.marker?.visible === true, "the overview marker pixel probe must differ from the control pixel on an on-screen marker: " + JSON.stringify(record.overviewMarkers.pixel));
     }
     await screenshot("01-sweep-overview.png");
+    const overviewAtCapture = record.captureOverlays?.["01-sweep-overview.png"] || null;
+    check(overviewAtCapture?.eventCard === false && overviewAtCapture?.realmEvent === false && overviewAtCapture?.bigMessage === false && overviewAtCapture?.modal === false, "still 01 must be captured with the map showing and no event card or dialog over it: " + JSON.stringify(overviewAtCapture));
     await focusMap();
     await page.keyboard.press("2");
     await wait(1600);
     await waitSettled(30000);
     record.landscapeMarkers = await readMarkerView();
-    say("landscape markers", JSON.stringify({ band: record.landscapeMarkers.summary?.band, cellPx: record.landscapeMarkers.summary?.cellPx, drawn: record.landscapeMarkers.summary?.drawn, kinds: record.landscapeMarkers.summary?.kinds, labels: record.landscapeMarkers.summary?.labels, pixel: record.landscapeMarkers.pixel }));
-    check(record.landscapeMarkers.summary?.band === "landscape", "key 2 must land on the landscape zoom band, got " + JSON.stringify(record.landscapeMarkers.summary?.band));
-    check((record.landscapeMarkers.summary?.drawn || 0) >= 3, "landscape zoom must draw every known site in view, got " + record.landscapeMarkers.summary?.drawn);
-    check((record.landscapeMarkers.summary?.labels?.length || 0) >= 1, "landscape zoom must name the nearest sites, got " + JSON.stringify(record.landscapeMarkers.summary?.labels));
+    const landscapeSummary = record.landscapeMarkers.summary;
+    const landscapeAudit = auditMarkerSummary(landscapeSummary);
+    record.landscapeMarkers.overlay = await readMapOverlayState();
+    say("landscape markers", JSON.stringify({ band: landscapeSummary?.band, cellPx: landscapeSummary?.cellPx, drawn: landscapeSummary?.drawn, painted: landscapeSummary?.painted, offscreen: landscapeSummary?.offscreen, covered: landscapeSummary?.covered, kinds: landscapeSummary?.kinds, labels: landscapeSummary?.labels, audit: landscapeAudit, pixel: record.landscapeMarkers.pixel }));
+    check(landscapeSummary?.band === "landscape", "key 2 must land on the landscape zoom band, got " + JSON.stringify(landscapeSummary?.band));
+    check(landscapeAudit.consistent, "the landscape marker summary must count only markers whole inside the visible viewport and clear of overlay plates, with every label plate inside the canvas and clear of overlays: " + JSON.stringify(landscapeAudit));
+    check((landscapeSummary?.drawn || 0) >= 2, "landscape zoom must show more than one known site on screen and uncovered, got " + landscapeSummary?.drawn);
+    check((landscapeSummary?.labels?.length || 0) >= 2 && landscapeAudit.boxesInside === landscapeAudit.labels && landscapeAudit.boxesClear === landscapeAudit.labels, "landscape zoom must name at least two on-screen sites with plates that are unclipped and unobstructed, got " + JSON.stringify(landscapeSummary?.labels));
     if (record.landscapeMarkers.terrainMode === "canvas") {
-        check((record.landscapeMarkers.pixel?.meanDiff || 0) >= 12, "the landscape marker pixel probe must differ from the control pixel: " + JSON.stringify(record.landscapeMarkers.pixel));
+        check((record.landscapeMarkers.pixel?.meanDiff || 0) >= 12 && record.landscapeMarkers.pixel?.marker?.visible === true, "the landscape marker pixel probe must differ from the control pixel on an on-screen marker: " + JSON.stringify(record.landscapeMarkers.pixel));
     }
     await screenshot("01b-sweep-landscape-markers.png");
     await focusMap();
@@ -1064,13 +1307,15 @@ try {
         await wait(1500);
         const view = await waitSettled(30000);
         const st = await readState();
-        const marks = await readMarkerView();
+        const marks = await readMarkerView(action.name);
         const file = `05-map-${action.kind}-${action.typeId}.png`;
+        const namedRow = marks.summary?.markers?.find(entry => entry.name === action.name) || null;
+        const namedVisible = marks.summary?.markers?.filter(entry => entry.name === action.name && entry.visible === true) || [];
         await screenshot(file);
         siteShots.push({
             kind: action.kind, typeId: action.typeId, name: action.name, file, center: st.center, zoom: st.zoom, cellPx: st.cellPx, settled: view.settled,
-            markers: marks.summary ? { band: marks.summary.band, drawn: marks.summary.drawn, kinds: marks.summary.kinds, resolved: marks.summary.resolved, labels: marks.summary.labels, named: marks.summary.markers.filter(entry => entry.name === action.name).length } : null,
-            pixel: marks.pixel, terrainMode: marks.terrainMode
+            markers: marks.summary ? { band: marks.summary.band, drawn: marks.summary.drawn, painted: marks.summary.painted, covered: marks.summary.covered, offscreen: marks.summary.offscreen, kinds: marks.summary.kinds, resolved: marks.summary.resolved, labels: marks.summary.labels, named: namedVisible.length, row: namedRow } : null,
+            audit: auditMarkerSummary(marks.summary), pixel: marks.pixel, terrainMode: marks.terrainMode
         });
         if (action.kind === "wonder" && action.typeId === "great-waterfall") {
             // The tan rectangle east of the waterfall marker is not terrain: it
@@ -1114,7 +1359,10 @@ try {
         check(shot.cellPx >= 24, `site screenshot ${shot.file} must be at marker zoom, got cellPx ${shot.cellPx}`);
         check(shot.markers?.band === "close", `site screenshot ${shot.file} must be in the close marker band, got ` + JSON.stringify(shot.markers?.band));
         check((shot.markers?.drawn || 0) >= 1 && (shot.markers?.named || 0) >= 1, `site screenshot ${shot.file} must draw the visited site marker: ` + JSON.stringify(shot.markers));
+        check(shot.markers?.row?.onScreen === true && Boolean(shot.markers?.row?.label), `site screenshot ${shot.file} must show the visited site's marker whole inside the map canvas with its label: ` + JSON.stringify(shot.markers?.row || null));
         check((shot.markers?.labels?.length || 0) >= 1, `site screenshot ${shot.file} must label the visited site: ` + JSON.stringify(shot.markers?.labels));
+        check(shot.audit?.consistent === true, `site screenshot ${shot.file} marker summary must count only on-screen uncovered markers with plates clear of overlays: ` + JSON.stringify(shot.audit));
+        check(shot.pixel?.marker?.name === shot.name, `site screenshot ${shot.file} pixel probe must target the visited site's marker: ` + JSON.stringify(shot.pixel?.marker || null));
         if (shot.terrainMode === "canvas") {
             check((shot.pixel?.meanDiff || 0) >= 12, `site screenshot ${shot.file} marker pixel probe must differ from its control: ` + JSON.stringify(shot.pixel));
         }
@@ -1123,13 +1371,29 @@ try {
     // 4. Four regions with different landscapes: TRAVEL from the region cards
     //    and capture the close view so the regional wash can be compared.
     const exForLandscapes = await readExploration();
-    const landscapePicks = [];
-    const seenLandscapes = new Set();
-    for (const region of exForLandscapes.regions.slice(0, 12)) {
-        if (!region.landscapeLabel || region.explored < 200 || seenLandscapes.has(region.landscapeLabel)) continue;
-        seenLandscapes.add(region.landscapeLabel);
-        landscapePicks.push(region);
-        if (landscapePicks.length >= 4) break;
+    // TRAVEL TO REGION lands on the region heart. Choose up to four regions
+    // whose card headlines differ, whose landing ground differs, and whose
+    // ground tints sit far apart, so the four stills compare visibly different
+    // ground (pale mixed woodland, blue-grey coast, tan plateau, teal river
+    // valley) instead of four yellow-green fields. Falls back to a looser tint
+    // spread when the explored world cannot offer four far-apart grounds.
+    const tintDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    let landscapePicks = [];
+    for (const minTint of [45, 30, 0]) {
+        const picks = [], usedLabels = new Set(), usedGrounds = new Set(), usedTints = [];
+        for (const region of exForLandscapes.regions) {
+            if (!region.landscapeLabel || region.explored < 200 || usedLabels.has(region.landscapeLabel)) continue;
+            const ground = region.ground;
+            if (!ground?.id || usedGrounds.has(ground.id) || !Array.isArray(ground.tint)) continue;
+            if (usedTints.some(tint => tintDistance(tint, ground.tint) < minTint)) continue;
+            usedLabels.add(region.landscapeLabel);
+            usedGrounds.add(ground.id);
+            usedTints.push(ground.tint);
+            picks.push(region);
+            if (picks.length >= 4) break;
+        }
+        if (picks.length >= 3) { landscapePicks = picks; break; }
+        landscapePicks = picks;
     }
     for (const region of landscapePicks) {
         await openExploreTab();
@@ -1149,20 +1413,41 @@ try {
         await waitSettled(30000);
         const st = await readState();
         const marks = await readMarkerView();
+        const ground = await readGroundSignature();
         const file = `06-landscape-${region.landscapeId || "region"}-${region.rx}-${region.ry}.png`;
         await screenshot(file);
         record.landscapeShots.push({
             region: region.id, name: region.name, landscapeId: region.landscapeId, landscapeLabel: region.landscapeLabel, culture: region.culture, file,
-            center: st.center, zoom: st.zoom, cellPx: st.cellPx,
-            markers: marks.summary ? { band: marks.summary.band, drawn: marks.summary.drawn, kinds: marks.summary.kinds, labels: marks.summary.labels } : null
+            groundId: region.ground?.id || null, groundLabel: region.ground?.label || null, groundTint: region.ground?.tint || null,
+            center: st.center, zoom: st.zoom, cellPx: st.cellPx, ground,
+            markers: marks.summary ? { band: marks.summary.band, drawn: marks.summary.drawn, painted: marks.summary.painted, covered: marks.summary.covered, offscreen: marks.summary.offscreen, kinds: marks.summary.kinds, labels: marks.summary.labels } : null,
+            audit: auditMarkerSummary(marks.summary)
         });
     }
-    say("landscape shots", JSON.stringify(record.landscapeShots.map(item => ({ region: item.region, landscape: item.landscapeLabel, file: item.file, markers: item.markers?.drawn }))));
+    say("landscape shots", JSON.stringify(record.landscapeShots.map(item => ({ region: item.region, landscape: item.landscapeLabel, landingGround: item.groundLabel, file: item.file, markers: item.markers?.drawn }))));
     check(record.landscapeShots.length >= 3, "at least 3 different landscapes must be visitable for comparison, got " + record.landscapeShots.length);
     const shotFiles = new Set(record.landscapeShots.map(item => item.file));
     check(shotFiles.size === record.landscapeShots.length, "every landscape shot must come from a different landscape");
+    const shotGrounds = new Set(record.landscapeShots.map(item => item.groundId).filter(Boolean));
+    check(shotGrounds.size === record.landscapeShots.length, "every landscape still must land on a different ground landscape: " + JSON.stringify(record.landscapeShots.map(item => [item.landscapeLabel, item.groundLabel])));
     check(record.landscapeShots.every(shot => shot.markers?.band === "landscape"), "every landscape shot must sit in the landscape marker band: " + JSON.stringify(record.landscapeShots.map(shot => shot.markers?.band)));
     check(record.landscapeShots.filter(shot => (shot.markers?.drawn || 0) >= 1).length >= 2, "landscape zoom must show site markers around region hearts: " + JSON.stringify(record.landscapeShots.map(shot => shot.markers?.drawn)));
+    for (const shot of record.landscapeShots) {
+        check(shot.audit?.consistent === true, `landscape still ${shot.file} marker summary must count only on-screen uncovered markers with plates clear of overlays: ` + JSON.stringify(shot.audit));
+    }
+    // The landscape stills must differ by the ground they show, not only by
+    // their filenames: compare the clean-ground colour signature of each still.
+    const groundSigs = record.landscapeShots.map(item => item.ground).filter(Boolean);
+    const groundDistances = [];
+    for (let i = 0; i < groundSigs.length; i++) for (let j = i + 1; j < groundSigs.length; j++) {
+        const a = groundSigs[i], b = groundSigs[j];
+        groundDistances.push({ pair: record.landscapeShots[i].landscapeLabel + " (" + record.landscapeShots[i].groundLabel + ") / " + record.landscapeShots[j].landscapeLabel + " (" + record.landscapeShots[j].groundLabel + ")", distance: Math.round(Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b)) });
+    }
+    record.groundSignatures = record.landscapeShots.map(item => ({ landscape: item.landscapeLabel, landingGround: item.groundLabel, tint: item.groundTint, file: item.file, ground: item.ground }));
+    record.groundDistances = groundDistances;
+    say("landscape ground", JSON.stringify({ signatures: record.groundSignatures, distances: groundDistances }));
+    check(groundSigs.length === record.landscapeShots.length, "every landscape still must yield a ground colour signature: " + JSON.stringify(record.groundSignatures));
+    check(groundDistances.every(entry => entry.distance >= 15), "the landscape stills must show visibly different ground, not one shared green field: " + JSON.stringify(groundDistances));
 
     // 5. Appoint staff and dispatch all three expedition kinds through the
     //    Explore tab buttons, then let the days pass at the visible 4x speed.
@@ -1494,10 +1779,39 @@ try {
         await waitSettled(30000);
         const backTiers = await readExploration([{ x: unloadProbe.site.x, y: unloadProbe.site.y, label: "returned-site" }]);
         record.unload.returnedTier = backTiers.tierPoints[0];
+        // Frame the returned site for still 09. GO already centres the camera
+        // on it; when the marker is not whole inside the canvas with its label
+        // the driver presses the real GO button and zoom preset again.
+        let returnView = await readMarkerView(firstAction.name);
+        let returnRow = returnView.summary?.markers?.find(entry => entry.name === firstAction.name) || null;
+        let returnFramed = 0;
+        if (!(returnRow && returnRow.visible === true && returnRow.onScreen === true && returnRow.label)) {
+            const framed = await frameSiteOnMap(firstAction, "return-frame", 2);
+            if (framed.marks) { returnView = framed.marks; returnRow = framed.row; returnFramed = framed.attempt || 0; }
+        }
         const backState = await readState();
         record.unload.returnedCenter = backState.center;
+        const returnAudit = auditMarkerSummary(returnView.summary);
+        record.unload.returnView = {
+            name: firstAction.name, zoom: backState.zoom, cellPx: backState.cellPx, center: backState.center, reframedAttempts: returnFramed,
+            band: returnView.summary?.band || null, drawn: returnView.summary?.drawn ?? null, painted: returnView.summary?.painted ?? null,
+            covered: returnView.summary?.covered ?? null, offscreen: returnView.summary?.offscreen ?? null,
+            marker: returnRow ? { key: returnRow.key, sx: returnRow.sx, sy: returnRow.sy, px: returnRow.px, py: returnRow.py, onScreen: returnRow.onScreen, covered: returnRow.covered, visible: returnRow.visible, label: returnRow.label, resolved: returnRow.resolved, tier: returnRow.tier } : null,
+            labels: returnView.summary?.labels || [], audit: returnAudit, pixel: returnView.pixel
+        };
+        say("return site view", JSON.stringify({ name: firstAction.name, reframed: returnFramed, band: returnView.summary?.band, drawn: returnView.summary?.drawn, covered: returnView.summary?.covered, offscreen: returnView.summary?.offscreen, row: returnRow, labels: returnView.summary?.labels, audit: returnAudit, pixel: returnView.pixel?.meanDiff }));
         check(backTiers.tierPoints[0].tierView === "visible", "traveling back must put the site's region in view: " + JSON.stringify(backTiers.tierPoints[0]));
+        check(returnRow?.onScreen === true && returnRow?.visible === true && returnRow?.covered === false, "still 09 must show the returned site's marker whole inside the map canvas, not off screen or under an overlay: " + JSON.stringify(returnRow) + " band " + returnView.summary?.band);
+        check(Boolean(returnRow?.label) && (returnView.summary?.labels || []).includes(firstAction.name), "still 09 must label the returned site: " + JSON.stringify(returnView.summary?.labels));
+        check(returnRow?.resolved === true, "the returned site marker must keep its resolved ring state: " + JSON.stringify(returnRow || null));
+        check(returnView.summary?.band === "close", "still 09 must sit in the close marker band, got " + JSON.stringify(returnView.summary?.band));
+        check(returnAudit.consistent === true, "still 09 marker summary must count only on-screen uncovered markers with plates inside the canvas and clear of overlays: " + JSON.stringify(returnAudit));
+        check(returnView.pixel?.marker?.name === firstAction.name && (returnView.pixel?.meanDiff || 0) >= 12, "still 09 canvas pixel probe must show the returned site's marker against a clean control pixel: " + JSON.stringify(returnView.pixel));
         await screenshot("09-return-resolved-site.png");
+        const returnAfter = await readMarkerView(firstAction.name);
+        const returnRowAfter = returnAfter.summary?.markers?.find(entry => entry.name === firstAction.name) || null;
+        record.unload.returnAfterCapture = { visible: returnRowAfter?.visible === true, label: returnRowAfter?.label || null, drawn: returnAfter.summary?.drawn ?? null, labels: returnAfter.summary?.labels || [] };
+        check(returnRowAfter?.visible === true && Boolean(returnRowAfter?.label), "still 09 must still show the site marker and label after the capture: " + JSON.stringify(returnRowAfter || null));
     } else {
         check(false, "GO button for the first resolved site was not found for the return trip");
     }
@@ -1565,13 +1879,33 @@ try {
     check(afterReload.sites.find(site => site.key === firstAction.key)?.resolved === true, "the resolved site must stay resolved after reload");
     check(afterReload.staff.cartographer && afterReload.staff.scout, "appointed staff must survive reload");
     check(afterReload.unlocks.length === ex.unlocks.length && afterReload.unlocks.length >= 3, "unlocks must survive reload: " + afterReload.unlocks.length);
-    // After reload the map opens at the saved centre, where the returned site's
-    // label plate sits at the top edge of the map frame.
-    await focusMap();
-    await page.keyboard.press("3");
-    await wait(1500);
-    await waitSettled(30000);
+    // After reload the map opens at the saved camera, which can sit off the
+    // returned site because the stage layout hydrates after import. Frame the
+    // resolved site with the real GO button and zoom preset 3 before the still.
+    const reloadFramed = await frameSiteOnMap(firstAction, "reloaded-frame", 3);
+    const reloadMarks = reloadFramed.marks;
+    const reloadRow = reloadFramed.row || null;
+    const reloadState = reloadFramed.state || await readState();
+    const reloadAudit = auditMarkerSummary(reloadMarks?.summary);
+    record.reload.siteView = {
+        file: "10-reloaded-site.png", name: firstAction.name, attempts: reloadFramed.attempt || 0, ok: reloadFramed.ok === true,
+        zoom: reloadState?.zoom, cellPx: reloadState?.cellPx, center: reloadState?.center, band: reloadMarks?.summary?.band || null,
+        drawn: reloadMarks?.summary?.drawn ?? null, painted: reloadMarks?.summary?.painted ?? null, covered: reloadMarks?.summary?.covered ?? null, offscreen: reloadMarks?.summary?.offscreen ?? null,
+        marker: reloadRow ? { key: reloadRow.key, sx: reloadRow.sx, sy: reloadRow.sy, px: reloadRow.px, py: reloadRow.py, onScreen: reloadRow.onScreen, covered: reloadRow.covered, visible: reloadRow.visible, label: reloadRow.label, resolved: reloadRow.resolved, tier: reloadRow.tier } : null,
+        labels: reloadMarks?.summary?.labels || [], audit: reloadAudit, pixel: reloadMarks?.pixel || null
+    };
+    say("reloaded site view", JSON.stringify({ name: firstAction.name, attempts: reloadFramed.attempt, band: reloadMarks?.summary?.band, drawn: reloadMarks?.summary?.drawn, covered: reloadMarks?.summary?.covered, offscreen: reloadMarks?.summary?.offscreen, row: reloadRow, labels: reloadMarks?.summary?.labels, audit: reloadAudit, pixel: reloadMarks?.pixel?.meanDiff }));
+    check(reloadRow?.onScreen === true && reloadRow?.visible === true && reloadRow?.covered === false, "still 10 must show the resolved site's marker whole inside the map canvas after reload, not off screen or under an overlay: " + JSON.stringify(reloadRow) + " band " + reloadMarks?.summary?.band);
+    check(Boolean(reloadRow?.label) && (reloadMarks?.summary?.labels || []).includes(firstAction.name), "still 10 must label the reloaded resolved site: " + JSON.stringify(reloadMarks?.summary?.labels));
+    check(reloadRow?.resolved === true, "the reloaded site marker must keep its resolved ring state: " + JSON.stringify(reloadRow || null));
+    check(reloadMarks?.summary?.band === "close", "still 10 must sit in the close marker band, got " + JSON.stringify(reloadMarks?.summary?.band));
+    check(reloadAudit.consistent === true, "still 10 marker summary must count only on-screen uncovered markers with plates inside the canvas and clear of overlays: " + JSON.stringify(reloadAudit));
+    check(reloadMarks?.pixel?.marker?.name === firstAction.name && (reloadMarks?.pixel?.meanDiff || 0) >= 12, "still 10 canvas pixel probe must show the reloaded site's marker against a clean control pixel: " + JSON.stringify(reloadMarks?.pixel));
     await screenshot("10-reloaded-site.png");
+    const reloadAfter = await readMarkerView(firstAction.name);
+    const reloadRowAfter = reloadAfter.summary?.markers?.find(entry => entry.name === firstAction.name) || null;
+    record.reload.siteViewAfterCapture = { visible: reloadRowAfter?.visible === true, label: reloadRowAfter?.label || null, drawn: reloadAfter.summary?.drawn ?? null, labels: reloadAfter.summary?.labels || [] };
+    check(reloadRowAfter?.visible === true && Boolean(reloadRowAfter?.label), "still 10 must still show the site marker and label after the capture: " + JSON.stringify(reloadRowAfter || null));
     // The Explore deck after reload shows the same progress. The modal may open on the last tab; select Explore again.
     await setPhase("explore-panel");
     await page.locator("#command-open-btn").click({ timeout: 20000 }).catch(() => {});
@@ -1628,11 +1962,33 @@ try {
         totals: record.totals, sweep: record.sweep,
         landscapeVariety: record.landscapeVariety ? { cells: record.landscapeVariety.cells, distinct: record.landscapeVariety.distinct, authored: record.landscapeVariety.authored, longestRun: record.landscapeVariety.longestRun, adjacentSamePairs: record.landscapeVariety.adjacentSamePairs, regionDistinct: record.landscapeVariety.regionDistinct, regionLabels: record.landscapeVariety.regionLabels, labels: record.landscapeVariety.labels, missing: record.landscapeVariety.missing } : null,
         markers: {
-            overview: record.overviewMarkers ? { band: record.overviewMarkers.summary?.band, cellPx: record.overviewMarkers.summary?.cellPx, drawn: record.overviewMarkers.summary?.drawn, kinds: record.overviewMarkers.summary?.kinds, resolved: record.overviewMarkers.summary?.resolved, labels: record.overviewMarkers.summary?.labels, pixel: record.overviewMarkers.pixel } : null,
-            landscape: record.landscapeMarkers ? { band: record.landscapeMarkers.summary?.band, cellPx: record.landscapeMarkers.summary?.cellPx, drawn: record.landscapeMarkers.summary?.drawn, kinds: record.landscapeMarkers.summary?.kinds, labels: record.landscapeMarkers.summary?.labels, pixel: record.landscapeMarkers.pixel } : null,
-            close: record.travelShots.map(shot => ({ file: shot.file, band: shot.markers?.band, drawn: shot.markers?.drawn, named: shot.markers?.named, labels: shot.markers?.labels, pixel: shot.pixel })),
-            landscapeShots: record.landscapeShots.map(shot => ({ file: shot.file, drawn: shot.markers?.drawn, labels: shot.markers?.labels }))
+            overview: record.overviewMarkers ? {
+                band: record.overviewMarkers.summary?.band, cellPx: record.overviewMarkers.summary?.cellPx,
+                drawn: record.overviewMarkers.summary?.drawn, painted: record.overviewMarkers.summary?.painted,
+                covered: record.overviewMarkers.summary?.covered, offscreen: record.overviewMarkers.summary?.offscreen,
+                kinds: record.overviewMarkers.summary?.kinds, resolved: record.overviewMarkers.summary?.resolved,
+                labels: record.overviewMarkers.summary?.labels, labelBoxes: record.overviewMarkers.summary?.labelBoxes,
+                overlays: record.overviewMarkers.summary?.overlays, audit: auditMarkerSummary(record.overviewMarkers.summary),
+                overlay: record.overviewMarkers.overlay || null, atCapture: record.captureOverlays?.["01-sweep-overview.png"] || null,
+                frame: record.overviewFrame || null,
+                rows: (record.overviewMarkers.summary?.markers || []).map(row => ({ name: row.name, kind: row.kind, px: row.px, py: row.py, onScreen: row.onScreen, covered: row.covered, visible: row.visible, label: row.label })),
+                pixel: record.overviewMarkers.pixel
+            } : null,
+            landscape: record.landscapeMarkers ? {
+                band: record.landscapeMarkers.summary?.band, cellPx: record.landscapeMarkers.summary?.cellPx,
+                drawn: record.landscapeMarkers.summary?.drawn, painted: record.landscapeMarkers.summary?.painted,
+                covered: record.landscapeMarkers.summary?.covered, offscreen: record.landscapeMarkers.summary?.offscreen,
+                kinds: record.landscapeMarkers.summary?.kinds, labels: record.landscapeMarkers.summary?.labels,
+                labelBoxes: record.landscapeMarkers.summary?.labelBoxes, overlays: record.landscapeMarkers.summary?.overlays,
+                audit: auditMarkerSummary(record.landscapeMarkers.summary), overlay: record.landscapeMarkers.overlay || null,
+                pixel: record.landscapeMarkers.pixel
+            } : null,
+            close: record.travelShots.map(shot => ({ file: shot.file, name: shot.name, band: shot.markers?.band, drawn: shot.markers?.drawn, named: shot.markers?.named, covered: shot.markers?.covered, offscreen: shot.markers?.offscreen, row: shot.markers?.row || null, labels: shot.markers?.labels, audit: shot.audit || null, pixel: shot.pixel })),
+            landscapeShots: record.landscapeShots.map(shot => ({ file: shot.file, landscape: shot.landscapeLabel, landingGround: shot.groundLabel || null, landingTint: shot.groundTint || null, drawn: shot.markers?.drawn, labels: shot.markers?.labels, ground: shot.ground || null, audit: shot.audit || null })),
+            groundSignatures: record.groundSignatures || [], groundDistances: record.groundDistances || []
         },
+        returnedStill: record.unload.returnView ? { file: "09-return-resolved-site.png", name: record.unload.returnView.name, band: record.unload.returnView.band, drawn: record.unload.returnView.drawn, marker: record.unload.returnView.marker, labels: record.unload.returnView.labels, audit: record.unload.returnView.audit, pixel: record.unload.returnView.pixel, afterCapture: record.unload.returnAfterCapture || null, reframedAttempts: record.unload.returnView.reframedAttempts || 0 } : null,
+        reloadedStill: record.reload.siteView ? { file: "10-reloaded-site.png", name: record.reload.siteView.name, band: record.reload.siteView.band, drawn: record.reload.siteView.drawn, marker: record.reload.siteView.marker, labels: record.reload.siteView.labels, audit: record.reload.siteView.audit, pixel: record.reload.siteView.pixel, afterCapture: record.reload.siteViewAfterCapture || null, attempts: record.reload.siteView.attempts || 0 } : null,
         resolvedStills: record.siteActions.map(action => ({ kind: action.kind, file: action.shot?.file || null, hash: action.shot?.hash || null, inView: action.rowView?.inView === true, row: action.domCard })),
         wonderHamlet: record.wonderHamlet ? { file: record.wonderHamlet.file, zoom: record.wonderHamlet.zoom, entities: record.wonderHamlet.entities.map(entry => entry.id + "@" + entry.distance) } : null, siteActions: record.siteActions.map(action => ({ kind: action.kind, typeId: action.typeId, name: action.name, toast: action.toast, newUnlocks: action.newUnlocks.map(unlock => unlock.label), routes: action.newRoutes.length })),
         travelShots: record.travelShots.map(shot => shot.file), landscapeShots: record.landscapeShots.map(shot => ({ region: shot.region, landscape: shot.landscapeLabel, file: shot.file })),

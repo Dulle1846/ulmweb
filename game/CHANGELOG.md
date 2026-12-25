@@ -18,9 +18,11 @@ _This build is not a finalized release, so these facts stay provisional. `releas
 Fill the endless frontier with playable content and persistent knowledge:
 
 - **Regional landscape identity** (`js/world/world-content-data.js`,
-  `js/world/world-content.js`): 29 landscape variants with ecological traits
-  and a jittered-cell Voronoi region map, rendered as a soft 32 percent
-  regional tint wash on frontier land.
+  `js/world/world-content.js`, `js/world/chunk-store.js`): 29 landscape
+  variants with ecological traits and a jittered-cell Voronoi region map,
+  rendered as a 44 percent regional tint wash on frontier land from palette
+  tints spread across hue and value, so dune, hill, woodland, coast, water and
+  cold regions read as clearly different ground at region zoom.
 - **Natural wonders, human traces and settlement cultures**: 16 wonders,
   20 traces and 11 settlement archetypes seeded deterministically per 64 x 64
   tile region, with lore, rewards, unlocks and local routes. Wonder placement
@@ -67,14 +69,34 @@ Fill the endless frontier with playable content and persistent knowledge:
   glyph at close zoom, a kind badge at landscape zoom and a kind pip at
   overview zoom) with dark kind marks, cream or dark resolved rings and
   dark-plate labels, so wonders, traces and settlements stay visible and
-  distinguishable at every zoom. The Explore deck counters read "N of M
+  distinguishable at every zoom. One shared layout pass
+  (`worldContentMarkerLayout`) feeds both the canvas painter and
+  `worldContentMarkerSummary`, measures labels with the painter's own font and
+  accepts a label plate only when it lies whole inside the canvas, clear of
+  the opaque UI plates over the map (zoom toolbar, world-map inset, atlas
+  plaque and legend, event notice, dialogs) and clear of the plates already
+  placed; edge labels flip inward instead of being clipped, and the summary
+  counts only markers on screen and uncovered, so reported labels cannot
+  differ from painted ones. The Explore deck counters read "N of M
   known" and the marker key describes the three bands.
 - **Proof stills that show the result** (`tests/browser/p7-world-content-proof.mjs`):
-  the driver records the explored landscape variety and region headlines, the
-  drawn overview, landscape and close markers with a canvas pixel probe,
-  scrolls the Explore deck to the resolved site row and proves it sits inside
-  the panel (three distinct still hashes for wonder, trace and settlement),
-  and captures the Great Waterfall frontier hamlet at landscape zoom.
+  the driver dismisses the event card before the sweep and records the overlay
+  state at capture time, records the explored landscape variety and region
+  headlines, and asserts on the overview, landscape, close, returned-site and
+  reloaded-site summaries that only on-screen uncovered markers are counted
+  and every label plate is inside the viewport and clear of overlays, with a
+  canvas pixel probe on a visible marker. It steps the real pan keys until the
+  busiest cluster of known sites sits mid-canvas before the overview still,
+  frames the returned site (still
+  09) and the reloaded site (still 10) through the real GO button and zoom
+  preset, asserts that the resolved site's marker, label and resolved ring are
+  whole inside the map canvas, scrolls the Explore deck to the resolved site
+  row and proves it sits inside the panel (three distinct still hashes for
+  wonder, trace and settlement), captures the Great Waterfall frontier hamlet
+  at landscape zoom, and compares the clean-ground colour of the four
+  landscape stills, chosen so their card headlines, landing grounds and
+  ground tints (at least 45 RGB units apart) all differ, so the stills must
+  show visibly different regions.
 - **Documentation and spec audit**: `docs/WORLD_CONTENT_EXPLORATION.md` and
   spec section WC7 (9 new audited points).
 
