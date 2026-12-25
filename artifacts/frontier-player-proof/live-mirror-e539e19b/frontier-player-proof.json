@@ -1,0 +1,411 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-25T14:22:49.759Z",
+  "host": "https://dulle1846.github.io",
+  "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+  "version": "3.131.0",
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "softwareCanvas": true,
+  "settings": {
+    "renderScale": 0.7,
+    "frameLimit": 60,
+    "forestPerformance": true,
+    "forestMapView": "symbolic"
+  },
+  "budget": {
+    "p95Ms": 55,
+    "longTasks": 50
+  },
+  "seed": 20261122,
+  "actions": [
+    {
+      "name": "border-walk-materialise",
+      "startedAt": 36652.20000000298,
+      "durationMs": 8775,
+      "frames": 382,
+      "p50Ms": 16.700000000004366,
+      "p95Ms": 33.400000000001455,
+      "maxMs": 66.70000000000437,
+      "longTasks": 0,
+      "longTaskMaxMs": 0,
+      "longTaskEntries": [],
+      "marks": [
+        {
+          "name": "border-reached:24",
+          "at": 2256
+        }
+      ]
+    },
+    {
+      "name": "world-panel-travel-envoy",
+      "startedAt": 45626.90000000596,
+      "durationMs": 10609,
+      "frames": 467,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 33.400000000001455,
+      "maxMs": 766.6000000000058,
+      "longTasks": 6,
+      "longTaskMaxMs": 753,
+      "longTaskEntries": [
+        {
+          "start": 2301,
+          "duration": 50
+        },
+        {
+          "start": 2352,
+          "duration": 106
+        },
+        {
+          "start": 5271,
+          "duration": 753
+        },
+        {
+          "start": 6040,
+          "duration": 102
+        },
+        {
+          "start": 6826,
+          "duration": 58
+        },
+        {
+          "start": 10284,
+          "duration": 58
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-open",
+          "at": 2125
+        },
+        {
+          "name": "travel-clicked",
+          "at": 2717
+        }
+      ]
+    },
+    {
+      "name": "build-house",
+      "startedAt": 57712.29999999702,
+      "durationMs": 3999,
+      "frames": 168,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 33.30000000000291,
+      "maxMs": 616.5999999999985,
+      "longTasks": 3,
+      "longTaskMaxMs": 613,
+      "longTaskEntries": [
+        {
+          "start": 273,
+          "duration": 52
+        },
+        {
+          "start": 2929,
+          "duration": 79
+        },
+        {
+          "start": 3345,
+          "duration": 613
+        }
+      ],
+      "marks": [
+        {
+          "name": "house-clicked",
+          "at": 3973
+        }
+      ]
+    },
+    {
+      "name": "build-road",
+      "startedAt": 63241.79999999702,
+      "durationMs": 3804,
+      "frames": 178,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 33.400000000001455,
+      "maxMs": 200,
+      "longTasks": 1,
+      "longTaskMaxMs": 167,
+      "longTaskEntries": [
+        {
+          "start": 2229,
+          "duration": 167
+        }
+      ],
+      "marks": [
+        {
+          "name": "road-clicked",
+          "at": 3775
+        }
+      ]
+    },
+    {
+      "name": "export-save",
+      "startedAt": 68306,
+      "durationMs": 2567,
+      "frames": 117,
+      "p50Ms": 16.69999999999709,
+      "p95Ms": 33.39999999999418,
+      "maxMs": 266.6999999999971,
+      "longTasks": 2,
+      "longTaskMaxMs": 264,
+      "longTaskEntries": [
+        {
+          "start": 259,
+          "duration": 66
+        },
+        {
+          "start": 561,
+          "duration": 264
+        }
+      ],
+      "marks": []
+    },
+    {
+      "name": "unload-pan",
+      "startedAt": 17142.70000000298,
+      "durationMs": 14322,
+      "frames": 738,
+      "p50Ms": 16.700000000000728,
+      "p95Ms": 33.39999999999782,
+      "maxMs": 133.29999999999927,
+      "longTasks": 3,
+      "longTaskMaxMs": 123,
+      "longTaskEntries": [
+        {
+          "start": 11066,
+          "duration": 123
+        },
+        {
+          "start": 11196,
+          "duration": 99
+        },
+        {
+          "start": 11301,
+          "duration": 107
+        }
+      ],
+      "marks": []
+    },
+    {
+      "name": "return-and-diplomacy",
+      "startedAt": 294130.40000000596,
+      "durationMs": 15772,
+      "frames": 699,
+      "p50Ms": 16.70000000001164,
+      "p95Ms": 50,
+      "maxMs": 666.5999999999767,
+      "longTasks": 14,
+      "longTaskMaxMs": 670,
+      "longTaskEntries": [
+        {
+          "start": 2495,
+          "duration": 194
+        },
+        {
+          "start": 5069,
+          "duration": 54
+        },
+        {
+          "start": 5124,
+          "duration": 61
+        },
+        {
+          "start": 7127,
+          "duration": 74
+        },
+        {
+          "start": 10100,
+          "duration": 62
+        },
+        {
+          "start": 10202,
+          "duration": 156
+        },
+        {
+          "start": 11296,
+          "duration": 80
+        },
+        {
+          "start": 11828,
+          "duration": 58
+        },
+        {
+          "start": 13240,
+          "duration": 670
+        },
+        {
+          "start": 14206,
+          "duration": 196
+        },
+        {
+          "start": 14403,
+          "duration": 51
+        },
+        {
+          "start": 14527,
+          "duration": 66
+        },
+        {
+          "start": 15420,
+          "duration": 56
+        },
+        {
+          "start": 15477,
+          "duration": 66
+        }
+      ],
+      "marks": [
+        {
+          "name": "world-panel-return",
+          "at": 2302
+        },
+        {
+          "name": "return-clicked",
+          "at": 2955
+        },
+        {
+          "name": "world-panel-diplomacy",
+          "at": 6940
+        }
+      ]
+    }
+  ],
+  "importLoad": {
+    "durationMs": 10335,
+    "timings": {
+      "prepareMs": 10.4,
+      "resetMs": 5.2,
+      "worldDataMs": 1232.1,
+      "hydrologyMs": 113.5,
+      "biomeMapMs": 63.5,
+      "resourceMs": 2503.2,
+      "forestMs": 0,
+      "specialMs": 6.4,
+      "atlasMs": 137,
+      "exploreMs": 8.5,
+      "prerenderMs": 968.2,
+      "restoreMs": 5191.6,
+      "warmMs": 1882.2,
+      "terrainWarmMs": 73.3,
+      "uiMs": 0.1
+    }
+  },
+  "evidence": {
+    "courtId": "fr-0-6-seat",
+    "courtKey": "0,6",
+    "house": {
+      "id": "ec29ky-1y",
+      "x": 14,
+      "y": 199
+    },
+    "residents": {
+      "courtKey": "0,6",
+      "population": 15,
+      "liveResidents": 2,
+      "beforeBuild": [
+        "fr-0-6-resident-0",
+        "fr-0-6-resident-1"
+      ],
+      "villagersBeforeBuild": [
+        "ec29ky-10",
+        "ec29ky-11",
+        "ec29ky-12",
+        "ec29ky-13",
+        "ec29ky-14",
+        "ec29ky-15",
+        "ec29ky-16",
+        "ec29ky-17",
+        "ec29ky-18",
+        "ec29ky-19",
+        "ec29ky-1a",
+        "ec29ky-1b",
+        "ec29ky-1c",
+        "ec29ky-1d",
+        "ec29ky-1e",
+        "ec29ky-1f",
+        "ec29ky-1g",
+        "ec29ky-1h",
+        "ec29ky-1i",
+        "ec29ky-w",
+        "ec29ky-x",
+        "ec29ky-y",
+        "ec29ky-z",
+        "fr-0-6-resident-0",
+        "fr-0-6-resident-1",
+        "fr-1-6-resident-0",
+        "fr-1-6-resident-1",
+        "fr-5-2-resident-0",
+        "fr-5-2-resident-1"
+      ],
+      "afterBuild": [
+        "fr-0-6-resident-0",
+        "fr-0-6-resident-1"
+      ],
+      "villagersAfterBuild": [
+        "ec29ky-10",
+        "ec29ky-11",
+        "ec29ky-12",
+        "ec29ky-13",
+        "ec29ky-14",
+        "ec29ky-15",
+        "ec29ky-16",
+        "ec29ky-17",
+        "ec29ky-18",
+        "ec29ky-19",
+        "ec29ky-1a",
+        "ec29ky-1b",
+        "ec29ky-1c",
+        "ec29ky-1d",
+        "ec29ky-1e",
+        "ec29ky-1f",
+        "ec29ky-1g",
+        "ec29ky-1h",
+        "ec29ky-1i",
+        "ec29ky-w",
+        "ec29ky-x",
+        "ec29ky-y",
+        "ec29ky-z",
+        "fr-0-6-resident-0",
+        "fr-0-6-resident-1",
+        "fr-1-6-resident-0",
+        "fr-1-6-resident-1",
+        "fr-5-2-resident-0",
+        "fr-5-2-resident-1"
+      ],
+      "addedOnPlacement": []
+    },
+    "roadTile": {
+      "x": 16,
+      "y": 199
+    },
+    "envoyProvince": "fr:0:0",
+    "provinceTreaty": "trade",
+    "provinceTradeVolume": 10,
+    "routesBefore": 0,
+    "routesAfter": 1,
+    "routes": 1,
+    "materializedChunks": 21,
+    "year": 2,
+    "playback": {
+      "before": {
+        "year": 1,
+        "dayOfYear": 115,
+        "paused": false,
+        "speed": 1
+      },
+      "after": {
+        "year": 2,
+        "paused": false,
+        "speed": 1,
+        "dayOfYear": 4
+      },
+      "attempts": 121
+    }
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}

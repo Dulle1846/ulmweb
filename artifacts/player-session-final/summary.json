@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T03:03:23.154Z",
-  "measuredAppCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
-  "evidenceCommit": "feba85022439607ea0b90246f15d9dcac282506a",
+  "generatedAt": "2026-12-25T16:01:24.321Z",
+  "measuredAppCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+  "evidenceCommit": "89d958e8ba2f31d41adad6b701fc0a14ee8fb268",
   "sameRuntime": true,
   "baseUrl": "https://kings-and-cards.pages.dev",
   "viewport": {
@@ -19,10 +19,10 @@
     {
       "run": "final-p4-low-1",
       "detailProfile": "low",
-      "p95Ms": 50,
-      "longTasks": 29,
-      "maxMs": 1350,
-      "generatedAt": "2026-12-25T00:45:08.203Z",
+      "p95Ms": 33.4,
+      "longTasks": 13,
+      "maxMs": 816.5999999999985,
+      "generatedAt": "2026-12-25T15:02:40.753Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -40,19 +40,19 @@
       "purchase": {
         "label": "BUY 5 · 19G",
         "beforeGold": 4436.062111759193,
-        "storedBefore": 55,
-        "storedAfter": 60,
+        "storedBefore": 43,
+        "storedAfter": 48,
         "unitsMoved": 5,
         "goldDelta": -19,
         "ledgerGold": 19
       },
       "explore": {
         "p95Ms": 50,
-        "longTasks": 2,
-        "maxMs": 116.70000000000437,
+        "longTasks": 3,
+        "maxMs": 99.89999999999418,
         "idle": {
-          "p95Ms": 33.299999999995634,
-          "maxMs": 33.39999999999418,
+          "p95Ms": 33.30000000000291,
+          "maxMs": 50.099999999998545,
           "longTasks": 0
         },
         "pageErrors": []
@@ -63,10 +63,54 @@
     {
       "run": "final-p4-low-2",
       "detailProfile": "low",
-      "p95Ms": 33.4,
-      "longTasks": 22,
-      "maxMs": 1066.7000000000044,
-      "generatedAt": "2026-12-25T01:23:25.485Z",
+      "p95Ms": 50,
+      "longTasks": 26,
+      "maxMs": 1116.699999999997,
+      "generatedAt": "2026-12-25T15:06:04.601Z",
+      "phaseOrder": [
+        "window-start",
+        "build-complete",
+        "trade-clicked",
+        "trade-partner-mounted",
+        "buy-clicked",
+        "trade-audited",
+        "diplomacy-open",
+        "war-clicked",
+        "military-open",
+        "battle-open",
+        "battle-ready",
+        "battle-clicked"
+      ],
+      "purchase": {
+        "label": "BUY 5 · 19G",
+        "beforeGold": 4436.062111759193,
+        "storedBefore": 46,
+        "storedAfter": 51,
+        "unitsMoved": 5,
+        "goldDelta": -19,
+        "ledgerGold": 19
+      },
+      "explore": {
+        "p95Ms": 50,
+        "longTasks": 4,
+        "maxMs": 116.59999999999854,
+        "idle": {
+          "p95Ms": 33.400000000001455,
+          "maxMs": 66.59999999999854,
+          "longTasks": 0
+        },
+        "pageErrors": []
+      },
+      "pageErrors": [],
+      "consoleErrors": []
+    },
+    {
+      "run": "final-p4-low-3",
+      "detailProfile": "low",
+      "p95Ms": 50,
+      "longTasks": 29,
+      "maxMs": 900,
+      "generatedAt": "2026-12-25T15:10:56.824Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -92,55 +136,11 @@
       },
       "explore": {
         "p95Ms": 50,
-        "longTasks": 1,
-        "maxMs": 83.30000000000291,
+        "longTasks": 4,
+        "maxMs": 116.70000000000073,
         "idle": {
-          "p95Ms": 16.700000000004366,
-          "maxMs": 16.80000000000291,
-          "longTasks": 0
-        },
-        "pageErrors": []
-      },
-      "pageErrors": [],
-      "consoleErrors": []
-    },
-    {
-      "run": "final-p4-low-3",
-      "detailProfile": "low",
-      "p95Ms": 33.4,
-      "longTasks": 15,
-      "maxMs": 1116.5999999999985,
-      "generatedAt": "2026-12-25T01:51:11.069Z",
-      "phaseOrder": [
-        "window-start",
-        "build-complete",
-        "trade-clicked",
-        "trade-partner-mounted",
-        "buy-clicked",
-        "trade-audited",
-        "diplomacy-open",
-        "war-clicked",
-        "military-open",
-        "battle-open",
-        "battle-ready",
-        "battle-clicked"
-      ],
-      "purchase": {
-        "label": "BUY 5 · 19G",
-        "beforeGold": 4435.915751721298,
-        "storedBefore": 55,
-        "storedAfter": 60,
-        "unitsMoved": 5,
-        "goldDelta": -19,
-        "ledgerGold": 19
-      },
-      "explore": {
-        "p95Ms": 50,
-        "longTasks": 1,
-        "maxMs": 66.70000000000437,
-        "idle": {
-          "p95Ms": 33.400000000001455,
-          "maxMs": 66.69999999999709,
+          "p95Ms": 33.30000000000291,
+          "maxMs": 49.900000000001455,
           "longTasks": 0
         },
         "pageErrors": []
@@ -151,10 +151,10 @@
     {
       "run": "final-p4-low-4",
       "detailProfile": "low",
-      "p95Ms": 33.4,
-      "longTasks": 16,
-      "maxMs": 816.5999999999985,
-      "generatedAt": "2026-12-25T02:18:00.656Z",
+      "p95Ms": 50,
+      "longTasks": 31,
+      "maxMs": 1166.6000000000022,
+      "generatedAt": "2026-12-25T15:14:47.319Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -181,10 +181,10 @@
       "explore": {
         "p95Ms": 50.1,
         "longTasks": 4,
-        "maxMs": 166.59999999999854,
+        "maxMs": 149.90000000000146,
         "idle": {
-          "p95Ms": 33.30000000000291,
-          "maxMs": 66.60000000000582,
+          "p95Ms": 33.299999999995634,
+          "maxMs": 50.10000000000582,
           "longTasks": 0
         },
         "pageErrors": []
@@ -195,10 +195,10 @@
     {
       "run": "final-p4-low-5",
       "detailProfile": "low",
-      "p95Ms": 50,
-      "longTasks": 26,
-      "maxMs": 1033.2999999999956,
-      "generatedAt": "2026-12-25T02:25:43.779Z",
+      "p95Ms": 33.3,
+      "longTasks": 13,
+      "maxMs": 716.5999999999985,
+      "generatedAt": "2026-12-25T15:20:08.348Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -215,20 +215,20 @@
       ],
       "purchase": {
         "label": "BUY 5 · 19G",
-        "beforeGold": 4432.062111759193,
-        "storedBefore": 58,
-        "storedAfter": 63,
+        "beforeGold": 4435.915751721298,
+        "storedBefore": 55,
+        "storedAfter": 60,
         "unitsMoved": 5,
         "goldDelta": -19,
         "ledgerGold": 19
       },
       "explore": {
         "p95Ms": 50,
-        "longTasks": 4,
+        "longTasks": 1,
         "maxMs": 100,
         "idle": {
-          "p95Ms": 33.400000000001455,
-          "maxMs": 66.70000000000437,
+          "p95Ms": 16.799999999995634,
+          "maxMs": 33.400000000001455,
           "longTasks": 0
         },
         "pageErrors": []
@@ -240,9 +240,9 @@
       "run": "final-p4-low-6",
       "detailProfile": "low",
       "p95Ms": 33.4,
-      "longTasks": 13,
-      "maxMs": 800,
-      "generatedAt": "2026-12-25T02:38:24.292Z",
+      "longTasks": 21,
+      "maxMs": 1066.5999999999985,
+      "generatedAt": "2026-12-25T15:27:35.371Z",
       "phaseOrder": [
         "window-start",
         "build-complete",
@@ -269,9 +269,9 @@
       "explore": {
         "p95Ms": 50,
         "longTasks": 3,
-        "maxMs": 66.70000000000437,
+        "maxMs": 166.70000000000073,
         "idle": {
-          "p95Ms": 33.30000000000291,
+          "p95Ms": 33.39999999999418,
           "maxMs": 50,
           "longTasks": 0
         },
@@ -281,19 +281,19 @@
       "consoleErrors": []
     }
   ],
-  "auditRecordCommit": "feba85022439607ea0b90246f15d9dcac282506a",
+  "auditRecordCommit": "89d958e8ba2f31d41adad6b701fc0a14ee8fb268",
   "audit": {
-    "generatedAt": "2026-12-25T04:32:12.055Z",
+    "generatedAt": "2026-12-25T16:04:06.031Z",
     "spec": {
       "total": 1916,
       "implemented": 1916,
       "open": 0,
       "sections": 58,
-      "sourceHash": "5423c9ed3e9d315eb59fa7335fd67707c6c0ba0922a30eda435e0b9773585c3b",
-      "evidenceCommit": "feba85022439607ea0b90246f15d9dcac282506a",
-      "sourceState": "committed-tree",
+      "sourceHash": "d85a87e7e38124154e835ac91558933f6b3a0d615c6b448d4f82bd7a10f48111",
+      "evidenceCommit": "89d958e8ba2f31d41adad6b701fc0a14ee8fb268",
+      "sourceState": "working-tree-on-base",
       "result": "pass",
-      "generatedAt": "2026-12-25T03:04:37.739Z"
+      "generatedAt": "2026-12-25T16:02:45.586Z"
     },
     "evidenceGate": {
       "runs": 6,
@@ -302,14 +302,14 @@
         "longTasks": 50
       },
       "result": "pass",
-      "measuredAt": "2026-12-25T04:32:12.055Z"
+      "measuredAt": "2026-12-25T16:04:06.031Z"
     },
     "suite": {
-      "tests": 2355,
-      "pass": 2355,
+      "tests": 2356,
+      "pass": 2356,
       "fail": 0,
       "result": "pass",
-      "generatedAt": "2026-12-25T04:32:12.055Z"
+      "generatedAt": "2026-12-25T16:04:06.031Z"
     }
   },
   "version": "3.131.0",
@@ -2263,8 +2263,8 @@
       "capturedCommit": "805a8440381e8e7c05e7ff7a0869bc410d9e2372"
     }
   },
-  "runtimeCodeCommit": "01a99a7ede8292087ad618134ac3972de49188bf",
-  "measuredHostCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+  "runtimeCodeCommit": "9c18d3775db5d08c59a6eae09c637a965c03af17",
+  "measuredHostCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
   "p3Geography": {
     "measuredHostCommit": "805a8440381e8e7c05e7ff7a0869bc410d9e2372",
     "servedVersion": "3.120.0",
@@ -2438,66 +2438,66 @@
     }
   },
   "runtimeEquivalence": {
-    "captureCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
-    "runtimeCodeCommit": "01a99a7ede8292087ad618134ac3972de49188bf",
-    "liveCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+    "captureCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+    "runtimeCodeCommit": "9c18d3775db5d08c59a6eae09c637a965c03af17",
+    "liveCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
     "version": "3.131.0",
-    "runtimeHash": "e20452432dded4fd531b746cf6d4255d09d29a12554d88f67e0edd03f1060374",
+    "runtimeHash": "7a0f52e0c8f6f12475e2cc58688d1b814d8f123457767be9aa839c050a46a75c",
     "runtimeHashAlgorithm": "sha256-file-manifest",
     "runtimeFileCount": 600,
     "servedPackageFileCount": 601,
-    "proof": "artifacts/player-session-final/runtime-equivalence-7e973496.json",
+    "proof": "artifacts/player-session-final/runtime-equivalence-e539e19b.json",
     "note": "Both live hosts serve all runtime files byte-identical to the source runtime tree; volatile audit metadata in js/generated/spec-coverage.js is normalized out. Runtime files are identical across every shared commit recorded in the runtime-equivalence artifact."
   },
   "p4ChunkStreaming": {
-    "measuredHostCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+    "measuredHostCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
     "servedVersion": "3.131.0",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "captures": "artifacts/p4-chunk-streaming/live-canonical-7e973496/",
-      "proof": "artifacts/p4-chunk-streaming/live-canonical-7e973496/proof.json",
+      "captures": "artifacts/p4-chunk-streaming/live-canonical-e539e19b/",
+      "proof": "artifacts/p4-chunk-streaming/live-canonical-e539e19b/proof.json",
       "ok": true,
-      "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+      "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
       "version": "3.131.0",
-      "generatedAt": "2026-12-24T22:43:13.154Z",
-      "p95Ms": 50,
-      "longTasks": 38,
+      "generatedAt": "2026-12-25T12:41:54.394Z",
+      "p95Ms": 50.10000000000582,
+      "longTasks": 45,
       "legs": [
         {
           "name": "east",
           "movedTiles": 295,
           "center": {
-            "x": 382.7845804988663,
-            "y": 88.0077815570673
+            "x": 382.78458049886626,
+            "y": 88.00778155706729
           }
         },
         {
           "name": "north",
           "movedTiles": 227,
           "center": {
-            "x": 382.7845804988663,
-            "y": -138.7495880574452
+            "x": 382.78458049886626,
+            "y": -138.74958805744524
           }
         },
         {
           "name": "west",
           "movedTiles": 522,
           "center": {
-            "x": -138.75736961451247,
-            "y": -138.7495880574452
+            "x": -138.75736961451253,
+            "y": -138.74958805744524
           }
         },
         {
           "name": "south",
           "movedTiles": 454,
           "center": {
-            "x": -138.75736961451247,
-            "y": 314.7651511715798
+            "x": -138.75736961451253,
+            "y": 314.76515117157976
           }
         }
       ],
       "workerChecksumMatch": true,
-      "workerJobs": 232,
+      "workerJobs": 231,
       "minimap": {
         "controls": {
           "visible": true,
@@ -2539,12 +2539,12 @@
             "settlement"
           ],
           "camera": {
-            "left": -173.47959183673473,
-            "top": 282.46403628117923,
-            "right": -104.03514739229026,
-            "bottom": 347.06626606198046,
-            "tileX": -138.75736961451247,
-            "tileY": 314.7651511715798
+            "left": -173.47959183673476,
+            "top": 282.4640362811792,
+            "right": -104.03514739229031,
+            "bottom": 347.0662660619804,
+            "tileX": -138.75736961451253,
+            "tileY": 314.76515117157976
           },
           "keepMarker": {
             "id": "place:keep:e5o-1",
@@ -2561,7 +2561,7 @@
           "pixels": 19600,
           "darkUnknown": 16000,
           "terrain": 1713,
-          "warmMarkers": 134
+          "warmMarkers": 135
         },
         "placeJump": {
           "attempted": true,
@@ -2619,50 +2619,50 @@
     },
     "mirror": {
       "host": "https://dulle1846.github.io/ulmweb",
-      "captures": "artifacts/p4-chunk-streaming/live-mirror-7e973496/",
-      "proof": "artifacts/p4-chunk-streaming/live-mirror-7e973496/proof.json",
+      "captures": "artifacts/p4-chunk-streaming/live-mirror-e539e19b/",
+      "proof": "artifacts/p4-chunk-streaming/live-mirror-e539e19b/proof.json",
       "ok": true,
-      "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+      "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
       "version": "3.131.0",
-      "generatedAt": "2026-12-24T23:21:07.516Z",
-      "p95Ms": 33.40000000000873,
-      "longTasks": 11,
+      "generatedAt": "2026-12-25T13:25:40.148Z",
+      "p95Ms": 33.400000000001455,
+      "longTasks": 7,
       "legs": [
         {
           "name": "east",
           "movedTiles": 295,
           "center": {
-            "x": 382.7845804988663,
-            "y": 88.0077815570673
+            "x": 382.78458049886626,
+            "y": 88.00778155706729
           }
         },
         {
           "name": "north",
           "movedTiles": 227,
           "center": {
-            "x": 382.7845804988663,
-            "y": -138.7495880574452
+            "x": 382.78458049886626,
+            "y": -138.74958805744524
           }
         },
         {
           "name": "west",
           "movedTiles": 522,
           "center": {
-            "x": -138.75736961451247,
-            "y": -138.7495880574452
+            "x": -138.75736961451253,
+            "y": -138.74958805744524
           }
         },
         {
           "name": "south",
           "movedTiles": 454,
           "center": {
-            "x": -138.75736961451247,
-            "y": 314.7651511715798
+            "x": -138.75736961451253,
+            "y": 314.76515117157976
           }
         }
       ],
       "workerChecksumMatch": true,
-      "workerJobs": 233,
+      "workerJobs": 232,
       "minimap": {
         "controls": {
           "visible": true,
@@ -2704,12 +2704,12 @@
             "settlement"
           ],
           "camera": {
-            "left": -173.47959183673473,
-            "top": 282.46403628117923,
-            "right": -104.03514739229026,
-            "bottom": 347.06626606198046,
-            "tileX": -138.75736961451247,
-            "tileY": 314.7651511715798
+            "left": -173.47959183673476,
+            "top": 282.4640362811792,
+            "right": -104.03514739229031,
+            "bottom": 347.0662660619804,
+            "tileX": -138.75736961451253,
+            "tileY": 314.76515117157976
           },
           "keepMarker": {
             "id": "place:keep:e5o-1",
@@ -2724,9 +2724,9 @@
         },
         "pixels": {
           "pixels": 19600,
-          "darkUnknown": 15998,
-          "terrain": 1715,
-          "warmMarkers": 135
+          "darkUnknown": 15997,
+          "terrain": 1717,
+          "warmMarkers": 134
         },
         "placeJump": {
           "attempted": true,
@@ -2784,23 +2784,23 @@
     }
   },
   "p4PlayerPlaytest": {
-    "measuredHostCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+    "measuredHostCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
     "servedVersion": "3.131.0",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "captures": "artifacts/p4-playtest/live-canonical-7e973496/",
+      "captures": "artifacts/p4-playtest/live-canonical-e539e19b/",
       "scenarios": {
         "desktop": {
-          "proof": "artifacts/p4-playtest/live-canonical-7e973496/desktop.json",
+          "proof": "artifacts/p4-playtest/live-canonical-e539e19b/desktop.json",
           "ok": true,
-          "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+          "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
           "version": "3.131.0",
-          "generatedAt": "2026-12-24T22:46:41.509Z",
-          "frames": 3169,
-          "p95Ms": 50.1,
-          "longTasks": 45,
+          "generatedAt": "2026-12-25T12:44:28.857Z",
+          "frames": 3327,
+          "p95Ms": 50,
+          "longTasks": 15,
           "screenshots": 7,
-          "workerJobs": 281,
+          "workerJobs": 285,
           "workerChecksumMatch": true,
           "legs": [
             {
@@ -2840,16 +2840,168 @@
           "failureSettled": null
         },
         "mobile-low": {
-          "proof": "artifacts/p4-playtest/live-canonical-7e973496/mobile-low.json",
+          "proof": "artifacts/p4-playtest/live-canonical-e539e19b/mobile-low.json",
           "ok": true,
-          "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+          "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
           "version": "3.131.0",
-          "generatedAt": "2026-12-24T22:48:26.249Z",
-          "frames": 3711,
-          "p95Ms": 33.4,
-          "longTasks": 3,
+          "generatedAt": "2026-12-25T12:46:37.216Z",
+          "frames": 3904,
+          "p95Ms": 50,
+          "longTasks": 25,
           "screenshots": 9,
-          "workerJobs": 227,
+          "workerJobs": 225,
+          "workerChecksumMatch": true,
+          "legs": [
+            {
+              "name": "east",
+              "movedTiles": 295,
+              "center": {
+                "x": 379.7633829486763,
+                "y": 88.0342574790885
+              }
+            },
+            {
+              "name": "north",
+              "movedTiles": 227,
+              "center": {
+                "x": 379.7633829486763,
+                "y": -138.72311213542403
+              }
+            },
+            {
+              "name": "west",
+              "movedTiles": 522,
+              "center": {
+                "x": -141.77856716470254,
+                "y": -138.72311213542403
+              }
+            },
+            {
+              "name": "south",
+              "movedTiles": 454,
+              "center": {
+                "x": -141.77856716470254,
+                "y": 314.791627093601
+              }
+            }
+          ],
+          "failureMode": null,
+          "failureSettled": null
+        },
+        "fail-crash": {
+          "proof": "artifacts/p4-playtest/live-canonical-e539e19b/fail-crash.json",
+          "ok": true,
+          "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+          "version": "3.131.0",
+          "generatedAt": "2026-12-25T12:49:04.249Z",
+          "frames": 2685,
+          "p95Ms": 50,
+          "longTasks": 11,
+          "screenshots": 3,
+          "workerJobs": 1,
+          "workerChecksumMatch": true,
+          "legs": [],
+          "failureMode": "crash",
+          "failureSettled": true
+        },
+        "fail-error": {
+          "proof": "artifacts/p4-playtest/live-canonical-e539e19b/fail-error.json",
+          "ok": true,
+          "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+          "version": "3.131.0",
+          "generatedAt": "2026-12-25T12:50:56.079Z",
+          "frames": 2697,
+          "p95Ms": 33.4,
+          "longTasks": 6,
+          "screenshots": 3,
+          "workerJobs": 1,
+          "workerChecksumMatch": true,
+          "legs": [],
+          "failureMode": "error",
+          "failureSettled": true
+        },
+        "fail-block": {
+          "proof": "artifacts/p4-playtest/live-canonical-e539e19b/fail-block.json",
+          "ok": true,
+          "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+          "version": "3.131.0",
+          "generatedAt": "2026-12-25T12:52:41.291Z",
+          "frames": 1571,
+          "p95Ms": 33.4,
+          "longTasks": 5,
+          "screenshots": 3,
+          "workerJobs": 0,
+          "workerChecksumMatch": true,
+          "legs": [],
+          "failureMode": "block",
+          "failureSettled": true
+        }
+      }
+    },
+    "mirror": {
+      "host": "https://dulle1846.github.io/ulmweb",
+      "captures": "artifacts/p4-playtest/live-mirror-e539e19b/",
+      "scenarios": {
+        "desktop": {
+          "proof": "artifacts/p4-playtest/live-mirror-e539e19b/desktop.json",
+          "ok": true,
+          "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+          "version": "3.131.0",
+          "generatedAt": "2026-12-25T13:27:40.129Z",
+          "frames": 3496,
+          "p95Ms": 50,
+          "longTasks": 20,
+          "screenshots": 7,
+          "workerJobs": 284,
+          "workerChecksumMatch": true,
+          "legs": [
+            {
+              "name": "east",
+              "movedTiles": 289,
+              "center": {
+                "x": 376.88888888888886,
+                "y": 87.99999999999999
+              }
+            },
+            {
+              "name": "north",
+              "movedTiles": 222,
+              "center": {
+                "x": 376.88888888888886,
+                "y": -134.22222222222223
+              }
+            },
+            {
+              "name": "west",
+              "movedTiles": 511,
+              "center": {
+                "x": -134.22222222222226,
+                "y": -134.22222222222223
+              }
+            },
+            {
+              "name": "south",
+              "movedTiles": 444,
+              "center": {
+                "x": -134.22222222222226,
+                "y": 310.2222222222222
+              }
+            }
+          ],
+          "failureMode": null,
+          "failureSettled": null
+        },
+        "mobile-low": {
+          "proof": "artifacts/p4-playtest/live-mirror-e539e19b/mobile-low.json",
+          "ok": true,
+          "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+          "version": "3.131.0",
+          "generatedAt": "2026-12-25T13:37:29.475Z",
+          "frames": 3763,
+          "p95Ms": 50,
+          "longTasks": 20,
+          "screenshots": 9,
+          "workerJobs": 226,
           "workerChecksumMatch": true,
           "legs": [
             {
@@ -2889,12 +3041,12 @@
           "failureSettled": null
         },
         "fail-crash": {
-          "proof": "artifacts/p4-playtest/live-canonical-7e973496/fail-crash.json",
+          "proof": "artifacts/p4-playtest/live-mirror-e539e19b/fail-crash.json",
           "ok": true,
-          "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+          "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
           "version": "3.131.0",
-          "generatedAt": "2026-12-24T22:50:48.389Z",
-          "frames": 2734,
+          "generatedAt": "2026-12-25T13:39:43.042Z",
+          "frames": 2889,
           "p95Ms": 33.4,
           "longTasks": 3,
           "screenshots": 3,
@@ -2905,164 +3057,12 @@
           "failureSettled": true
         },
         "fail-error": {
-          "proof": "artifacts/p4-playtest/live-canonical-7e973496/fail-error.json",
+          "proof": "artifacts/p4-playtest/live-mirror-e539e19b/fail-error.json",
           "ok": true,
-          "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+          "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
           "version": "3.131.0",
-          "generatedAt": "2026-12-24T22:52:19.166Z",
-          "frames": 2880,
-          "p95Ms": 33.4,
-          "longTasks": 3,
-          "screenshots": 3,
-          "workerJobs": 1,
-          "workerChecksumMatch": true,
-          "legs": [],
-          "failureMode": "error",
-          "failureSettled": true
-        },
-        "fail-block": {
-          "proof": "artifacts/p4-playtest/live-canonical-7e973496/fail-block.json",
-          "ok": true,
-          "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
-          "version": "3.131.0",
-          "generatedAt": "2026-12-24T22:54:01.841Z",
-          "frames": 1191,
-          "p95Ms": 33.4,
-          "longTasks": 5,
-          "screenshots": 3,
-          "workerJobs": 0,
-          "workerChecksumMatch": true,
-          "legs": [],
-          "failureMode": "block",
-          "failureSettled": true
-        }
-      }
-    },
-    "mirror": {
-      "host": "https://dulle1846.github.io/ulmweb",
-      "captures": "artifacts/p4-playtest/live-mirror-7e973496/",
-      "scenarios": {
-        "desktop": {
-          "proof": "artifacts/p4-playtest/live-mirror-7e973496/desktop.json",
-          "ok": true,
-          "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
-          "version": "3.131.0",
-          "generatedAt": "2026-12-24T23:23:19.317Z",
-          "frames": 3375,
-          "p95Ms": 33.4,
-          "longTasks": 3,
-          "screenshots": 7,
-          "workerJobs": 281,
-          "workerChecksumMatch": true,
-          "legs": [
-            {
-              "name": "east",
-              "movedTiles": 289,
-              "center": {
-                "x": 376.88888888888886,
-                "y": 87.99999999999997
-              }
-            },
-            {
-              "name": "north",
-              "movedTiles": 222,
-              "center": {
-                "x": 376.88888888888886,
-                "y": -134.22222222222226
-              }
-            },
-            {
-              "name": "west",
-              "movedTiles": 511,
-              "center": {
-                "x": -134.22222222222226,
-                "y": -134.22222222222226
-              }
-            },
-            {
-              "name": "south",
-              "movedTiles": 444,
-              "center": {
-                "x": -134.22222222222226,
-                "y": 310.2222222222222
-              }
-            }
-          ],
-          "failureMode": null,
-          "failureSettled": null
-        },
-        "mobile-low": {
-          "proof": "artifacts/p4-playtest/live-mirror-7e973496/mobile-low.json",
-          "ok": true,
-          "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
-          "version": "3.131.0",
-          "generatedAt": "2026-12-24T23:24:57.039Z",
-          "frames": 3863,
-          "p95Ms": 33.4,
-          "longTasks": 10,
-          "screenshots": 9,
-          "workerJobs": 227,
-          "workerChecksumMatch": true,
-          "legs": [
-            {
-              "name": "east",
-              "movedTiles": 295,
-              "center": {
-                "x": 379.7633829486762,
-                "y": 89.63073891873964
-              }
-            },
-            {
-              "name": "north",
-              "movedTiles": 227,
-              "center": {
-                "x": 379.7633829486762,
-                "y": -137.12663069577286
-              }
-            },
-            {
-              "name": "west",
-              "movedTiles": 522,
-              "center": {
-                "x": -141.7785671647026,
-                "y": -137.12663069577286
-              }
-            },
-            {
-              "name": "south",
-              "movedTiles": 454,
-              "center": {
-                "x": -141.7785671647026,
-                "y": 316.3881085332522
-              }
-            }
-          ],
-          "failureMode": null,
-          "failureSettled": null
-        },
-        "fail-crash": {
-          "proof": "artifacts/p4-playtest/live-mirror-7e973496/fail-crash.json",
-          "ok": true,
-          "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
-          "version": "3.131.0",
-          "generatedAt": "2026-12-24T23:27:06.416Z",
-          "frames": 2696,
-          "p95Ms": 33.4,
-          "longTasks": 3,
-          "screenshots": 3,
-          "workerJobs": 1,
-          "workerChecksumMatch": true,
-          "legs": [],
-          "failureMode": "crash",
-          "failureSettled": true
-        },
-        "fail-error": {
-          "proof": "artifacts/p4-playtest/live-mirror-7e973496/fail-error.json",
-          "ok": true,
-          "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
-          "version": "3.131.0",
-          "generatedAt": "2026-12-24T23:28:42.412Z",
-          "frames": 2796,
+          "generatedAt": "2026-12-25T13:41:25.099Z",
+          "frames": 2814,
           "p95Ms": 33.4,
           "longTasks": 2,
           "screenshots": 3,
@@ -3073,13 +3073,13 @@
           "failureSettled": true
         },
         "fail-block": {
-          "proof": "artifacts/p4-playtest/live-mirror-7e973496/fail-block.json",
+          "proof": "artifacts/p4-playtest/live-mirror-e539e19b/fail-block.json",
           "ok": true,
-          "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+          "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
           "version": "3.131.0",
-          "generatedAt": "2026-12-24T23:30:19.448Z",
-          "frames": 1446,
-          "p95Ms": 33.4,
+          "generatedAt": "2026-12-25T13:43:04.313Z",
+          "frames": 1106,
+          "p95Ms": 33.3,
           "longTasks": 1,
           "screenshots": 3,
           "workerJobs": 0,
@@ -3092,23 +3092,23 @@
     }
   },
   "chunkPersistenceLifecycle": {
-    "measuredHostCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+    "measuredHostCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
     "servedVersion": "3.131.0",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "captures": "artifacts/chunk-persistence-lifecycle/live-canonical-7e973496/",
-      "proof": "artifacts/chunk-persistence-lifecycle/live-canonical-7e973496/proof.json",
+      "captures": "artifacts/chunk-persistence-lifecycle/live-canonical-e539e19b/",
+      "proof": "artifacts/chunk-persistence-lifecycle/live-canonical-e539e19b/proof.json",
       "ok": true,
-      "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+      "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
       "version": "3.131.0",
-      "generatedAt": "2026-12-24T23:04:11.007Z",
+      "generatedAt": "2026-12-25T13:03:54.859Z",
       "seed": 204,
       "persistentContext": true,
       "live": true,
       "commitSource": "/version.json",
-      "servedCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+      "servedCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
       "servedVersion": "3.131.0",
-      "servedAfterCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+      "servedAfterCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
       "worldId": "w1-204-t4-g2-176x176-4947d01a",
       "initialChunks": 36,
       "screenshots": 6,
@@ -3152,7 +3152,7 @@
         "pagehide": {
           "landed": true,
           "localSaveLanded": true,
-          "reconciledMs": 11
+          "reconciledMs": 7
         }
       },
       "flows": {
@@ -3178,8 +3178,8 @@
             "comparison": "literal persisted delta rows (rawRow/deltaRow), no rounding or normalization",
             "fieldChunkCount": 2,
             "fieldCount": 4,
-            "savedTick": 430,
-            "reloadedTick": 430,
+            "savedTick": 436,
+            "reloadedTick": 436,
             "tickDelta": 0,
             "checks": {
               "tickUnchanged": true,
@@ -3195,8 +3195,8 @@
                 "chunkKey": "2,2",
                 "cx": 2,
                 "cy": 2,
-                "checksum": "8a2fe18318fcd567",
-                "deltaHash": "ab758916c460deb2",
+                "checksum": "3d72e29cc6344c38",
+                "deltaHash": "815a8b0da5b6e609",
                 "fields": [
                   {
                     "id": "e5o-1n",
@@ -3205,8 +3205,8 @@
                     "tileKey": "89:85",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 14.2,
-                    "fertility": 30.6,
+                    "growth": 17.2,
+                    "fertility": 31.9,
                     "harvests": 0,
                     "deltaRow": [
                       "e5o-1n",
@@ -3214,8 +3214,8 @@
                       85,
                       "",
                       "sown",
-                      14.2,
-                      30.6,
+                      17.2,
+                      31.9,
                       0
                     ],
                     "rawRow": [
@@ -3224,8 +3224,8 @@
                       85,
                       "",
                       "sown",
-                      14.2,
-                      30.6,
+                      17.2,
+                      31.9,
                       0
                     ]
                   }
@@ -3235,8 +3235,8 @@
                 "chunkKey": "3,2",
                 "cx": 3,
                 "cy": 2,
-                "checksum": "68ffa114b9d4a7f0",
-                "deltaHash": "afe12517c5368af3",
+                "checksum": "bf0eb6892d38f2dd",
+                "deltaHash": "b8b14156ab208522",
                 "fields": [
                   {
                     "id": "e5o-5",
@@ -3245,7 +3245,7 @@
                     "tileKey": "96:92",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 15.8,
+                    "growth": 19,
                     "fertility": 35.4,
                     "harvests": 1,
                     "deltaRow": [
@@ -3254,7 +3254,7 @@
                       92,
                       "",
                       "sown",
-                      15.8,
+                      19,
                       35.4,
                       1
                     ],
@@ -3264,7 +3264,7 @@
                       92,
                       "",
                       "sown",
-                      15.8,
+                      19,
                       35.4,
                       1
                     ]
@@ -3276,7 +3276,7 @@
                     "tileKey": "98:92",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 17.4,
+                    "growth": 20.9,
                     "fertility": 43.8,
                     "harvests": 1,
                     "deltaRow": [
@@ -3285,7 +3285,7 @@
                       92,
                       "",
                       "sown",
-                      17.4,
+                      20.9,
                       43.8,
                       1
                     ],
@@ -3295,7 +3295,7 @@
                       92,
                       "",
                       "sown",
-                      17.4,
+                      20.9,
                       43.8,
                       1
                     ]
@@ -3307,7 +3307,7 @@
                     "tileKey": "97:90",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 16.5,
+                    "growth": 19.8,
                     "fertility": 39.1,
                     "harvests": 1,
                     "deltaRow": [
@@ -3316,7 +3316,7 @@
                       90,
                       "",
                       "sown",
-                      16.5,
+                      19.8,
                       39.1,
                       1
                     ],
@@ -3326,7 +3326,7 @@
                       90,
                       "",
                       "sown",
-                      16.5,
+                      19.8,
                       39.1,
                       1
                     ]
@@ -3406,7 +3406,7 @@
           "resaveSkipped": true,
           "metaRevisionUnchanged": true,
           "countUnchanged": true,
-          "evictionsDelta": 152,
+          "evictionsDelta": 151,
           "evictedRoadChunks": 6,
           "terrainCommonCount": 8,
           "terrainAllMatch": true,
@@ -3416,10 +3416,10 @@
         "crashMidSave": {
           "ok": true,
           "injectionKeys": 4,
-          "baselineRevision": 1227,
+          "baselineRevision": 1207,
           "beforeCrashJournal": 1,
           "afterReopenJournal": 1,
-          "recoveredRevision": 1227,
+          "recoveredRevision": 1207,
           "sameAsBaseline": true,
           "newerMatchedCommit": false,
           "missingBaselineKeys": [],
@@ -3479,14 +3479,14 @@
             "buildings": 32,
             "roads": 391,
             "fields": 4,
-            "vegetation": 4084,
-            "resources": 479,
+            "vegetation": 4080,
+            "resources": 473,
             "water": 1,
             "land": 6,
             "settlements": 2,
             "animals": 1020,
             "places": 19,
-            "events": 43,
+            "events": 34,
             "expeditions": 8
           },
           "outerChunkKeys": [
@@ -3574,25 +3574,25 @@
         "finalStoreClean": true,
         "finalStoreCount": 198,
         "finalOrphans": 0,
-        "recordDigestAfterRepair": "820de23761a4bc8a",
-        "recordDigestFinal": "820de23761a4bc8a"
+        "recordDigestAfterRepair": "b94fc212a96143f4",
+        "recordDigestFinal": "b94fc212a96143f4"
       }
     },
     "mirror": {
       "host": "https://dulle1846.github.io/ulmweb",
-      "captures": "artifacts/chunk-persistence-lifecycle/live-mirror-7e973496/",
-      "proof": "artifacts/chunk-persistence-lifecycle/live-mirror-7e973496/proof.json",
+      "captures": "artifacts/chunk-persistence-lifecycle/live-mirror-e539e19b/",
+      "proof": "artifacts/chunk-persistence-lifecycle/live-mirror-e539e19b/proof.json",
       "ok": true,
-      "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+      "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
       "version": "3.131.0",
-      "generatedAt": "2026-12-24T23:41:43.721Z",
+      "generatedAt": "2026-12-25T13:54:47.668Z",
       "seed": 204,
       "persistentContext": true,
       "live": true,
       "commitSource": "/version.json",
-      "servedCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+      "servedCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
       "servedVersion": "3.131.0",
-      "servedAfterCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+      "servedAfterCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
       "worldId": "w1-204-t4-g2-176x176-4947d01a",
       "initialChunks": 36,
       "screenshots": 6,
@@ -3636,7 +3636,7 @@
         "pagehide": {
           "landed": true,
           "localSaveLanded": true,
-          "reconciledMs": 21
+          "reconciledMs": 44
         }
       },
       "flows": {
@@ -3662,8 +3662,8 @@
             "comparison": "literal persisted delta rows (rawRow/deltaRow), no rounding or normalization",
             "fieldChunkCount": 2,
             "fieldCount": 4,
-            "savedTick": 437,
-            "reloadedTick": 437,
+            "savedTick": 428,
+            "reloadedTick": 428,
             "tickDelta": 0,
             "checks": {
               "tickUnchanged": true,
@@ -3679,8 +3679,8 @@
                 "chunkKey": "2,2",
                 "cx": 2,
                 "cy": 2,
-                "checksum": "ff0fc3885d510384",
-                "deltaHash": "9f8b0df79b19a07b",
+                "checksum": "80d34d24c328eef8",
+                "deltaHash": "f3b5469be4d590ef",
                 "fields": [
                   {
                     "id": "e5o-1n",
@@ -3689,8 +3689,8 @@
                     "tileKey": "89:85",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 17.4,
-                    "fertility": 29.9,
+                    "growth": 13.2,
+                    "fertility": 30.4,
                     "harvests": 0,
                     "deltaRow": [
                       "e5o-1n",
@@ -3698,8 +3698,8 @@
                       85,
                       "",
                       "sown",
-                      17.4,
-                      29.9,
+                      13.2,
+                      30.4,
                       0
                     ],
                     "rawRow": [
@@ -3708,8 +3708,8 @@
                       85,
                       "",
                       "sown",
-                      17.4,
-                      29.9,
+                      13.2,
+                      30.4,
                       0
                     ]
                   }
@@ -3719,8 +3719,8 @@
                 "chunkKey": "3,2",
                 "cx": 3,
                 "cy": 2,
-                "checksum": "416a9052e4d8cbde",
-                "deltaHash": "9de124b0cb90c1bc",
+                "checksum": "95089205417602b9",
+                "deltaHash": "7a6fa395ccc76671",
                 "fields": [
                   {
                     "id": "e5o-5",
@@ -3729,7 +3729,7 @@
                     "tileKey": "96:92",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 19.5,
+                    "growth": 14.7,
                     "fertility": 35.4,
                     "harvests": 1,
                     "deltaRow": [
@@ -3738,7 +3738,7 @@
                       92,
                       "",
                       "sown",
-                      19.5,
+                      14.7,
                       35.4,
                       1
                     ],
@@ -3748,7 +3748,7 @@
                       92,
                       "",
                       "sown",
-                      19.5,
+                      14.7,
                       35.4,
                       1
                     ]
@@ -3760,7 +3760,7 @@
                     "tileKey": "98:92",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 21.5,
+                    "growth": 16.3,
                     "fertility": 43.8,
                     "harvests": 1,
                     "deltaRow": [
@@ -3769,7 +3769,7 @@
                       92,
                       "",
                       "sown",
-                      21.5,
+                      16.3,
                       43.8,
                       1
                     ],
@@ -3779,7 +3779,7 @@
                       92,
                       "",
                       "sown",
-                      21.5,
+                      16.3,
                       43.8,
                       1
                     ]
@@ -3791,7 +3791,7 @@
                     "tileKey": "97:90",
                     "crop": "",
                     "stage": "sown",
-                    "growth": 20.4,
+                    "growth": 15.4,
                     "fertility": 39.1,
                     "harvests": 1,
                     "deltaRow": [
@@ -3800,7 +3800,7 @@
                       90,
                       "",
                       "sown",
-                      20.4,
+                      15.4,
                       39.1,
                       1
                     ],
@@ -3810,7 +3810,7 @@
                       90,
                       "",
                       "sown",
-                      20.4,
+                      15.4,
                       39.1,
                       1
                     ]
@@ -3890,7 +3890,7 @@
           "resaveSkipped": true,
           "metaRevisionUnchanged": true,
           "countUnchanged": true,
-          "evictionsDelta": 148,
+          "evictionsDelta": 142,
           "evictedRoadChunks": 6,
           "terrainCommonCount": 8,
           "terrainAllMatch": true,
@@ -3900,10 +3900,10 @@
         "crashMidSave": {
           "ok": true,
           "injectionKeys": 4,
-          "baselineRevision": 1178,
+          "baselineRevision": 1006,
           "beforeCrashJournal": 1,
           "afterReopenJournal": 1,
-          "recoveredRevision": 1178,
+          "recoveredRevision": 1006,
           "sameAsBaseline": true,
           "newerMatchedCommit": false,
           "missingBaselineKeys": [],
@@ -3963,8 +3963,8 @@
             "buildings": 32,
             "roads": 391,
             "fields": 4,
-            "vegetation": 4076,
-            "resources": 467,
+            "vegetation": 4058,
+            "resources": 424,
             "water": 1,
             "land": 6,
             "settlements": 2,
@@ -4058,52 +4058,52 @@
         "finalStoreClean": true,
         "finalStoreCount": 198,
         "finalOrphans": 0,
-        "recordDigestAfterRepair": "a737338e0682899e",
-        "recordDigestFinal": "a737338e0682899e"
+        "recordDigestAfterRepair": "06998fd42471770a",
+        "recordDigestFinal": "06998fd42471770a"
       }
     }
   },
   "frontierPlayerProof": {
     "version": "3.131.0",
-    "measuredHostCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+    "measuredHostCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
     "canonical": {
       "baseUrl": "https://kings-and-cards.pages.dev",
-      "capture": "artifacts/frontier-player-proof/live-canonical-7e973496/frontier-player-proof.json",
-      "prompt6Loop": "artifacts/frontier-player-proof/live-canonical-7e973496/prompt6-loop/frontier-prompt6-loop.json"
+      "capture": "artifacts/frontier-player-proof/live-canonical-e539e19b/frontier-player-proof.json",
+      "prompt6Loop": "artifacts/frontier-player-proof/live-canonical-e539e19b/prompt6-loop/frontier-prompt6-loop.json"
     },
     "mirror": {
       "baseUrl": "https://dulle1846.github.io",
-      "capture": "artifacts/frontier-player-proof/live-mirror-7e973496/frontier-player-proof.json",
-      "prompt6Loop": "artifacts/frontier-player-proof/live-mirror-7e973496/prompt6-loop/frontier-prompt6-loop.json"
+      "capture": "artifacts/frontier-player-proof/live-mirror-e539e19b/frontier-player-proof.json",
+      "prompt6Loop": "artifacts/frontier-player-proof/live-mirror-e539e19b/prompt6-loop/frontier-prompt6-loop.json"
     }
   },
   "p7WorldContent": {
-    "measuredHostCommit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+    "measuredHostCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
     "servedVersion": "3.131.0",
     "canonical": {
       "host": "https://kings-and-cards.pages.dev",
-      "captures": "artifacts/p7-world-content/live-canonical-7e973496/",
-      "proof": "artifacts/p7-world-content/live-canonical-7e973496/proof.json",
+      "captures": "artifacts/p7-world-content/live-canonical-e539e19b/",
+      "proof": "artifacts/p7-world-content/live-canonical-e539e19b/proof.json",
       "ok": true,
-      "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
+      "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
       "version": "3.131.0",
-      "generatedAt": "2026-12-25T02:39:47.026Z",
+      "generatedAt": "2026-12-25T15:29:59.035Z",
       "screenshots": 20,
       "exploreWindow": {
-        "frames": 1525,
+        "frames": 1716,
         "p95Ms": 50.10000000000582,
-        "longTasks": 33
+        "longTasks": 20
       },
       "overall": {
-        "frames": 15093,
-        "p95Ms": 199.89999999996508,
-        "longTasks": 355
+        "frames": 13436,
+        "p95Ms": 216.60000000000582,
+        "longTasks": 342
       },
       "sweep": {
         "presses": 208,
-        "durationMs": 37110,
+        "durationMs": 37815,
         "distanceTiles": 233,
-        "exploredAfter": 19212,
+        "exploredAfter": 19232,
         "frontierChunks": 31
       },
       "landscapes": [
@@ -4112,8 +4112,8 @@
         "Rolling Hill Country",
         "Cliff Coasts",
         "Subalpine Zones",
-        "Salt Marshes",
         "Steppes",
+        "Salt Marshes",
         "Old Broadleaf Forests",
         "Moorlands",
         "Montane Forests"
@@ -4130,21 +4130,39 @@
         "overview": {
           "band": "overview",
           "cellPx": 8.47,
-          "drawn": 6,
+          "painted": 9,
+          "drawn": 7,
+          "covered": 2,
+          "offscreen": 0,
           "kinds": {
-            "wonder": 1,
-            "trace": 2,
-            "settlement": 3
+            "wonder": 2,
+            "trace": 4,
+            "settlement": 1
           },
           "labels": 4,
-          "pixelDiff": 67
+          "labelNames": [
+            "Ulstead",
+            "Old Battlefield",
+            "Abandoned Harbor",
+            "Rare Crystal Formation of RavenVale"
+          ],
+          "pixelDiff": 67,
+          "eventCardAtCapture": false
         },
         "landscape": {
           "band": "landscape",
           "cellPx": 14.11,
-          "drawn": 4,
+          "painted": 4,
+          "drawn": 3,
+          "covered": 1,
+          "offscreen": 0,
           "labels": 3,
-          "pixelDiff": 71
+          "labelNames": [
+            "Ulstead",
+            "Old Battlefield",
+            "Abandoned Harbor"
+          ],
+          "pixelDiff": 87
         },
         "close": [
           {
@@ -4164,32 +4182,119 @@
           {
             "file": "05-map-settlement-fishing-village.png",
             "band": "close",
-            "drawn": 2,
+            "drawn": 1,
             "named": 1,
-            "labels": 2
+            "labels": 1
           }
         ],
-        "landscapeShotsDrawn": 4
+        "landscapeShotsDrawn": 4,
+        "landscapeShots": [
+          {
+            "file": "06-landscape-dunefields-3-2.png",
+            "landscape": "Dune Fields",
+            "landingGround": "Light Mixed Woodlands",
+            "drawn": 1,
+            "labels": [
+              "Tarnreach"
+            ],
+            "ground": {
+              "r": 152,
+              "g": 163,
+              "b": 107
+            }
+          },
+          {
+            "file": "06-landscape-light-mixed-3-1.png",
+            "landscape": "Light Mixed Woodlands",
+            "landingGround": "Cliff Coasts",
+            "drawn": 2,
+            "labels": [
+              "Ancient Monument",
+              "Roadside Shrine"
+            ],
+            "ground": {
+              "r": 149,
+              "g": 153,
+              "b": 134
+            }
+          },
+          {
+            "file": "06-landscape-subalpine-4-3.png",
+            "landscape": "Subalpine Zones",
+            "landingGround": "High Plateaus",
+            "drawn": 1,
+            "labels": [
+              "Ancient Volcano Crater of DunGlen"
+            ],
+            "ground": {
+              "r": 141,
+              "g": 143,
+              "b": 88
+            }
+          },
+          {
+            "file": "06-landscape-old-broadleaf-1-3.png",
+            "landscape": "Old Broadleaf Forests",
+            "landingGround": "River Valleys",
+            "drawn": 1,
+            "labels": [
+              "Old Graveyard"
+            ],
+            "ground": {
+              "r": 121,
+              "g": 155,
+              "b": 139
+            }
+          }
+        ],
+        "groundDistances": [
+          {
+            "pair": "Dune Fields (Light Mixed Woodlands) / Light Mixed Woodlands (Cliff Coasts)",
+            "distance": 29
+          },
+          {
+            "pair": "Dune Fields (Light Mixed Woodlands) / Subalpine Zones (High Plateaus)",
+            "distance": 30
+          },
+          {
+            "pair": "Dune Fields (Light Mixed Woodlands) / Old Broadleaf Forests (River Valleys)",
+            "distance": 45
+          },
+          {
+            "pair": "Light Mixed Woodlands (Cliff Coasts) / Subalpine Zones (High Plateaus)",
+            "distance": 48
+          },
+          {
+            "pair": "Light Mixed Woodlands (Cliff Coasts) / Old Broadleaf Forests (River Valleys)",
+            "distance": 29
+          },
+          {
+            "pair": "Subalpine Zones (High Plateaus) / Old Broadleaf Forests (River Valleys)",
+            "distance": 56
+          }
+        ],
+        "returnedStill": null,
+        "reloadedStill": null
       },
       "resolvedStills": [
         {
           "kind": "wonder",
           "file": "04-resolved-wonder-great-waterfall.png",
-          "hash": "740a8a7eac770614",
+          "hash": "043047d74f0e33a7",
           "inView": true,
           "resolved": true
         },
         {
           "kind": "trace",
           "file": "04-resolved-trace-pilgrimage-site.png",
-          "hash": "e6c4a5387f256e37",
+          "hash": "ee12c26d6ddd8a7a",
           "inView": true,
           "resolved": true
         },
         {
           "kind": "settlement",
           "file": "04-resolved-settlement-fishing-village.png",
-          "hash": "479a907e6369a037",
+          "hash": "0a3f07dd44a4eb03",
           "inView": true,
           "resolved": true
         }
@@ -4287,60 +4392,60 @@
         "dispatched": [
           {
             "kind": "scout",
-            "target": "2,-1",
-            "name": "KingsRidge",
+            "target": "0,3",
+            "name": "LarkWeald",
             "goldDelta": -10,
             "foodDelta": -14
           },
           {
             "kind": "observe",
-            "target": "4,0",
-            "name": "HollowGlen",
+            "target": "0,2",
+            "name": "RedVale",
             "goldDelta": -8,
             "foodDelta": -6
           },
           {
             "kind": "chart",
-            "target": "3,0",
-            "name": "LarkReach",
+            "target": "1,3",
+            "name": "BrightWood",
             "goldDelta": -18,
             "foodDelta": -10
           }
         ],
         "outcomes": {
           "scout": {
-            "id": "2,-1",
+            "id": "0,3",
             "scouted": true,
             "tier": "scouted",
             "tierLabel": "scouted",
             "sites": 7,
             "known": 7,
-            "explored": 3824
+            "explored": 3744
           },
           "observe": {
-            "id": "4,0",
+            "id": "0,2",
             "observed": true,
             "tier": "observed",
             "tierLabel": "observed",
-            "sites": 2,
-            "known": 2,
-            "explored": 2054
+            "sites": 7,
+            "known": 7,
+            "explored": 349
           },
           "chart": {
-            "id": "3,0",
+            "id": "1,3",
             "charted": true,
             "sitesCharted": true,
-            "explored": 3616,
-            "sites": 5
+            "explored": 3657,
+            "sites": 7
           },
           "reports": [
-            "expedition: Charting Expedition returned from LarkReach",
-            "wonder: Natural Stone Arch of LarkReach",
-            "trace: Frontier Fortress",
-            "trace: Old Castle Ruin",
-            "trace: Old Battlefield"
+            "expedition: Charting Expedition returned from BrightWood",
+            "settlement: Caldhaven",
+            "trace: Hidden Camp",
+            "trace: Old Battlefield",
+            "expedition: Scout Patrol returned from LarkWeald"
           ],
-          "routesKnown": 4
+          "routesKnown": 5
         }
       },
       "fogTiers": [
@@ -4372,7 +4477,448 @@
       ],
       "unload": {
         "chunkKey": "6,4",
-        "distanceTiles": 194,
+        "distanceTiles": 182,
+        "tileTier": "seen",
+        "streamState": "durable",
+        "streamCounts": {
+          "not-generated": 0,
+          "queued": 0,
+          "generating": 0,
+          "generated": 0,
+          "loading": 2,
+          "loaded": 0,
+          "active-simulated": 7,
+          "partial-simulated": 29,
+          "unloading": 0,
+          "saved": 0,
+          "durable": 71,
+          "failed-recoverable": 0
+        },
+        "returnedTier": "visible",
+        "travelledTo": "LarkWeald"
+      },
+      "reload": {
+        "importStatus": "Realm imported · 3:39:25 PM",
+        "mismatches": [],
+        "panelProgress": "100%"
+      },
+      "totals": {
+        "explored": 34543,
+        "frontier": 30818,
+        "progress": 100,
+        "regionsSeen": 23,
+        "regionsCharted": 4,
+        "wonders": "1/27",
+        "traces": "1/39",
+        "settlements": "1/23",
+        "routes": 5,
+        "kingdoms": 14,
+        "unlocks": 4,
+        "reports": 8,
+        "sitesKnown": 89,
+        "sitesTotal": 96
+      },
+      "pageErrors": [],
+      "consoleErrors": []
+    },
+    "mirror": {
+      "host": "https://dulle1846.github.io/ulmweb",
+      "captures": "artifacts/p7-world-content/live-mirror-e539e19b/",
+      "proof": "artifacts/p7-world-content/live-mirror-e539e19b/proof.json",
+      "ok": true,
+      "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+      "version": "3.131.0",
+      "generatedAt": "2026-12-25T15:47:31.756Z",
+      "screenshots": 20,
+      "exploreWindow": {
+        "frames": 1994,
+        "p95Ms": 49.900000000001455,
+        "longTasks": 9
+      },
+      "overall": {
+        "frames": 15741,
+        "p95Ms": 150,
+        "longTasks": 303
+      },
+      "sweep": {
+        "presses": 208,
+        "durationMs": 30355,
+        "distanceTiles": 233,
+        "exploredAfter": 19232,
+        "frontierChunks": 31
+      },
+      "landscapes": [
+        "Dune Fields",
+        "Light Mixed Woodlands",
+        "Rolling Hill Country",
+        "Steppes",
+        "Subalpine Zones",
+        "Cliff Coasts",
+        "Salt Marshes",
+        "Old Broadleaf Forests",
+        "Moorlands",
+        "Montane Forests"
+      ],
+      "landscapeVariety": {
+        "cells": 48,
+        "distinct": 16,
+        "authored": 29,
+        "longestRunCells": 2,
+        "adjacentSamePairs": 1,
+        "regionDistinct": 10
+      },
+      "markers": {
+        "overview": {
+          "band": "overview",
+          "cellPx": 8.47,
+          "painted": 9,
+          "drawn": 8,
+          "covered": 0,
+          "offscreen": 1,
+          "kinds": {
+            "wonder": 2,
+            "trace": 5,
+            "settlement": 1
+          },
+          "labels": 4,
+          "labelNames": [
+            "Ulstead",
+            "Rare Crystal Formation of RavenVale",
+            "Abandoned Harbor",
+            "Old Battlefield"
+          ],
+          "pixelDiff": 64,
+          "eventCardAtCapture": false
+        },
+        "landscape": {
+          "band": "landscape",
+          "cellPx": 14.11,
+          "painted": 6,
+          "drawn": 4,
+          "covered": 1,
+          "offscreen": 1,
+          "labels": 3,
+          "labelNames": [
+            "Ulstead",
+            "Rare Crystal Formation of RavenVale",
+            "Abandoned Harbor"
+          ],
+          "pixelDiff": 85
+        },
+        "close": [
+          {
+            "file": "05-map-wonder-great-waterfall.png",
+            "band": "close",
+            "drawn": 1,
+            "named": 1,
+            "labels": 1
+          },
+          {
+            "file": "05-map-trace-pilgrimage-site.png",
+            "band": "close",
+            "drawn": 1,
+            "named": 1,
+            "labels": 1
+          },
+          {
+            "file": "05-map-settlement-fishing-village.png",
+            "band": "close",
+            "drawn": 1,
+            "named": 1,
+            "labels": 1
+          }
+        ],
+        "landscapeShotsDrawn": 4,
+        "landscapeShots": [
+          {
+            "file": "06-landscape-dunefields-3-2.png",
+            "landscape": "Dune Fields",
+            "landingGround": "Light Mixed Woodlands",
+            "drawn": 1,
+            "labels": [
+              "Tarnreach"
+            ],
+            "ground": {
+              "r": 152,
+              "g": 163,
+              "b": 107
+            }
+          },
+          {
+            "file": "06-landscape-light-mixed-3-1.png",
+            "landscape": "Light Mixed Woodlands",
+            "landingGround": "Cliff Coasts",
+            "drawn": 2,
+            "labels": [
+              "Ancient Monument",
+              "Roadside Shrine"
+            ],
+            "ground": {
+              "r": 149,
+              "g": 153,
+              "b": 134
+            }
+          },
+          {
+            "file": "06-landscape-subalpine-4-3.png",
+            "landscape": "Subalpine Zones",
+            "landingGround": "High Plateaus",
+            "drawn": 1,
+            "labels": [
+              "Ancient Volcano Crater of DunGlen"
+            ],
+            "ground": {
+              "r": 142,
+              "g": 144,
+              "b": 88
+            }
+          },
+          {
+            "file": "06-landscape-old-broadleaf-1-3.png",
+            "landscape": "Old Broadleaf Forests",
+            "landingGround": "River Valleys",
+            "drawn": 1,
+            "labels": [
+              "Old Graveyard"
+            ],
+            "ground": {
+              "r": 121,
+              "g": 155,
+              "b": 139
+            }
+          }
+        ],
+        "groundDistances": [
+          {
+            "pair": "Dune Fields (Light Mixed Woodlands) / Light Mixed Woodlands (Cliff Coasts)",
+            "distance": 29
+          },
+          {
+            "pair": "Dune Fields (Light Mixed Woodlands) / Subalpine Zones (High Plateaus)",
+            "distance": 29
+          },
+          {
+            "pair": "Dune Fields (Light Mixed Woodlands) / Old Broadleaf Forests (River Valleys)",
+            "distance": 45
+          },
+          {
+            "pair": "Light Mixed Woodlands (Cliff Coasts) / Subalpine Zones (High Plateaus)",
+            "distance": 47
+          },
+          {
+            "pair": "Light Mixed Woodlands (Cliff Coasts) / Old Broadleaf Forests (River Valleys)",
+            "distance": 29
+          },
+          {
+            "pair": "Subalpine Zones (High Plateaus) / Old Broadleaf Forests (River Valleys)",
+            "distance": 56
+          }
+        ],
+        "returnedStill": null,
+        "reloadedStill": null
+      },
+      "resolvedStills": [
+        {
+          "kind": "wonder",
+          "file": "04-resolved-wonder-great-waterfall.png",
+          "hash": "89837ca2e88f0467",
+          "inView": true,
+          "resolved": true
+        },
+        {
+          "kind": "trace",
+          "file": "04-resolved-trace-pilgrimage-site.png",
+          "hash": "06a9348d81ffc6c0",
+          "inView": true,
+          "resolved": true
+        },
+        {
+          "kind": "settlement",
+          "file": "04-resolved-settlement-fishing-village.png",
+          "hash": "83d941539c70c59b",
+          "inView": true,
+          "resolved": true
+        }
+      ],
+      "wonderHamlet": {
+        "file": "05-map-wonder-great-waterfall-hamlet.png",
+        "zoom": 0.29399999999999993,
+        "entities": 12
+      },
+      "knownByKind": {
+        "wonder": 10,
+        "trace": 14,
+        "settlement": 9
+      },
+      "siteActions": [
+        {
+          "kind": "wonder",
+          "typeId": "great-waterfall",
+          "name": "Great Waterfall of DawnWatch",
+          "regionId": "3,2",
+          "reward": {
+            "gold": 14,
+            "food": 24
+          },
+          "cost": {
+            "gold": 12,
+            "food": 0
+          },
+          "goldDelta": 2,
+          "foodDelta": 24,
+          "newUnlocks": [
+            "Water Mill Plans"
+          ],
+          "newRoutes": [],
+          "resolved": true,
+          "status": "studied"
+        },
+        {
+          "kind": "trace",
+          "typeId": "pilgrimage-site",
+          "name": "Pilgrimage Site",
+          "regionId": "3,2",
+          "reward": {
+            "gold": 14,
+            "food": 8
+          },
+          "cost": {
+            "gold": 6,
+            "food": 8
+          },
+          "goldDelta": 8,
+          "foodDelta": 0,
+          "newUnlocks": [
+            "Pilgrim Road"
+          ],
+          "newRoutes": [],
+          "resolved": true,
+          "status": "explored"
+        },
+        {
+          "kind": "settlement",
+          "typeId": "fishing-village",
+          "name": "Gormmere",
+          "regionId": "3,2",
+          "reward": {
+            "gold": 11,
+            "food": 8
+          },
+          "cost": {
+            "gold": 10,
+            "food": 0
+          },
+          "goldDelta": 1,
+          "foodDelta": 8,
+          "newUnlocks": [
+            "Alliance Envoy · Fishing Village",
+            "Fishing Village Trade Charter"
+          ],
+          "newRoutes": [
+            {
+              "id": "route:3,2:0",
+              "name": "Timber Haul",
+              "regionKey": "3,2"
+            }
+          ],
+          "resolved": true,
+          "status": "contacted"
+        }
+      ],
+      "staff": {
+        "goldSpent": 32,
+        "foodSpent": 8
+      },
+      "expeditions": {
+        "dispatched": [
+          {
+            "kind": "scout",
+            "target": "0,3",
+            "name": "LarkWeald",
+            "goldDelta": -10,
+            "foodDelta": -14
+          },
+          {
+            "kind": "observe",
+            "target": "0,2",
+            "name": "RedVale",
+            "goldDelta": -8,
+            "foodDelta": -6
+          },
+          {
+            "kind": "chart",
+            "target": "1,3",
+            "name": "BrightWood",
+            "goldDelta": -18,
+            "foodDelta": -10
+          }
+        ],
+        "outcomes": {
+          "scout": {
+            "id": "0,3",
+            "scouted": true,
+            "tier": "scouted",
+            "tierLabel": "scouted",
+            "sites": 7,
+            "known": 7,
+            "explored": 3744
+          },
+          "observe": {
+            "id": "0,2",
+            "observed": true,
+            "tier": "observed",
+            "tierLabel": "observed",
+            "sites": 7,
+            "known": 7,
+            "explored": 349
+          },
+          "chart": {
+            "id": "1,3",
+            "charted": true,
+            "sitesCharted": true,
+            "explored": 3657,
+            "sites": 7
+          },
+          "reports": [
+            "expedition: Charting Expedition returned from BrightWood",
+            "settlement: Caldhaven",
+            "trace: Hidden Camp",
+            "trace: Old Battlefield",
+            "expedition: Scout Patrol returned from LarkWeald"
+          ],
+          "routesKnown": 5
+        }
+      },
+      "fogTiers": [
+        {
+          "label": "scouted-region-centre",
+          "ledgerTier": "scouted",
+          "viewTier": "scouted"
+        },
+        {
+          "label": "observed-region-centre",
+          "ledgerTier": "observed",
+          "viewTier": "observed"
+        },
+        {
+          "label": "unknown-region",
+          "ledgerTier": "unknown",
+          "viewTier": "unknown"
+        },
+        {
+          "label": "far-known-neighbour",
+          "ledgerTier": "farKnown",
+          "viewTier": "farKnown"
+        },
+        {
+          "label": "once-seen-site",
+          "ledgerTier": "seen",
+          "viewTier": "seen"
+        }
+      ],
+      "unload": {
+        "chunkKey": "6,4",
+        "distanceTiles": 182,
         "tileTier": "seen",
         "streamState": "partial-simulated",
         "streamCounts": {
@@ -4382,380 +4928,39 @@
           "generated": 0,
           "loading": 2,
           "loaded": 0,
-          "active-simulated": 6,
-          "partial-simulated": 30,
+          "active-simulated": 7,
+          "partial-simulated": 29,
           "unloading": 0,
           "saved": 0,
-          "durable": 73,
+          "durable": 79,
           "failed-recoverable": 0
         },
         "returnedTier": "visible",
-        "travelledTo": "KingsRidge"
+        "travelledTo": "LarkWeald"
       },
       "reload": {
-        "importStatus": "Realm imported · 2:49:39 AM",
+        "importStatus": "Realm imported · 3:56:33 PM",
         "mismatches": [],
         "panelProgress": "100%"
       },
       "totals": {
-        "explored": 39920,
-        "frontier": 36195,
+        "explored": 36988,
+        "frontier": 33263,
         "progress": 100,
-        "regionsSeen": 27,
-        "regionsCharted": 6,
-        "wonders": "1/28",
-        "traces": "1/40",
-        "settlements": "1/25",
-        "routes": 4,
+        "regionsSeen": 23,
+        "regionsCharted": 4,
+        "wonders": "1/27",
+        "traces": "1/41",
+        "settlements": "1/23",
+        "routes": 5,
         "kingdoms": 14,
         "unlocks": 4,
         "reports": 8,
-        "sitesKnown": 93,
-        "sitesTotal": 104
-      },
-      "pageErrors": [],
-      "consoleErrors": []
-    },
-    "mirror": {
-      "host": "https://dulle1846.github.io/ulmweb",
-      "captures": "artifacts/p7-world-content/live-mirror-7e973496/",
-      "proof": "artifacts/p7-world-content/live-mirror-7e973496/proof.json",
-      "ok": true,
-      "commit": "7e97349627d5342a454ac1f60496dea02b077ea9",
-      "version": "3.131.0",
-      "generatedAt": "2026-12-25T02:50:23.920Z",
-      "screenshots": 20,
-      "exploreWindow": {
-        "frames": 1563,
-        "p95Ms": 50,
-        "longTasks": 17
-      },
-      "overall": {
-        "frames": 16244,
-        "p95Ms": 150,
-        "longTasks": 471
-      },
-      "sweep": {
-        "presses": 208,
-        "durationMs": 30979,
-        "distanceTiles": 233,
-        "exploredAfter": 19212,
-        "frontierChunks": 31
-      },
-      "landscapes": [
-        "Dune Fields",
-        "Light Mixed Woodlands",
-        "Rolling Hill Country",
-        "Cliff Coasts",
-        "Subalpine Zones",
-        "Salt Marshes",
-        "Steppes",
-        "Old Broadleaf Forests",
-        "Moorlands",
-        "Montane Forests"
-      ],
-      "landscapeVariety": {
-        "cells": 46,
-        "distinct": 16,
-        "authored": 29,
-        "longestRunCells": 2,
-        "adjacentSamePairs": 1,
-        "regionDistinct": 10
-      },
-      "markers": {
-        "overview": {
-          "band": "overview",
-          "cellPx": 8.47,
-          "drawn": 6,
-          "kinds": {
-            "wonder": 1,
-            "trace": 2,
-            "settlement": 3
-          },
-          "labels": 4,
-          "pixelDiff": 65
-        },
-        "landscape": {
-          "band": "landscape",
-          "cellPx": 14.11,
-          "drawn": 4,
-          "labels": 3,
-          "pixelDiff": 72
-        },
-        "close": [
-          {
-            "file": "05-map-wonder-great-waterfall.png",
-            "band": "close",
-            "drawn": 1,
-            "named": 1,
-            "labels": 1
-          },
-          {
-            "file": "05-map-trace-pilgrimage-site.png",
-            "band": "close",
-            "drawn": 1,
-            "named": 1,
-            "labels": 1
-          },
-          {
-            "file": "05-map-settlement-fishing-village.png",
-            "band": "close",
-            "drawn": 2,
-            "named": 1,
-            "labels": 2
-          }
-        ],
-        "landscapeShotsDrawn": 4
-      },
-      "resolvedStills": [
-        {
-          "kind": "wonder",
-          "file": "04-resolved-wonder-great-waterfall.png",
-          "hash": "6d4c853d11afbe0c",
-          "inView": true,
-          "resolved": true
-        },
-        {
-          "kind": "trace",
-          "file": "04-resolved-trace-pilgrimage-site.png",
-          "hash": "9ebf2d4860f1308b",
-          "inView": true,
-          "resolved": true
-        },
-        {
-          "kind": "settlement",
-          "file": "04-resolved-settlement-fishing-village.png",
-          "hash": "e1c824b7ba2e4bdf",
-          "inView": true,
-          "resolved": true
-        }
-      ],
-      "wonderHamlet": {
-        "file": "05-map-wonder-great-waterfall-hamlet.png",
-        "zoom": 0.29399999999999993,
-        "entities": 12
-      },
-      "knownByKind": {
-        "wonder": 10,
-        "trace": 14,
-        "settlement": 9
-      },
-      "siteActions": [
-        {
-          "kind": "wonder",
-          "typeId": "great-waterfall",
-          "name": "Great Waterfall of DawnWatch",
-          "regionId": "3,2",
-          "reward": {
-            "gold": 14,
-            "food": 24
-          },
-          "cost": {
-            "gold": 12,
-            "food": 0
-          },
-          "goldDelta": 2,
-          "foodDelta": 24,
-          "newUnlocks": [
-            "Water Mill Plans"
-          ],
-          "newRoutes": [],
-          "resolved": true,
-          "status": "studied"
-        },
-        {
-          "kind": "trace",
-          "typeId": "pilgrimage-site",
-          "name": "Pilgrimage Site",
-          "regionId": "3,2",
-          "reward": {
-            "gold": 14,
-            "food": 8
-          },
-          "cost": {
-            "gold": 6,
-            "food": 8
-          },
-          "goldDelta": 8,
-          "foodDelta": 0,
-          "newUnlocks": [
-            "Pilgrim Road"
-          ],
-          "newRoutes": [],
-          "resolved": true,
-          "status": "explored"
-        },
-        {
-          "kind": "settlement",
-          "typeId": "fishing-village",
-          "name": "Gormmere",
-          "regionId": "3,2",
-          "reward": {
-            "gold": 11,
-            "food": 8
-          },
-          "cost": {
-            "gold": 10,
-            "food": 0
-          },
-          "goldDelta": 1,
-          "foodDelta": 8,
-          "newUnlocks": [
-            "Alliance Envoy · Fishing Village",
-            "Fishing Village Trade Charter"
-          ],
-          "newRoutes": [
-            {
-              "id": "route:3,2:0",
-              "name": "Timber Haul",
-              "regionKey": "3,2"
-            }
-          ],
-          "resolved": true,
-          "status": "contacted"
-        }
-      ],
-      "staff": {
-        "goldSpent": 32,
-        "foodSpent": 8
-      },
-      "expeditions": {
-        "dispatched": [
-          {
-            "kind": "scout",
-            "target": "2,-1",
-            "name": "KingsRidge",
-            "goldDelta": -10,
-            "foodDelta": -14
-          },
-          {
-            "kind": "observe",
-            "target": "4,0",
-            "name": "HollowGlen",
-            "goldDelta": -8,
-            "foodDelta": -6
-          },
-          {
-            "kind": "chart",
-            "target": "3,0",
-            "name": "LarkReach",
-            "goldDelta": -18,
-            "foodDelta": -10
-          }
-        ],
-        "outcomes": {
-          "scout": {
-            "id": "2,-1",
-            "scouted": true,
-            "tier": "scouted",
-            "tierLabel": "scouted",
-            "sites": 7,
-            "known": 7,
-            "explored": 3824
-          },
-          "observe": {
-            "id": "4,0",
-            "observed": true,
-            "tier": "observed",
-            "tierLabel": "observed",
-            "sites": 2,
-            "known": 2,
-            "explored": 2054
-          },
-          "chart": {
-            "id": "3,0",
-            "charted": true,
-            "sitesCharted": true,
-            "explored": 3616,
-            "sites": 5
-          },
-          "reports": [
-            "expedition: Charting Expedition returned from LarkReach",
-            "wonder: Natural Stone Arch of LarkReach",
-            "trace: Frontier Fortress",
-            "trace: Old Castle Ruin",
-            "trace: Old Battlefield"
-          ],
-          "routesKnown": 4
-        }
-      },
-      "fogTiers": [
-        {
-          "label": "scouted-region-centre",
-          "ledgerTier": "scouted",
-          "viewTier": "scouted"
-        },
-        {
-          "label": "observed-region-centre",
-          "ledgerTier": "observed",
-          "viewTier": "observed"
-        },
-        {
-          "label": "unknown-region",
-          "ledgerTier": "unknown",
-          "viewTier": "unknown"
-        },
-        {
-          "label": "far-known-neighbour",
-          "ledgerTier": "farKnown",
-          "viewTier": "farKnown"
-        },
-        {
-          "label": "once-seen-site",
-          "ledgerTier": "seen",
-          "viewTier": "seen"
-        }
-      ],
-      "unload": {
-        "chunkKey": "6,4",
-        "distanceTiles": 194,
-        "tileTier": "seen",
-        "streamState": "partial-simulated",
-        "streamCounts": {
-          "not-generated": 0,
-          "queued": 0,
-          "generating": 0,
-          "generated": 0,
-          "loading": 4,
-          "loaded": 0,
-          "active-simulated": 4,
-          "partial-simulated": 32,
-          "unloading": 0,
-          "saved": 0,
-          "durable": 69,
-          "failed-recoverable": 0
-        },
-        "returnedTier": "visible",
-        "travelledTo": "KingsRidge"
-      },
-      "reload": {
-        "importStatus": "Realm imported · 3:00:57 AM",
-        "mismatches": [],
-        "panelProgress": "100%"
-      },
-      "totals": {
-        "explored": 39955,
-        "frontier": 36230,
-        "progress": 100,
-        "regionsSeen": 27,
-        "regionsCharted": 6,
-        "wonders": "1/28",
-        "traces": "1/40",
-        "settlements": "1/25",
-        "routes": 4,
-        "kingdoms": 14,
-        "unlocks": 4,
-        "reports": 8,
-        "sitesKnown": 93,
-        "sitesTotal": 104
+        "sitesKnown": 91,
+        "sitesTotal": 96
       },
       "pageErrors": [],
       "consoleErrors": []
     }
-  },
-  "liveCaptureStaging": {
-    "version": "3.131.0",
-    "tree": "world-content-3.131.0-p7-r2",
-    "startedAt": "2026-12-25T07:15:03.285Z"
   }
 }

@@ -1,0 +1,63 @@
+{
+  "proof": "p4-player-playtest",
+  "generatedAt": "2026-12-25T12:35:10.125Z",
+  "scenario": "mobile-low",
+  "appCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+  "version": "3.131.0",
+  "live": true,
+  "commitSource": "/version.json",
+  "expectedCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+  "expectedVersion": "3.131.0",
+  "served": {
+    "version": "3.131.0",
+    "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+    "branch": "ulmweb-branch",
+    "builtAt": "2026-12-25T11:43:16.496Z",
+    "source": "github-actions",
+    "releaseCommit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+    "releaseManifest": "/release-manifest.json",
+    "releaseManifestVersion": "3.131.0"
+  },
+  "servedAfter": null,
+  "host": "https://kings-and-cards.pages.dev",
+  "profile": {
+    "name": "mobile-low",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "renderScaleSetting": 70,
+    "softwareCanvas": true
+  },
+  "budget": {
+    "p95Ms": 55,
+    "longTasks": 50,
+    "throttled": true
+  },
+  "seed": 204,
+  "settings": null,
+  "keep": null,
+  "zoomFocus": null,
+  "zoomLod": null,
+  "legs": [],
+  "retrace": null,
+  "movingPrefetch": null,
+  "workerChecksum": null,
+  "minimap": null,
+  "home": null,
+  "failure": null,
+  "lifecycle": null,
+  "performance": null,
+  "finalState": null,
+  "finalBlank": null,
+  "flicker": null,
+  "screenshots": [],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failures": [],
+  "checks": null,
+  "ok": false,
+  "error": "page.waitForTimeout: Target page, context or browser has been closed\n    at closeEvents (/workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/p4-player-playtest.mjs:159:28)\n    at async file:///workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/p4-player-playtest.mjs:503:5"
+}

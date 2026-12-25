@@ -248,9 +248,15 @@ every label plate of the overview, landscape, close, returned-site and
 reloaded-site stills lies inside the viewport and clear of the overlays; the
 overview still is captured with no event card or dialog over the map; the
 returned and reloaded stills (09 and 10) show the resolved site's marker, label
-and resolved ring whole inside the map canvas, with the camera framed in the
-proof driver through the real GO button and zoom preset and confirmed by a
-canvas pixel probe on that exact marker. Before the overview still the driver
+and resolved ring whole inside the map canvas, confirmed by a canvas pixel probe
+on that exact marker. Still 09 is framed in the proof driver through the real
+GO button and zoom preset 3; still 10 opens at the saved site view after import
+and is framed again through GO and preset 3 only when that view does not
+already hold the resolved site whole inside the canvas with its label. Before
+zooming, the driver reads the camera back and confirms the GO landing centred
+on the site, and it drains the queued realm notices until the stage reports no
+card over the map before it asserts the overview overlay state or captures a
+still. Before the overview still the driver
 steps the real pan keys until the busiest cluster of known sites sits
 mid-canvas, so still 01 always centres a real cluster of wonders, traces and
 settlements. The proof also compares a clean-ground colour signature across

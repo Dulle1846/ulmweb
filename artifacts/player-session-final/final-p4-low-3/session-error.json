@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-25T15:08:22.306Z",
+  "commit": "e539e19b4bd26fc7d9e22e80da4029a457050258",
+  "host": "https://kings-and-cards.pages.dev",
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "detailProfile": "low",
+  "error": "page.goto: Target page, context or browser has been closed\nCall log:\n  - navigating to \"https://kings-and-cards.pages.dev/\", waiting until \"networkidle\"\n\n    at /workspace/chats/a019768b488b9aafe97c7e18/game/tests/browser/low-end-player-session.mjs:969:16",
+  "pageErrors": [],
+  "consoleErrors": []
+}
