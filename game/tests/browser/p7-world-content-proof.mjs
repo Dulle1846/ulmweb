@@ -1012,7 +1012,7 @@ try {
     record.overviewMarkers = await readMarkerView();
     let overviewSummary = record.overviewMarkers.summary;
     let overviewAudit = auditMarkerSummary(overviewSummary);
-    let overviewOverlay = await readMapOverlayState();
+    let overviewOverlay = await dismissNotices();
     record.overviewMarkers.overlay = overviewOverlay;
     // The sweep's end camera sits wherever the last pan key left it, and the
     // known sites around it grow with the days that pass. Step the map with
@@ -1062,7 +1062,8 @@ try {
             await closeEvents();
             await wait(250);
             record.overviewMarkers = await readMarkerView();
-            record.overviewMarkers.overlay = await readMapOverlayState();
+            const framedOverlay = await dismissNotices();
+            record.overviewMarkers.overlay = framedOverlay;
             overviewSummary = record.overviewMarkers.summary;
             overviewAudit = auditMarkerSummary(overviewSummary);
             overviewOverlay = record.overviewMarkers.overlay;
@@ -1096,7 +1097,7 @@ try {
     record.landscapeMarkers = await readMarkerView();
     const landscapeSummary = record.landscapeMarkers.summary;
     const landscapeAudit = auditMarkerSummary(landscapeSummary);
-    record.landscapeMarkers.overlay = await readMapOverlayState();
+    record.landscapeMarkers.overlay = await dismissNotices();
     say("landscape markers", JSON.stringify({ band: landscapeSummary?.band, cellPx: landscapeSummary?.cellPx, drawn: landscapeSummary?.drawn, painted: landscapeSummary?.painted, offscreen: landscapeSummary?.offscreen, covered: landscapeSummary?.covered, kinds: landscapeSummary?.kinds, labels: landscapeSummary?.labels, audit: landscapeAudit, pixel: record.landscapeMarkers.pixel }));
     check(landscapeSummary?.band === "landscape", "key 2 must land on the landscape zoom band, got " + JSON.stringify(landscapeSummary?.band));
     check(landscapeAudit.consistent, "the landscape marker summary must count only markers whole inside the visible viewport and clear of overlay plates, with every label plate inside the canvas and clear of overlays: " + JSON.stringify(landscapeAudit));
