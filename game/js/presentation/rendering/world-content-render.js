@@ -602,14 +602,19 @@ let labelMeasureCanvas = null;
 
 /**
  * Opaque DOM plates over the map canvas, as rectangles in canvas backing
- * pixels. The paint path reuses a short cache; the summary asks for a fresh
- * read so its counts always match the frame the player is looking at.
+ * pixels. The settled paint path reuses a short cache on the same canvas; a
+ * caller that passes `allowStale` (the pan frame, which places no labels and
+ * so needs no overlay geometry) reuses the last entry for this canvas however
+ * old it is and never forces a style or layout read inside the pan; the
+ * summary asks for a fresh read so its counts always match the frame the
+ * player is looking at.
  */
-function markerOverlayRects(canvas, fresh = false) {
+function markerOverlayRects(canvas, fresh = false, allowStale = false) {
     if (typeof document === "undefined" || !canvas || typeof canvas.getBoundingClientRect !== "function") return EMPTY_RECTS;
     const now = typeof performance !== "undefined" ? performance.now() : Date.now();
     const key = `${canvas.width}x${canvas.height}:${canvas.clientWidth}x${canvas.clientHeight}`;
-    if (!fresh && overlayCache.canvas === canvas && overlayCache.key === key && now - overlayCache.at < OVERLAY_CACHE_MS) return overlayCache.rects;
+    if (overlayCache.canvas === canvas && overlayCache.key === key
+        && (allowStale || (!fresh && now - overlayCache.at < OVERLAY_CACHE_MS))) return overlayCache.rects;
     const box = canvas.getBoundingClientRect();
     const rects = [];
     if (box.width > 0 && box.height > 0 && canvas.width > 0 && canvas.height > 0) {
@@ -783,16 +788,27 @@ function layoutMarkerPass(view, scale, measure, overlays, showLabels) {
  * returns the label width in canvas pixels for the label font; without it the
  * layout measures with an offscreen 2D context that carries the same font.
  * `options.overlays` (canvas-pixel rectangles) replaces the DOM overlay read
- * for tests; otherwise the opaque UI plates over the canvas are read live.
+ * for tests; otherwise the opaque UI plates over the canvas are read live,
+ * except while the map pans, when no label is placed and the last cached
+ * rectangles are reused without touching the DOM.
  */
 export function worldContentMarkerLayout(zoom = state.zoom, cam = state.camera, canvas = state.canvas, options = {}) {
     const view = collectWorldContentMarkers(zoom, cam, canvas);
     if (!view) return null;
     const scale = markerViewScale(canvas);
     const { px: labelFont, font } = markerLabelFont(scale);
-    const measure = typeof options.measure === "function" ? options.measure : offscreenLabelMeasure(font, labelFont);
-    const overlays = Array.isArray(options.overlays) ? options.overlays : markerOverlayRects(canvas, options.freshOverlays === true);
     const panning = options.panning === undefined ? state.mapPanning === true : options.panning === true;
+    const fresh = options.freshOverlays === true;
+    // No label is placed while the map moves, so the pan frame needs neither
+    // label widths nor live overlay plates: it skips the measuring context and
+    // reuses the last cached overlay rectangles without reading computed styles
+    // or layout in the middle of the pan. The settled frame and the summary
+    // measure with the painter's font again and read the overlay plates fresh.
+    const measure = typeof options.measure === "function" ? options.measure
+        : panning ? null : offscreenLabelMeasure(font, labelFont);
+    const overlays = Array.isArray(options.overlays) ? options.overlays
+        : panning && !fresh ? markerOverlayRects(canvas, false, true)
+        : markerOverlayRects(canvas, fresh);
     return layoutMarkerPass(view, scale, measure, overlays, !panning);
 }
 
