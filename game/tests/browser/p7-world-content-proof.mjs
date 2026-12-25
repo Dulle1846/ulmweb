@@ -416,6 +416,21 @@ async function frameSiteOnMap(action, label, attempts = 3, zoomLevel = 3) {
         const clicked = await clickCommand(goSelector, { label: `${label}-go-${attempt}` });
         if (!clicked.ok) { last = { attempt, clicked, ok: false, marks: null, state: null, row: null }; continue; }
         await wait(900);
+        // GO centres the camera on the site; confirm the landing before
+        // spending the zoom preset and the settle wait on a different view.
+        const target = await page.evaluate(async key => {
+            const panel = await import("./js/presentation/exploration-panel.js");
+            const site = panel.findExplorationSite(key);
+            return site ? { x: Number(site.x), y: Number(site.y) } : null;
+        }, action.key).catch(() => null);
+        const goState = await readState();
+        const landed = !target || Math.hypot(goState.center.x - (target.x + 0.5), goState.center.y - (target.y + 0.5)) <= 2.5;
+        if (!landed) {
+            say("frameSiteOnMap GO did not land on the site", label, JSON.stringify({ attempt, center: goState.center, target }));
+            last = { attempt, clicked, settle: null, marks: null, state: goState, row: null, ok: false, landed: false };
+            await wait(500);
+            continue;
+        }
         await focusMap();
         const zoomButton = page.locator(`.zoom-preset[data-zoom-level="${zoomLevel}"]`);
         if (await zoomButton.isVisible().catch(() => false)) await zoomButton.click({ timeout: 8000 }).catch(() => {});
@@ -667,6 +682,18 @@ async function closeEvents() {
     }
     await page.mouse.move(VIEWPORT.width / 2, 60).catch(() => {});
 }
+// The centre notice queue shows the next card ~240 ms after a dismissal, so a
+// single close pass can let the next queued card slide in over the capture.
+// Keep dismissing until the stage really reports no notice or dialog card.
+async function dismissNotices(rounds = 10) {
+    let overlay = await readMapOverlayState();
+    for (let round = 0; round < rounds && (overlay.eventCard || overlay.realmEvent || overlay.bigMessage); round++) {
+        await closeEvents();
+        await wait(420);
+        overlay = await readMapOverlayState();
+    }
+    return overlay;
+}
 async function screenshot(file) {
     // A player pauses the clock before taking in the map; pausing for the still
     // also keeps a new realm event from sliding over the captured view.
@@ -677,11 +704,10 @@ async function screenshot(file) {
     await closeEvents();
     await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
     await wait(160);
-    await closeEvents();
     // Record what sits over the map at the moment of capture, so the proof can
     // assert that no event card or dialog covered a still.
     record.captureOverlays ||= {};
-    record.captureOverlays[file] = await readMapOverlayState();
+    record.captureOverlays[file] = await dismissNotices();
     // The low-end profile runs the canvas on software raster at 4x CPU
     // throttle; a 90 s ceiling keeps one slow frame from failing a still.
     await page.screenshot({ path: resolve(OUT, file), timeout: 90000 });
@@ -1879,22 +1905,31 @@ try {
     check(afterReload.sites.find(site => site.key === firstAction.key)?.resolved === true, "the resolved site must stay resolved after reload");
     check(afterReload.staff.cartographer && afterReload.staff.scout, "appointed staff must survive reload");
     check(afterReload.unlocks.length === ex.unlocks.length && afterReload.unlocks.length >= 3, "unlocks must survive reload: " + afterReload.unlocks.length);
-    // After reload the map opens at the saved camera, which can sit off the
-    // returned site because the stage layout hydrates after import. Frame the
-    // resolved site with the real GO button and zoom preset 3 before the still.
-    const reloadFramed = await frameSiteOnMap(firstAction, "reloaded-frame", 3);
-    const reloadMarks = reloadFramed.marks;
-    const reloadRow = reloadFramed.row || null;
-    const reloadState = reloadFramed.state || await readState();
+    // After reload the map opens at the saved camera. When the resolved site
+    // is already whole inside the canvas with its label (the saved framing),
+    // keep that view; otherwise frame it with the real GO button and zoom
+    // preset 3. Either way the still must pass the same on-screen assertions.
+    let reloadMarks = await readMarkerView(firstAction.name);
+    let reloadRow = reloadMarks.summary?.markers?.find(entry => entry.name === firstAction.name) || null;
+    let reloadState = await readState();
+    const savedFraming = Boolean(reloadRow && reloadRow.visible === true && reloadRow.onScreen === true && reloadRow.covered === false && reloadRow.label
+        && reloadMarks.summary?.band === "close" && (reloadMarks.summary?.labels || []).includes(firstAction.name));
+    let reloadFramed = { attempt: 0 };
+    if (!savedFraming) {
+        reloadFramed = await frameSiteOnMap(firstAction, "reloaded-frame", 3);
+        reloadMarks = reloadFramed.marks;
+        reloadRow = reloadFramed.row || null;
+        reloadState = reloadFramed.state || reloadState;
+    }
     const reloadAudit = auditMarkerSummary(reloadMarks?.summary);
     record.reload.siteView = {
-        file: "10-reloaded-site.png", name: firstAction.name, attempts: reloadFramed.attempt || 0, ok: reloadFramed.ok === true,
+        file: "10-reloaded-site.png", name: firstAction.name, attempts: reloadFramed.attempt || 0, ok: savedFraming || reloadFramed.ok === true, keptSavedFraming: savedFraming,
         zoom: reloadState?.zoom, cellPx: reloadState?.cellPx, center: reloadState?.center, band: reloadMarks?.summary?.band || null,
         drawn: reloadMarks?.summary?.drawn ?? null, painted: reloadMarks?.summary?.painted ?? null, covered: reloadMarks?.summary?.covered ?? null, offscreen: reloadMarks?.summary?.offscreen ?? null,
         marker: reloadRow ? { key: reloadRow.key, sx: reloadRow.sx, sy: reloadRow.sy, px: reloadRow.px, py: reloadRow.py, onScreen: reloadRow.onScreen, covered: reloadRow.covered, visible: reloadRow.visible, label: reloadRow.label, resolved: reloadRow.resolved, tier: reloadRow.tier } : null,
         labels: reloadMarks?.summary?.labels || [], audit: reloadAudit, pixel: reloadMarks?.pixel || null
     };
-    say("reloaded site view", JSON.stringify({ name: firstAction.name, attempts: reloadFramed.attempt, band: reloadMarks?.summary?.band, drawn: reloadMarks?.summary?.drawn, covered: reloadMarks?.summary?.covered, offscreen: reloadMarks?.summary?.offscreen, row: reloadRow, labels: reloadMarks?.summary?.labels, audit: reloadAudit, pixel: reloadMarks?.pixel?.meanDiff }));
+    say("reloaded site view", JSON.stringify({ name: firstAction.name, keptSavedFraming: savedFraming, attempts: reloadFramed.attempt, band: reloadMarks?.summary?.band, drawn: reloadMarks?.summary?.drawn, covered: reloadMarks?.summary?.covered, offscreen: reloadMarks?.summary?.offscreen, row: reloadRow, labels: reloadMarks?.summary?.labels, audit: reloadAudit, pixel: reloadMarks?.pixel?.meanDiff }));
     check(reloadRow?.onScreen === true && reloadRow?.visible === true && reloadRow?.covered === false, "still 10 must show the resolved site's marker whole inside the map canvas after reload, not off screen or under an overlay: " + JSON.stringify(reloadRow) + " band " + reloadMarks?.summary?.band);
     check(Boolean(reloadRow?.label) && (reloadMarks?.summary?.labels || []).includes(firstAction.name), "still 10 must label the reloaded resolved site: " + JSON.stringify(reloadMarks?.summary?.labels));
     check(reloadRow?.resolved === true, "the reloaded site marker must keep its resolved ring state: " + JSON.stringify(reloadRow || null));
