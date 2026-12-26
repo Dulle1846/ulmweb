@@ -3547,7 +3547,7 @@ try {
     const carrierProfileId = await page.evaluate(() => localStorage.getItem("kings-and-cards:active-profile:v1"));
     check(typeof carrierProfileId === "string" && carrierProfileId.length > 0 && carrierProfileId !== legacyProfileId,
         `flow (h): the carrier realm must own a separate local profile before the legacy load, got ${carrierProfileId}`);
-    await page.evaluate(({ profileId, envelope, carrierId }) => {
+    const legacyStoreCleared = await page.evaluate(async ({ profileId, envelope, carrierId }) => {
         let profiles = [];
         try { profiles = JSON.parse(localStorage.getItem("kings-and-cards:profiles:v1") || "[]"); } catch { profiles = []; }
         profiles = (Array.isArray(profiles) ? profiles : []).filter(profile => profile && profile.id !== profileId && profile.id !== carrierId);
@@ -3558,7 +3558,38 @@ try {
         localStorage.setItem("kings-and-cards:active-profile:v1", profileId);
         window.__legacyRealmLoaded = false;
         window.addEventListener("kac:realm-loaded", () => { window.__legacyRealmLoaded = true; }, { once: true });
+        // Founding the carrier realm persisted its own world's chunk rows,
+        // journal and staging records into this context's IndexedDB chunk
+        // store. The legacy fixture must start from the same empty chunk store
+        // a fresh context has, so those carrier rows are removed after its
+        // founding persist has settled and before LOAD switches realms; the
+        // legacy realm then rebuilds its store from its own snapshot on its
+        // first save. Fixture cleanup only; the product code is untouched.
+        const { state } = await import("./js/core/state.js");
+        const bridge = await import("./js/world/chunk-persistence.js");
+        for (let attempt = 0; attempt < 80; attempt++) {
+            const persist = bridge.getLastChunkPersist?.();
+            if (persist && persist.ok !== false) break;
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        const cleared = await new Promise(resolve => {
+            const request = indexedDB.open("kings-and-cards-chunks");
+            request.onerror = () => resolve(false);
+            request.onsuccess = () => {
+                const db = request.result;
+                const names = [...db.objectStoreNames];
+                if (!names.length) { db.close(); resolve(true); return; }
+                const tx = db.transaction(names, "readwrite");
+                for (const name of names) tx.objectStore(name).clear();
+                tx.oncomplete = () => { db.close(); resolve(true); };
+                tx.onerror = () => { db.close(); resolve(false); };
+                tx.onabort = () => { db.close(); resolve(false); };
+            };
+        });
+        return { cleared: cleared === true, paused: state.isPaused === true };
     }, { profileId: legacyProfileId, envelope: legacyEnvelope, carrierId: carrierProfileId });
+    check(legacyStoreCleared.cleared === true && legacyStoreCleared.paused === true,
+        `flow (h): the carrier chunk rows must be cleared while the carrier realm is paused before LOAD: ${JSON.stringify(legacyStoreCleared)}`);
     await page.locator("#load-btn").click({ timeout: 15000 });
     await page.waitForFunction(() => window.__legacyRealmLoaded === true, null, { timeout: 120000 });
     await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 30000 });
