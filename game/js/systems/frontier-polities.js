@@ -12,11 +12,16 @@ import { state } from "../core/state.js";
 import { DIPLOMATIC_REALMS } from "./diplomacy-config.js";
 import { CROWN_OWNER_ID } from "../world/world-regions.js";
 import { chunkBaseline, stepChunkBaseline, REGION_CHUNKS } from "./regional-simulation.js";
-import { chunkId, isChunkCoordinate, CHUNK_SIZE } from "../world/coordinates.js";
+import { chunkId, isChunkCoordinate, MAX_CHUNK_COORD, CHUNK_SIZE } from "../world/coordinates.js";
 import { sampleFrontier } from "../world/frontier.js";
 
 export const FRONTIER_POLITY_VERSION = 1;
 export const FRONTIER_PROVINCE_LIMIT = 48;
+// Provinces may sit in any region that can hold a real chunk coordinate. The
+// old ±128-region guard (tile 33,024) dropped a province for a far-explored
+// region after the generator had already returned it, so its court vanished on
+// reload; the limit now follows the same coordinate guard as the chunks.
+export const MAX_FRONTIER_REGION = Math.ceil(MAX_CHUNK_COORD / REGION_CHUNKS);
 const POLITY_HISTORY_LIMIT = 24;
 const OWNER_IDS = Object.freeze(DIPLOMATIC_REALMS.map(realm => realm.id));
 const REALM_NAMES = new Map(DIPLOMATIC_REALMS.map(realm => [realm.id, realm.name]));
@@ -368,7 +373,7 @@ export function normalizeFrontierProvinces(input, year = state.year) {
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
         const parsed = parseFrontierRegionKey(raw.id);
         if (!parsed || seen.has(raw.id)) continue;
-        if (Math.abs(parsed.rx) > 128 || Math.abs(parsed.ry) > 128) continue;
+        if (Math.abs(parsed.rx) > MAX_FRONTIER_REGION || Math.abs(parsed.ry) > MAX_FRONTIER_REGION) continue;
         seen.add(raw.id);
         const ownerId = raw.ownerId === CROWN_OWNER_ID || raw.ownerId === "independent" || OWNER_IDS.includes(raw.ownerId)
             ? raw.ownerId : "independent";

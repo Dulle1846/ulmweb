@@ -68,7 +68,16 @@ export function buildingAt(tx, ty) {
 // scaled AABBs once. Dead entries are still filtered in the query because
 // deaths do not bump the collision version.
 const COLLISION_CELL = 4;
-const COLLISION_GRID_OFFSET = 2048;
+// The bucket key must stay unique over the whole coordinate guard: tiles
+// ±1,000,000 give ±250,000 cells, and a scaled footprint adds at most a few
+// cells at the edge. The old ±2048-cell offset folded every cell past 8,192
+// tiles into one shared bucket, so far-apart frontier buildings piled into one
+// list and every overlap query there scanned all of them.
+const COLLISION_GRID_OFFSET = 260_000;
+const COLLISION_GRID_STRIDE = 520_000;
+export function collisionCellKey(gx, gy) {
+    return (gx + COLLISION_GRID_OFFSET) * COLLISION_GRID_STRIDE + (gy + COLLISION_GRID_OFFSET);
+}
 let collisionCacheEntities = null;
 let collisionCacheVersion = null;
 let collisionCacheLength = -1;
@@ -98,7 +107,7 @@ function collisionIndex() {
             const maxY = Math.floor(entry.bottom / COLLISION_CELL);
             for (let gx = minX; gx <= maxX; gx++) {
                 for (let gy = minY; gy <= maxY; gy++) {
-                    const key = (gx + COLLISION_GRID_OFFSET) * 4096 + (gy + COLLISION_GRID_OFFSET);
+                    const key = collisionCellKey(gx, gy);
                     let bucket = collisionGrid.get(key);
                     if (!bucket) {
                         bucket = [];
@@ -131,7 +140,7 @@ export function buildingOverlaps(tx, ty, type, footprintScale = 1, ignore = null
     const maxY = Math.floor(bottom / COLLISION_CELL);
     for (let gx = minX; gx <= maxX; gx++) {
         for (let gy = minY; gy <= maxY; gy++) {
-            const bucket = grid.get((gx + COLLISION_GRID_OFFSET) * 4096 + (gy + COLLISION_GRID_OFFSET));
+            const bucket = grid.get(collisionCellKey(gx, gy));
             if (!bucket) continue;
             for (const entry of bucket) {
                 if (entry.stamp === stamp) continue;
