@@ -1,0 +1,63 @@
+{
+  "ok": false,
+  "scenario": "desktop",
+  "failures": [
+    "frame p95 must be <= 55 ms, got 66.69999999999709"
+  ],
+  "frames": 3073,
+  "frameP95": 66.69999999999709,
+  "frameMax": 400,
+  "longTasks": 55,
+  "zoomIn": 0.013,
+  "zoomOut": 0,
+  "zoomLodFrames": 40,
+  "legs": [
+    {
+      "name": "east",
+      "movedTiles": 289,
+      "center": {
+        "x": 376.88888888888886,
+        "y": 87.99999999999997
+      }
+    },
+    {
+      "name": "north",
+      "movedTiles": 222,
+      "center": {
+        "x": 376.88888888888886,
+        "y": -134.22222222222226
+      }
+    },
+    {
+      "name": "west",
+      "movedTiles": 511,
+      "center": {
+        "x": -134.22222222222226,
+        "y": -134.22222222222226
+      }
+    },
+    {
+      "name": "south",
+      "movedTiles": 444,
+      "center": {
+        "x": -134.22222222222226,
+        "y": 310.2222222222222
+      }
+    }
+  ],
+  "flicker": {
+    "samples": 32,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 24
+  },
+  "failure": null,
+  "metrics": {
+    "generated": 331,
+    "unloaded": 323,
+    "durableWrites": 323,
+    "durableHits": 28
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}

@@ -1,0 +1,2224 @@
+{
+  "proof": "p4-chunk-streaming",
+  "generatedAt": "2026-12-26T10:53:04.069Z",
+  "appCommit": "b2060dbdccac16462b43b4061afd557f8044bb78",
+  "version": "3.131.0",
+  "live": true,
+  "commitSource": "/version.json",
+  "expectedCommit": "b2060dbdccac16462b43b4061afd557f8044bb78",
+  "expectedVersion": "3.131.0",
+  "served": {
+    "version": "3.131.0",
+    "commit": "b2060dbdccac16462b43b4061afd557f8044bb78",
+    "branch": "ulmweb-branch",
+    "builtAt": "2026-12-26T08:15:25.153Z",
+    "source": "github-actions",
+    "releaseCommit": "b2060dbdccac16462b43b4061afd557f8044bb78",
+    "releaseManifest": "/release-manifest.json",
+    "releaseManifestVersion": "3.131.0"
+  },
+  "servedAfter": {
+    "version": "3.131.0",
+    "commit": "b2060dbdccac16462b43b4061afd557f8044bb78",
+    "branch": "ulmweb-branch",
+    "builtAt": "2026-12-26T08:15:25.153Z",
+    "source": "github-actions",
+    "releaseCommit": "b2060dbdccac16462b43b4061afd557f8044bb78",
+    "releaseManifest": "/release-manifest.json",
+    "releaseManifestVersion": "3.131.0"
+  },
+  "host": "https://kings-and-cards.pages.dev",
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "softwareCanvas": true,
+  "budget": {
+    "p95Ms": 55,
+    "longTasks": 50
+  },
+  "seed": 204,
+  "settings": {
+    "renderScale": 0.7,
+    "frameLimit": 60,
+    "forestPerformance": false,
+    "effectiveRenderScale": 0.9799999999999999,
+    "zoom": 0.17639999999999997,
+    "canvas": {
+      "width": 588,
+      "height": 547
+    }
+  },
+  "keep": {
+    "x": 88.5,
+    "y": 88.5
+  },
+  "zoomFocus": {
+    "pointerCss": {
+      "x": 180,
+      "y": 492
+    },
+    "before": {
+      "world": {
+        "x": 74.07638888888889,
+        "y": 75.08166666666666
+      },
+      "zoom": 0.17639999999999997,
+      "renderScale": 0.9799999999999999
+    },
+    "afterIn": {
+      "world": {
+        "x": 74.0647303565918,
+        "y": 75.07032041648466
+      },
+      "zoom": 0.2060505984104937,
+      "renderScale": 0.9799999999999999
+    },
+    "zoomInState": 0.2054564395816821,
+    "afterOut": {
+      "world": {
+        "x": 74.07629885976202,
+        "y": 75.08157904903426
+      },
+      "zoom": 0.17659623667886348,
+      "renderScale": 0.9799999999999999
+    },
+    "driftInTiles": 0.016268336378218305,
+    "driftOutTiles": 0.00012562680124951478
+  },
+  "legs": [
+    {
+      "name": "east",
+      "key": "d",
+      "presses": 26,
+      "before": {
+        "center": {
+          "x": 88.00000000000003,
+          "y": 88.00778155706729
+        },
+        "camera": {
+          "x": 451.1136000000001,
+          "y": 471.679488
+        },
+        "zoom": 0.17639999999999997
+      },
+      "after": {
+        "center": {
+          "x": 382.7845804988663,
+          "y": 41.876195155176596
+        },
+        "camera": {
+          "x": 2947.1136,
+          "y": 81.07411961791121
+        },
+        "zoom": 0.17639999999999997
+      },
+      "movedTiles": 298.37237164966814,
+      "totalFromStartTiles": 298.3723716496682,
+      "explored": 5411,
+      "exploredChunks": 20,
+      "settled": true,
+      "settleMs": 15364,
+      "visibleBakes": {
+        "visible": 6,
+        "total": 6,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "allBakes": {
+        "near": 0,
+        "far": 10,
+        "total": 10,
+        "peak": 10,
+        "bakes": 11,
+        "evictions": 1,
+        "lastBakeMs": 39.9,
+        "averageBakeMs": 22,
+        "lastDrawMs": 0
+      },
+      "streaming": {
+        "counts": {
+          "not-generated": 0,
+          "queued": 0,
+          "generating": 0,
+          "generated": 0,
+          "loading": 0,
+          "loaded": 0,
+          "active-simulated": 20,
+          "partial-simulated": 16,
+          "unloading": 0,
+          "saved": 0,
+          "durable": 11,
+          "failed-recoverable": 0
+        },
+        "queue": 0,
+        "inFlight": 0,
+        "durable": 11,
+        "workers": [
+          {
+            "ready": true,
+            "busy": false
+          }
+        ],
+        "workersDisabled": false,
+        "metrics": {
+          "updates": 361,
+          "requests": 47,
+          "generated": 47,
+          "generationFailures": 0,
+          "recoveries": 0,
+          "unloaded": 11,
+          "durableWrites": 11,
+          "durableHits": 0,
+          "prefetchedVisual": 18,
+          "jobsDispatched": 39,
+          "queueDrops": 0,
+          "transitions": 348,
+          "anchorPins": 21,
+          "evictions": 11,
+          "durableEvictions": 0,
+          "recordsPruned": 0,
+          "lastRequested": 0,
+          "lastPlanned": 20
+        }
+      },
+      "blank": {
+        "cells": 256,
+        "transparent": 61,
+        "opaque": 195,
+        "black": 0,
+        "white": 0,
+        "meanLuma": 40.8
+      },
+      "screenshot": "01-east-far-frontier.png"
+    },
+    {
+      "name": "north",
+      "key": "w",
+      "presses": 20,
+      "before": {
+        "center": {
+          "x": 382.7845804988663,
+          "y": 41.876195155176596
+        },
+        "camera": {
+          "x": 2947.1136,
+          "y": 81.07411961791121
+        },
+        "zoom": 0.17639999999999997
+      },
+      "after": {
+        "center": {
+          "x": 382.7845804988663,
+          "y": -184.8811744593359
+        },
+        "camera": {
+          "x": 2947.1136,
+          "y": -1838.9258803820887
+        },
+        "zoom": 0.17639999999999997
+      },
+      "movedTiles": 226.7573696145125,
+      "totalFromStartTiles": 401.70428329259204,
+      "explored": 10065,
+      "exploredChunks": 34,
+      "settled": true,
+      "settleMs": 5445,
+      "visibleBakes": {
+        "visible": 6,
+        "total": 6,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "allBakes": {
+        "near": 0,
+        "far": 11,
+        "total": 11,
+        "peak": 16,
+        "bakes": 26,
+        "evictions": 15,
+        "lastBakeMs": 46.2,
+        "averageBakeMs": 27.9,
+        "lastDrawMs": 0.1
+      },
+      "streaming": {
+        "counts": {
+          "not-generated": 0,
+          "queued": 0,
+          "generating": 0,
+          "generated": 0,
+          "loading": 0,
+          "loaded": 0,
+          "active-simulated": 20,
+          "partial-simulated": 16,
+          "unloading": 0,
+          "saved": 0,
+          "durable": 54,
+          "failed-recoverable": 0
+        },
+        "queue": 0,
+        "inFlight": 0,
+        "durable": 32,
+        "workers": [
+          {
+            "ready": true,
+            "busy": false
+          }
+        ],
+        "workersDisabled": false,
+        "metrics": {
+          "updates": 510,
+          "requests": 90,
+          "generated": 90,
+          "generationFailures": 0,
+          "recoveries": 0,
+          "unloaded": 54,
+          "durableWrites": 54,
+          "durableHits": 0,
+          "prefetchedVisual": 37,
+          "jobsDispatched": 82,
+          "queueDrops": 0,
+          "transitions": 813,
+          "anchorPins": 21,
+          "evictions": 54,
+          "durableEvictions": 22,
+          "recordsPruned": 0,
+          "lastRequested": 0,
+          "lastPlanned": 20
+        }
+      },
+      "blank": {
+        "cells": 256,
+        "transparent": 16,
+        "opaque": 240,
+        "black": 0,
+        "white": 0,
+        "meanLuma": 65.4
+      },
+      "screenshot": "02-north-far-frontier.png"
+    },
+    {
+      "name": "west",
+      "key": "a",
+      "presses": 46,
+      "before": {
+        "center": {
+          "x": 382.7845804988663,
+          "y": -184.8811744593359
+        },
+        "camera": {
+          "x": 2947.1136,
+          "y": -1838.9258803820887
+        },
+        "zoom": 0.17639999999999997
+      },
+      "after": {
+        "center": {
+          "x": -138.75736961451247,
+          "y": -184.8811744593359
+        },
+        "camera": {
+          "x": -1468.8863999999999,
+          "y": -1838.9258803820887
+        },
+        "zoom": 0.17639999999999997
+      },
+      "movedTiles": 521.5419501133788,
+      "totalFromStartTiles": 354.80598499773794,
+      "explored": 20779,
+      "exploredChunks": 66,
+      "settled": true,
+      "settleMs": 4211,
+      "visibleBakes": {
+        "visible": 4,
+        "total": 4,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "allBakes": {
+        "near": 0,
+        "far": 15,
+        "total": 15,
+        "peak": 29,
+        "bakes": 57,
+        "evictions": 42,
+        "lastBakeMs": 35.6,
+        "averageBakeMs": 16.5,
+        "lastDrawMs": 0.2
+      },
+      "streaming": {
+        "counts": {
+          "not-generated": 0,
+          "queued": 0,
+          "generating": 0,
+          "generated": 0,
+          "loading": 0,
+          "loaded": 0,
+          "active-simulated": 16,
+          "partial-simulated": 20,
+          "unloading": 0,
+          "saved": 0,
+          "durable": 121,
+          "failed-recoverable": 0
+        },
+        "queue": 0,
+        "inFlight": 0,
+        "durable": 32,
+        "workers": [
+          {
+            "ready": true,
+            "busy": false
+          }
+        ],
+        "workersDisabled": false,
+        "metrics": {
+          "updates": 640,
+          "requests": 175,
+          "generated": 157,
+          "generationFailures": 0,
+          "recoveries": 0,
+          "unloaded": 121,
+          "durableWrites": 121,
+          "durableHits": 0,
+          "prefetchedVisual": 84,
+          "jobsDispatched": 149,
+          "queueDrops": 0,
+          "transitions": 1536,
+          "anchorPins": 17,
+          "evictions": 121,
+          "durableEvictions": 89,
+          "recordsPruned": 0,
+          "lastRequested": 0,
+          "lastPlanned": 19
+        }
+      },
+      "blank": {
+        "cells": 256,
+        "transparent": 74,
+        "opaque": 182,
+        "black": 0,
+        "white": 0,
+        "meanLuma": 67.2
+      },
+      "screenshot": "03-west-far-frontier.png"
+    },
+    {
+      "name": "south",
+      "key": "s",
+      "presses": 40,
+      "before": {
+        "center": {
+          "x": -138.75736961451247,
+          "y": -184.8811744593359
+        },
+        "camera": {
+          "x": -1468.8863999999999,
+          "y": -1838.9258803820887
+        },
+        "zoom": 0.17639999999999997
+      },
+      "after": {
+        "center": {
+          "x": -138.75736961451247,
+          "y": 268.63356476968914
+        },
+        "camera": {
+          "x": -1468.8863999999999,
+          "y": 2001.0741196179113
+        },
+        "zoom": 0.17639999999999997
+      },
+      "movedTiles": 453.51473922902505,
+      "totalFromStartTiles": 289.90442948610786,
+      "explored": 30093,
+      "exploredChunks": 80,
+      "settled": true,
+      "settleMs": 1229,
+      "visibleBakes": {
+        "visible": 2,
+        "total": 2,
+        "pending": 0,
+        "fogPending": 0
+      },
+      "allBakes": {
+        "near": 0,
+        "far": 7,
+        "total": 7,
+        "peak": 29,
+        "bakes": 71,
+        "evictions": 64,
+        "lastBakeMs": 16.3,
+        "averageBakeMs": 13.7,
+        "lastDrawMs": 0.7
+      },
+      "streaming": {
+        "counts": {
+          "not-generated": 0,
+          "queued": 0,
+          "generating": 0,
+          "generated": 0,
+          "loading": 0,
+          "loaded": 0,
+          "active-simulated": 16,
+          "partial-simulated": 20,
+          "unloading": 0,
+          "saved": 0,
+          "durable": 124,
+          "failed-recoverable": 0
+        },
+        "queue": 0,
+        "inFlight": 0,
+        "durable": 32,
+        "workers": [
+          {
+            "ready": true,
+            "busy": false
+          }
+        ],
+        "workersDisabled": false,
+        "metrics": {
+          "updates": 718,
+          "requests": 234,
+          "generated": 216,
+          "generationFailures": 0,
+          "recoveries": 0,
+          "unloaded": 180,
+          "durableWrites": 180,
+          "durableHits": 0,
+          "prefetchedVisual": 107,
+          "jobsDispatched": 208,
+          "queueDrops": 0,
+          "transitions": 2132,
+          "anchorPins": 17,
+          "evictions": 180,
+          "durableEvictions": 148,
+          "recordsPruned": 56,
+          "lastRequested": 0,
+          "lastPlanned": 19
+        }
+      },
+      "blank": {
+        "cells": 256,
+        "transparent": 165,
+        "opaque": 91,
+        "black": 0,
+        "white": 0,
+        "meanLuma": 63.7
+      },
+      "screenshot": "04-south-far-frontier.png"
+    }
+  ],
+  "movingPrefetch": {
+    "leg": "east",
+    "velocity": {
+      "x": 0.003135121837228029,
+      "y": 1.3958459003740547e-71
+    },
+    "plan": [
+      {
+        "key": "8,2",
+        "reason": "ahead",
+        "cx": 8,
+        "cy": 2
+      },
+      {
+        "key": "9,2",
+        "reason": "ahead",
+        "cx": 9,
+        "cy": 2
+      },
+      {
+        "key": "10,2",
+        "reason": "ahead",
+        "cx": 10,
+        "cy": 2
+      },
+      {
+        "key": "5,2",
+        "reason": "viewport",
+        "cx": 5,
+        "cy": 2
+      },
+      {
+        "key": "5,3",
+        "reason": "viewport",
+        "cx": 5,
+        "cy": 3
+      },
+      {
+        "key": "6,2",
+        "reason": "viewport",
+        "cx": 6,
+        "cy": 2
+      },
+      {
+        "key": "6,3",
+        "reason": "viewport",
+        "cx": 6,
+        "cy": 3
+      },
+      {
+        "key": "5,1",
+        "reason": "viewport",
+        "cx": 5,
+        "cy": 1
+      },
+      {
+        "key": "6,1",
+        "reason": "viewport",
+        "cx": 6,
+        "cy": 1
+      },
+      {
+        "key": "5,4",
+        "reason": "viewport",
+        "cx": 5,
+        "cy": 4
+      },
+      {
+        "key": "7,2",
+        "reason": "viewport",
+        "cx": 7,
+        "cy": 2
+      },
+      {
+        "key": "6,4",
+        "reason": "viewport",
+        "cx": 6,
+        "cy": 4
+      },
+      {
+        "key": "7,3",
+        "reason": "viewport",
+        "cx": 7,
+        "cy": 3
+      },
+      {
+        "key": "7,1",
+        "reason": "viewport",
+        "cx": 7,
+        "cy": 1
+      },
+      {
+        "key": "7,4",
+        "reason": "viewport",
+        "cx": 7,
+        "cy": 4
+      }
+    ],
+    "aheadCount": 3,
+    "prefetchedVisual": 8
+  },
+  "workerChecksum": {
+    "found": true,
+    "key": "13,-1",
+    "cx": 13,
+    "cy": -1,
+    "recordState": "durable",
+    "recordChecksum": 2604158771,
+    "expectedChecksum": 2604158771,
+    "match": true
+  },
+  "minimap": {
+    "controls": {
+      "visible": true,
+      "boxes": {
+        "toggle": {
+          "x": 437,
+          "y": 800.28125,
+          "width": 44,
+          "height": 44
+        },
+        "home": {
+          "x": 537,
+          "y": 800.28125,
+          "width": 44,
+          "height": 44
+        },
+        "canvas": {
+          "x": 437,
+          "y": 662.28125,
+          "width": 132,
+          "height": 132
+        }
+      },
+      "toggleTextBefore": "REGION",
+      "touchTargets": true,
+      "canvasTarget": true
+    },
+    "regionMode": "region",
+    "toggleText": "LOCAL",
+    "ariaPressed": "true",
+    "projection": {
+      "mode": "region",
+      "x0": -352,
+      "y0": -416,
+      "spanX": 960,
+      "spanY": 960,
+      "places": 2,
+      "placeKinds": [
+        "settlement"
+      ],
+      "camera": {
+        "left": -173.47959183673473,
+        "top": 236.3324498792885,
+        "right": -104.03514739229026,
+        "bottom": 300.9346796600898,
+        "tileX": -138.75736961451247,
+        "tileY": 268.63356476968914
+      },
+      "keepMarker": {
+        "id": "place:keep:e5o-1",
+        "kind": "settlement",
+        "label": "Crown Keep",
+        "x": 88.5,
+        "y": 88.5,
+        "px": 64.23958333333334,
+        "py": 73.57291666666667
+      },
+      "regionCoversFar": true
+    },
+    "pixels": {
+      "pixels": 19600,
+      "darkUnknown": 15932,
+      "terrain": 1827,
+      "warmMarkers": 111
+    },
+    "placeJump": {
+      "attempted": true,
+      "marker": {
+        "id": "place:keep:e5o-1",
+        "kind": "settlement",
+        "label": "Crown Keep",
+        "x": 88.5,
+        "y": 88.5,
+        "px": 64.23958333333334,
+        "py": 73.57291666666667
+      },
+      "clicked": {
+        "x": 497.56875,
+        "y": 731.65
+      },
+      "centerAfter": {
+        "x": 89,
+        "y": 89
+      },
+      "keepDistanceTiles": 0.7071067811865476,
+      "settled": true
+    },
+    "localToggle": {
+      "mode": "local",
+      "text": "REGION",
+      "ariaPressed": "false"
+    },
+    "localJump": {
+      "target": {
+        "x": 9.799999999999997,
+        "y": 9.799999999999997,
+        "tx": 9,
+        "ty": 9
+      },
+      "centerAfter": {
+        "x": 9.5,
+        "y": 9.5
+      },
+      "distanceTiles": 0.4242640687119245,
+      "cameraMovedDuringGeneration": 20.408163265306126,
+      "settled": true,
+      "history": {
+        "from": {
+          "x": 89,
+          "y": 89
+        },
+        "to": {
+          "x": 9.5,
+          "y": 9.5
+        }
+      }
+    }
+  },
+  "home": {
+    "beforeButton": {
+      "x": -133.3571428571429,
+      "y": 118.34353741496601
+    },
+    "afterButton": {
+      "x": 88.50000000000001,
+      "y": 88.50000000000001
+    },
+    "keep": {
+      "x": 88.5,
+      "y": 88.5
+    },
+    "distanceButtonTiles": 2.0097183471152322e-14,
+    "settledAfterButton": true,
+    "keyBefore": {
+      "x": 333.39795918367355,
+      "y": 88.50000000000001
+    },
+    "keyAfter": {
+      "x": 88.50000000000001,
+      "y": 88.50000000000001
+    },
+    "distanceKeyTiles": 2.0097183471152322e-14,
+    "settledAfterKey": true
+  },
+  "lifecycle": {
+    "statesSeen": [
+      "active-simulated",
+      "durable",
+      "generated",
+      "generating",
+      "loaded",
+      "loading",
+      "not-generated",
+      "partial-simulated",
+      "queued",
+      "saved",
+      "unloading"
+    ],
+    "requiredStates": [
+      "not-generated",
+      "queued",
+      "generating",
+      "generated",
+      "loading",
+      "loaded",
+      "active-simulated",
+      "partial-simulated",
+      "unloading",
+      "saved",
+      "durable",
+      "failed-recoverable"
+    ],
+    "transitionsSeen": [
+      "active-simulated>loading",
+      "active-simulated>partial-simulated",
+      "durable>loading",
+      "generated>loading",
+      "generating>generated",
+      "loaded>active-simulated",
+      "loaded>partial-simulated",
+      "loading>loaded",
+      "not-generated>queued",
+      "partial-simulated>active-simulated",
+      "partial-simulated>unloading",
+      "queued>generating",
+      "saved>durable",
+      "unloading>saved"
+    ],
+    "finalCounts": {
+      "not-generated": 0,
+      "queued": 0,
+      "generating": 0,
+      "generated": 0,
+      "loading": 0,
+      "loaded": 0,
+      "active-simulated": 0,
+      "partial-simulated": 36,
+      "unloading": 0,
+      "saved": 0,
+      "durable": 124,
+      "failed-recoverable": 0
+    },
+    "finalMetrics": {
+      "updates": 1047,
+      "requests": 299,
+      "generated": 257,
+      "generationFailures": 0,
+      "recoveries": 0,
+      "unloaded": 245,
+      "durableWrites": 245,
+      "durableHits": 24,
+      "prefetchedVisual": 135,
+      "jobsDispatched": 234,
+      "queueDrops": 0,
+      "transitions": 2779,
+      "anchorPins": 1,
+      "evictions": 245,
+      "durableEvictions": 189,
+      "recordsPruned": 97,
+      "lastRequested": 0,
+      "lastPlanned": 0
+    },
+    "finalTotal": 160,
+    "finalDurable": 32,
+    "finalWorkers": [
+      {
+        "ready": true,
+        "busy": false
+      }
+    ],
+    "finalWorkersDisabled": false,
+    "pinned": 1,
+    "pinnedReasonsSample": true,
+    "finalQueue": 0,
+    "finalInFlight": 0,
+    "finalLocalGenerating": false,
+    "visibleBakes": {
+      "visible": 0,
+      "total": 0,
+      "pending": 0,
+      "fogPending": 0
+    },
+    "allBakes": {
+      "near": 0,
+      "far": 13,
+      "total": 13,
+      "peak": 29,
+      "bakes": 100,
+      "evictions": 87,
+      "lastBakeMs": 29.5,
+      "averageBakeMs": 13.9,
+      "lastDrawMs": 3.4
+    }
+  },
+  "performance": {
+    "frames": 2961,
+    "frameP50": 33.30000000000291,
+    "frameP95": 100,
+    "frameMax": 1166.6000000000058,
+    "drawP95": 21.799999999813735,
+    "drawMax": 148.10000000009313,
+    "longTasks": [
+      {
+        "start": 53831,
+        "duration": 80,
+        "phase": "zoom"
+      },
+      {
+        "start": 54691,
+        "duration": 57,
+        "phase": "zoom"
+      },
+      {
+        "start": 55315,
+        "duration": 93,
+        "phase": "zoom"
+      },
+      {
+        "start": 57427,
+        "duration": 93,
+        "phase": "zoom"
+      },
+      {
+        "start": 57585,
+        "duration": 62,
+        "phase": "zoom"
+      },
+      {
+        "start": 58687,
+        "duration": 86,
+        "phase": "zoom"
+      },
+      {
+        "start": 59198,
+        "duration": 174,
+        "phase": "zoom"
+      },
+      {
+        "start": 59378,
+        "duration": 79,
+        "phase": "zoom"
+      },
+      {
+        "start": 59547,
+        "duration": 57,
+        "phase": "zoom"
+      },
+      {
+        "start": 59741,
+        "duration": 51,
+        "phase": "zoom"
+      },
+      {
+        "start": 60033,
+        "duration": 80,
+        "phase": "zoom"
+      },
+      {
+        "start": 60157,
+        "duration": 66,
+        "phase": "zoom"
+      },
+      {
+        "start": 60291,
+        "duration": 83,
+        "phase": "zoom"
+      },
+      {
+        "start": 60526,
+        "duration": 75,
+        "phase": "zoom"
+      },
+      {
+        "start": 60664,
+        "duration": 66,
+        "phase": "zoom"
+      },
+      {
+        "start": 60923,
+        "duration": 91,
+        "phase": "zoom"
+      },
+      {
+        "start": 61159,
+        "duration": 56,
+        "phase": "zoom"
+      },
+      {
+        "start": 61351,
+        "duration": 72,
+        "phase": "zoom"
+      },
+      {
+        "start": 61543,
+        "duration": 62,
+        "phase": "zoom"
+      },
+      {
+        "start": 61835,
+        "duration": 155,
+        "phase": "pan"
+      },
+      {
+        "start": 62040,
+        "duration": 104,
+        "phase": "pan"
+      },
+      {
+        "start": 62297,
+        "duration": 55,
+        "phase": "pan"
+      },
+      {
+        "start": 62384,
+        "duration": 129,
+        "phase": "pan"
+      },
+      {
+        "start": 62937,
+        "duration": 64,
+        "phase": "pan"
+      },
+      {
+        "start": 63026,
+        "duration": 68,
+        "phase": "pan"
+      },
+      {
+        "start": 63096,
+        "duration": 80,
+        "phase": "pan"
+      },
+      {
+        "start": 63235,
+        "duration": 68,
+        "phase": "pan"
+      },
+      {
+        "start": 63453,
+        "duration": 81,
+        "phase": "pan"
+      },
+      {
+        "start": 63619,
+        "duration": 52,
+        "phase": "pan"
+      },
+      {
+        "start": 63839,
+        "duration": 86,
+        "phase": "pan"
+      },
+      {
+        "start": 64142,
+        "duration": 138,
+        "phase": "pan"
+      },
+      {
+        "start": 64399,
+        "duration": 50,
+        "phase": "pan"
+      },
+      {
+        "start": 64675,
+        "duration": 50,
+        "phase": "pan"
+      },
+      {
+        "start": 64787,
+        "duration": 76,
+        "phase": "pan"
+      },
+      {
+        "start": 64893,
+        "duration": 92,
+        "phase": "pan"
+      },
+      {
+        "start": 64998,
+        "duration": 83,
+        "phase": "pan"
+      },
+      {
+        "start": 65218,
+        "duration": 50,
+        "phase": "pan"
+      },
+      {
+        "start": 65405,
+        "duration": 74,
+        "phase": "pan"
+      },
+      {
+        "start": 65540,
+        "duration": 77,
+        "phase": "pan"
+      },
+      {
+        "start": 65814,
+        "duration": 55,
+        "phase": "pan"
+      },
+      {
+        "start": 65947,
+        "duration": 76,
+        "phase": "pan"
+      },
+      {
+        "start": 66332,
+        "duration": 50,
+        "phase": "pan"
+      },
+      {
+        "start": 66633,
+        "duration": 58,
+        "phase": "pan"
+      },
+      {
+        "start": 66954,
+        "duration": 65,
+        "phase": "pan"
+      },
+      {
+        "start": 67101,
+        "duration": 51,
+        "phase": "pan"
+      },
+      {
+        "start": 67152,
+        "duration": 50,
+        "phase": "pan"
+      },
+      {
+        "start": 67398,
+        "duration": 98,
+        "phase": "pan"
+      },
+      {
+        "start": 67511,
+        "duration": 73,
+        "phase": "pan"
+      },
+      {
+        "start": 67699,
+        "duration": 76,
+        "phase": "pan"
+      },
+      {
+        "start": 67923,
+        "duration": 64,
+        "phase": "pan"
+      },
+      {
+        "start": 68462,
+        "duration": 103,
+        "phase": "settle"
+      },
+      {
+        "start": 68598,
+        "duration": 71,
+        "phase": "settle"
+      },
+      {
+        "start": 68725,
+        "duration": 59,
+        "phase": "settle"
+      },
+      {
+        "start": 68916,
+        "duration": 86,
+        "phase": "settle"
+      },
+      {
+        "start": 69034,
+        "duration": 89,
+        "phase": "settle"
+      },
+      {
+        "start": 69128,
+        "duration": 63,
+        "phase": "settle"
+      },
+      {
+        "start": 69242,
+        "duration": 75,
+        "phase": "settle"
+      },
+      {
+        "start": 69319,
+        "duration": 68,
+        "phase": "settle"
+      },
+      {
+        "start": 69760,
+        "duration": 55,
+        "phase": "settle"
+      },
+      {
+        "start": 70114,
+        "duration": 90,
+        "phase": "settle"
+      },
+      {
+        "start": 70405,
+        "duration": 142,
+        "phase": "settle"
+      },
+      {
+        "start": 70799,
+        "duration": 82,
+        "phase": "settle"
+      },
+      {
+        "start": 71555,
+        "duration": 50,
+        "phase": "settle"
+      },
+      {
+        "start": 71980,
+        "duration": 96,
+        "phase": "settle"
+      },
+      {
+        "start": 72419,
+        "duration": 52,
+        "phase": "settle"
+      },
+      {
+        "start": 72566,
+        "duration": 212,
+        "phase": "settle"
+      },
+      {
+        "start": 72923,
+        "duration": 74,
+        "phase": "settle"
+      },
+      {
+        "start": 73259,
+        "duration": 115,
+        "phase": "settle"
+      },
+      {
+        "start": 73610,
+        "duration": 60,
+        "phase": "settle"
+      },
+      {
+        "start": 75351,
+        "duration": 87,
+        "phase": "settle"
+      },
+      {
+        "start": 76037,
+        "duration": 892,
+        "phase": "settle"
+      },
+      {
+        "start": 77287,
+        "duration": 65,
+        "phase": "settle"
+      },
+      {
+        "start": 77452,
+        "duration": 72,
+        "phase": "settle"
+      },
+      {
+        "start": 78691,
+        "duration": 54,
+        "phase": "settle"
+      },
+      {
+        "start": 81296,
+        "duration": 53,
+        "phase": "settle"
+      },
+      {
+        "start": 81495,
+        "duration": 86,
+        "phase": "settle"
+      },
+      {
+        "start": 81660,
+        "duration": 73,
+        "phase": "settle"
+      },
+      {
+        "start": 81769,
+        "duration": 53,
+        "phase": "settle"
+      },
+      {
+        "start": 82076,
+        "duration": 256,
+        "phase": "settle"
+      },
+      {
+        "start": 82514,
+        "duration": 67,
+        "phase": "settle"
+      },
+      {
+        "start": 83624,
+        "duration": 93,
+        "phase": "settle"
+      },
+      {
+        "start": 85780,
+        "duration": 201,
+        "phase": "settle"
+      },
+      {
+        "start": 86583,
+        "duration": 61,
+        "phase": "settle"
+      },
+      {
+        "start": 87364,
+        "duration": 104,
+        "phase": "settle"
+      },
+      {
+        "start": 87539,
+        "duration": 51,
+        "phase": "settle"
+      },
+      {
+        "start": 87731,
+        "duration": 56,
+        "phase": "settle"
+      },
+      {
+        "start": 87788,
+        "duration": 64,
+        "phase": "settle"
+      },
+      {
+        "start": 87953,
+        "duration": 77,
+        "phase": "settle"
+      },
+      {
+        "start": 88175,
+        "duration": 81,
+        "phase": "settle"
+      },
+      {
+        "start": 88594,
+        "duration": 74,
+        "phase": "settle"
+      },
+      {
+        "start": 88709,
+        "duration": 234,
+        "phase": "settle"
+      },
+      {
+        "start": 89226,
+        "duration": 115,
+        "phase": "settle"
+      },
+      {
+        "start": 89447,
+        "duration": 105,
+        "phase": "settle"
+      },
+      {
+        "start": 89553,
+        "duration": 87,
+        "phase": "settle"
+      },
+      {
+        "start": 89641,
+        "duration": 55,
+        "phase": "settle"
+      },
+      {
+        "start": 89717,
+        "duration": 60,
+        "phase": "settle"
+      },
+      {
+        "start": 89796,
+        "duration": 92,
+        "phase": "settle"
+      },
+      {
+        "start": 89981,
+        "duration": 99,
+        "phase": "pan"
+      },
+      {
+        "start": 90268,
+        "duration": 112,
+        "phase": "pan"
+      },
+      {
+        "start": 90705,
+        "duration": 64,
+        "phase": "pan"
+      },
+      {
+        "start": 90868,
+        "duration": 100,
+        "phase": "pan"
+      },
+      {
+        "start": 91830,
+        "duration": 50,
+        "phase": "pan"
+      },
+      {
+        "start": 92142,
+        "duration": 91,
+        "phase": "pan"
+      },
+      {
+        "start": 92842,
+        "duration": 63,
+        "phase": "pan"
+      },
+      {
+        "start": 93077,
+        "duration": 61,
+        "phase": "pan"
+      },
+      {
+        "start": 93488,
+        "duration": 60,
+        "phase": "pan"
+      },
+      {
+        "start": 93798,
+        "duration": 63,
+        "phase": "pan"
+      },
+      {
+        "start": 93862,
+        "duration": 59,
+        "phase": "pan"
+      },
+      {
+        "start": 94691,
+        "duration": 118,
+        "phase": "pan"
+      },
+      {
+        "start": 94822,
+        "duration": 169,
+        "phase": "pan"
+      },
+      {
+        "start": 95536,
+        "duration": 75,
+        "phase": "settle"
+      },
+      {
+        "start": 95613,
+        "duration": 62,
+        "phase": "settle"
+      },
+      {
+        "start": 95737,
+        "duration": 78,
+        "phase": "settle"
+      },
+      {
+        "start": 95853,
+        "duration": 70,
+        "phase": "settle"
+      },
+      {
+        "start": 95941,
+        "duration": 55,
+        "phase": "settle"
+      },
+      {
+        "start": 96107,
+        "duration": 121,
+        "phase": "settle"
+      },
+      {
+        "start": 96377,
+        "duration": 61,
+        "phase": "settle"
+      },
+      {
+        "start": 96533,
+        "duration": 56,
+        "phase": "settle"
+      },
+      {
+        "start": 97199,
+        "duration": 59,
+        "phase": "settle"
+      },
+      {
+        "start": 97830,
+        "duration": 72,
+        "phase": "settle"
+      },
+      {
+        "start": 97903,
+        "duration": 77,
+        "phase": "settle"
+      },
+      {
+        "start": 99644,
+        "duration": 65,
+        "phase": "settle"
+      },
+      {
+        "start": 100787,
+        "duration": 79,
+        "phase": "settle"
+      },
+      {
+        "start": 101090,
+        "duration": 116,
+        "phase": "settle"
+      },
+      {
+        "start": 104266,
+        "duration": 103,
+        "phase": "settle"
+      },
+      {
+        "start": 105147,
+        "duration": 66,
+        "phase": "settle"
+      },
+      {
+        "start": 106649,
+        "duration": 241,
+        "phase": "settle"
+      },
+      {
+        "start": 107010,
+        "duration": 1137,
+        "phase": "settle"
+      },
+      {
+        "start": 108697,
+        "duration": 69,
+        "phase": "settle"
+      },
+      {
+        "start": 109025,
+        "duration": 148,
+        "phase": "pan"
+      },
+      {
+        "start": 109354,
+        "duration": 98,
+        "phase": "pan"
+      },
+      {
+        "start": 109562,
+        "duration": 78,
+        "phase": "pan"
+      },
+      {
+        "start": 110094,
+        "duration": 53,
+        "phase": "pan"
+      },
+      {
+        "start": 110266,
+        "duration": 84,
+        "phase": "pan"
+      },
+      {
+        "start": 110503,
+        "duration": 59,
+        "phase": "pan"
+      },
+      {
+        "start": 110564,
+        "duration": 66,
+        "phase": "pan"
+      },
+      {
+        "start": 110787,
+        "duration": 59,
+        "phase": "pan"
+      },
+      {
+        "start": 110904,
+        "duration": 57,
+        "phase": "pan"
+      },
+      {
+        "start": 111747,
+        "duration": 68,
+        "phase": "pan"
+      },
+      {
+        "start": 111913,
+        "duration": 113,
+        "phase": "pan"
+      },
+      {
+        "start": 112027,
+        "duration": 208,
+        "phase": "pan"
+      },
+      {
+        "start": 112806,
+        "duration": 50,
+        "phase": "pan"
+      },
+      {
+        "start": 112902,
+        "duration": 132,
+        "phase": "pan"
+      },
+      {
+        "start": 113160,
+        "duration": 74,
+        "phase": "pan"
+      },
+      {
+        "start": 113639,
+        "duration": 73,
+        "phase": "pan"
+      },
+      {
+        "start": 114338,
+        "duration": 161,
+        "phase": "pan"
+      },
+      {
+        "start": 115262,
+        "duration": 51,
+        "phase": "pan"
+      },
+      {
+        "start": 115463,
+        "duration": 57,
+        "phase": "pan"
+      },
+      {
+        "start": 115569,
+        "duration": 81,
+        "phase": "pan"
+      },
+      {
+        "start": 115678,
+        "duration": 54,
+        "phase": "pan"
+      },
+      {
+        "start": 116893,
+        "duration": 67,
+        "phase": "settle"
+      },
+      {
+        "start": 116983,
+        "duration": 82,
+        "phase": "settle"
+      },
+      {
+        "start": 117093,
+        "duration": 52,
+        "phase": "settle"
+      },
+      {
+        "start": 117540,
+        "duration": 50,
+        "phase": "settle"
+      },
+      {
+        "start": 117718,
+        "duration": 72,
+        "phase": "settle"
+      },
+      {
+        "start": 117913,
+        "duration": 53,
+        "phase": "settle"
+      },
+      {
+        "start": 118055,
+        "duration": 91,
+        "phase": "settle"
+      },
+      {
+        "start": 118275,
+        "duration": 63,
+        "phase": "settle"
+      },
+      {
+        "start": 118344,
+        "duration": 69,
+        "phase": "settle"
+      },
+      {
+        "start": 118466,
+        "duration": 66,
+        "phase": "settle"
+      },
+      {
+        "start": 118597,
+        "duration": 123,
+        "phase": "settle"
+      },
+      {
+        "start": 119070,
+        "duration": 78,
+        "phase": "settle"
+      },
+      {
+        "start": 120074,
+        "duration": 77,
+        "phase": "settle"
+      },
+      {
+        "start": 120678,
+        "duration": 53,
+        "phase": "settle"
+      },
+      {
+        "start": 120821,
+        "duration": 81,
+        "phase": "settle"
+      },
+      {
+        "start": 121305,
+        "duration": 75,
+        "phase": "settle"
+      },
+      {
+        "start": 121541,
+        "duration": 60,
+        "phase": "settle"
+      },
+      {
+        "start": 121806,
+        "duration": 158,
+        "phase": "settle"
+      },
+      {
+        "start": 122184,
+        "duration": 172,
+        "phase": "settle"
+      },
+      {
+        "start": 122442,
+        "duration": 50,
+        "phase": "settle"
+      },
+      {
+        "start": 123469,
+        "duration": 139,
+        "phase": "settle"
+      },
+      {
+        "start": 123630,
+        "duration": 64,
+        "phase": "settle"
+      },
+      {
+        "start": 124043,
+        "duration": 94,
+        "phase": "pan"
+      },
+      {
+        "start": 124598,
+        "duration": 59,
+        "phase": "pan"
+      },
+      {
+        "start": 124681,
+        "duration": 54,
+        "phase": "pan"
+      },
+      {
+        "start": 124770,
+        "duration": 54,
+        "phase": "pan"
+      },
+      {
+        "start": 124852,
+        "duration": 72,
+        "phase": "pan"
+      },
+      {
+        "start": 126030,
+        "duration": 60,
+        "phase": "pan"
+      },
+      {
+        "start": 129139,
+        "duration": 180,
+        "phase": "pan"
+      },
+      {
+        "start": 130612,
+        "duration": 63,
+        "phase": "settle"
+      },
+      {
+        "start": 134505,
+        "duration": 64,
+        "phase": "settle"
+      },
+      {
+        "start": 137471,
+        "duration": 77,
+        "phase": "minimap"
+      },
+      {
+        "start": 137548,
+        "duration": 102,
+        "phase": "minimap"
+      },
+      {
+        "start": 137714,
+        "duration": 57,
+        "phase": "minimap"
+      },
+      {
+        "start": 138167,
+        "duration": 979,
+        "phase": "minimap"
+      },
+      {
+        "start": 139711,
+        "duration": 188,
+        "phase": "minimap"
+      },
+      {
+        "start": 140395,
+        "duration": 52,
+        "phase": "minimap"
+      },
+      {
+        "start": 141098,
+        "duration": 69,
+        "phase": "minimap"
+      },
+      {
+        "start": 141181,
+        "duration": 79,
+        "phase": "minimap"
+      },
+      {
+        "start": 141376,
+        "duration": 63,
+        "phase": "minimap"
+      },
+      {
+        "start": 142204,
+        "duration": 52,
+        "phase": "minimap"
+      },
+      {
+        "start": 142338,
+        "duration": 62,
+        "phase": "minimap"
+      },
+      {
+        "start": 142407,
+        "duration": 52,
+        "phase": "minimap"
+      },
+      {
+        "start": 142705,
+        "duration": 63,
+        "phase": "minimap"
+      },
+      {
+        "start": 143175,
+        "duration": 75,
+        "phase": "minimap"
+      },
+      {
+        "start": 143416,
+        "duration": 100,
+        "phase": "minimap"
+      },
+      {
+        "start": 144145,
+        "duration": 65,
+        "phase": "minimap"
+      },
+      {
+        "start": 144219,
+        "duration": 129,
+        "phase": "minimap"
+      },
+      {
+        "start": 144484,
+        "duration": 70,
+        "phase": "minimap"
+      },
+      {
+        "start": 147396,
+        "duration": 56,
+        "phase": "minimap"
+      },
+      {
+        "start": 148990,
+        "duration": 82,
+        "phase": "minimap"
+      },
+      {
+        "start": 149339,
+        "duration": 79,
+        "phase": "minimap"
+      },
+      {
+        "start": 153727,
+        "duration": 71,
+        "phase": "pan"
+      },
+      {
+        "start": 157763,
+        "duration": 93,
+        "phase": "pan"
+      },
+      {
+        "start": 159892,
+        "duration": 67,
+        "phase": "pan"
+      },
+      {
+        "start": 161170,
+        "duration": 57,
+        "phase": "pan"
+      },
+      {
+        "start": 164263,
+        "duration": 60,
+        "phase": "pan"
+      },
+      {
+        "start": 164612,
+        "duration": 55,
+        "phase": "pan"
+      },
+      {
+        "start": 164746,
+        "duration": 54,
+        "phase": "pan"
+      },
+      {
+        "start": 167665,
+        "duration": 57,
+        "phase": "pan"
+      },
+      {
+        "start": 167880,
+        "duration": 66,
+        "phase": "pan"
+      },
+      {
+        "start": 168844,
+        "duration": 60,
+        "phase": "pan"
+      },
+      {
+        "start": 169174,
+        "duration": 1109,
+        "phase": "pan"
+      },
+      {
+        "start": 170898,
+        "duration": 75,
+        "phase": "pan"
+      },
+      {
+        "start": 172898,
+        "duration": 85,
+        "phase": "pan"
+      },
+      {
+        "start": 176764,
+        "duration": 52,
+        "phase": "pan"
+      },
+      {
+        "start": 177335,
+        "duration": 65,
+        "phase": "pan"
+      }
+    ],
+    "longTaskCount": 217,
+    "slowFrames": [
+      {
+        "dt": 49.900000000001455,
+        "phase": "zoom",
+        "draw": 5.5,
+        "simulation": 0.19999999972060323,
+        "frontierDraw": 0,
+        "bakes": 0
+      },
+      {
+        "dt": 50,
+        "phase": "zoom",
+        "draw": 12.200000000186265,
+        "simulation": 0.20000000018626451,
+        "frontierDraw": 0,
+        "bakes": 0
+      },
+      {
+        "dt": 66.79999999999563,
+        "phase": "zoom",
+        "draw": 15,
+        "simulation": 0.3000000002793968,
+        "frontierDraw": 0,
+        "bakes": 0
+      },
+      {
+        "dt": 50,
+        "phase": "zoom",
+        "draw": 6.800000000279397,
+        "simulation": 4.099999999627471,
+        "frontierDraw": 0,
+        "bakes": 0
+      },
+      {
+        "dt": 49.89999999999418,
+        "phase": "zoom",
+        "draw": 2.5,
+        "simulation": 5.5,
+        "frontierDraw": 0,
+        "bakes": 0
+      },
+      {
+        "dt": 50.10000000000582,
+        "phase": "zoom",
+        "draw": 26.100000000093132,
+        "simulation": 24,
+        "frontierDraw": 0,
+        "bakes": 0
+      },
+      {
+        "dt": 83.29999999999563,
+        "phase": "zoom",
+        "draw": 1.2999999998137355,
+        "simulation": 3.1999999997206032,
+        "frontierDraw": 0,
+        "bakes": 0
+      },
+      {
+        "dt": 66.80000000000291,
+        "phase": "zoom",
+        "draw": 0.6999999997206032,
+        "simulation": 0.10000000009313226,
+        "frontierDraw": 0,
+        "bakes": 0
+      },
+      {
+        "dt": 50,
+        "phase": "zoom",
+        "draw": 4.399999999906868,
+        "simulation": 1,
+        "frontierDraw": 0,
+        "bakes": 0
+      },
+      {
+        "dt": 100,
+        "phase": "zoom",
+        "draw": 0.6999999997206032,
+        "simulation": 0.7000000001862645,
+        "frontierDraw": 0,
+        "bakes": 0
+      },
+      {
+        "dt": 166.70000000000437,
+        "phase": "zoom",
+        "draw": 0.6000000000931323,
+        "simulation": 2.5,
+        "frontierDraw": 0,
+        "bakes": 0
+      },
+      {
+        "dt": 50,
+        "phase": "zoom",
+        "draw": 6,
+        "simulation": 0.20000000018626451,
+        "frontierDraw": 0,
+        "bakes": 0
+      }
+    ],
+    "visibleBakes": {
+      "visible": 0,
+      "total": 0,
+      "pending": 0,
+      "fogPending": 0
+    },
+    "allBakes": {
+      "near": 0,
+      "far": 13,
+      "total": 13,
+      "peak": 29,
+      "bakes": 100,
+      "evictions": 87,
+      "lastBakeMs": 29.5,
+      "averageBakeMs": 13.9,
+      "lastDrawMs": 3.4
+    },
+    "observed": {
+      "explored": 33438,
+      "exploredChunks": 93,
+      "residentChunks": 13,
+      "camera": {
+        "x": 954.9119999999998,
+        "y": 975.4119999999998
+      },
+      "zoom": 0.29399999999999993,
+      "renderScale": 0.9799999999999999
+    }
+  },
+  "finalState": {
+    "camera": {
+      "x": 954.9119999999998,
+      "y": 975.4119999999998
+    },
+    "center": {
+      "x": 88.50000000000001,
+      "y": 88.50000000000001
+    },
+    "zoom": 0.29399999999999993,
+    "zoomTarget": 0.29399999999999993,
+    "renderScale": 0.9799999999999999,
+    "paused": false,
+    "mapPanning": false,
+    "minimapView": "local",
+    "explored": 33438,
+    "frontierChunks": 93,
+    "settings": {
+      "renderScale": 0.7,
+      "frameLimit": 60,
+      "forestPerformance": false
+    },
+    "canvas": {
+      "width": 588,
+      "height": 547
+    },
+    "worldW": 176,
+    "worldH": 176,
+    "blank": {
+      "cells": 256,
+      "transparent": 0,
+      "opaque": 256,
+      "black": 0,
+      "white": 0,
+      "meanLuma": 99.7
+    }
+  },
+  "screenshots": [
+    "01-east-far-frontier.png",
+    "02-north-far-frontier.png",
+    "03-west-far-frontier.png",
+    "04-south-far-frontier.png",
+    "05-region-overview.png",
+    "06-local-minimap-jump.png"
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failures": [
+    "low-end frame p95 must be <= 55 ms, got 100",
+    "low-end long tasks must be <= 50, got 217"
+  ],
+  "checks": {
+    "statesSeen": [
+      "active-simulated",
+      "durable",
+      "generated",
+      "generating",
+      "loaded",
+      "loading",
+      "not-generated",
+      "partial-simulated",
+      "queued",
+      "saved",
+      "unloading"
+    ],
+    "transitionsSeen": [
+      "active-simulated>loading",
+      "active-simulated>partial-simulated",
+      "durable>loading",
+      "generated>loading",
+      "generating>generated",
+      "loaded>active-simulated",
+      "loaded>partial-simulated",
+      "loading>loaded",
+      "not-generated>queued",
+      "partial-simulated>active-simulated",
+      "partial-simulated>unloading",
+      "queued>generating",
+      "saved>durable",
+      "unloading>saved"
+    ],
+    "legs": [
+      {
+        "name": "east",
+        "movedTiles": 298,
+        "center": {
+          "x": 382.7845804988663,
+          "y": 41.876195155176596
+        }
+      },
+      {
+        "name": "north",
+        "movedTiles": 227,
+        "center": {
+          "x": 382.7845804988663,
+          "y": -184.8811744593359
+        }
+      },
+      {
+        "name": "west",
+        "movedTiles": 522,
+        "center": {
+          "x": -138.75736961451247,
+          "y": -184.8811744593359
+        }
+      },
+      {
+        "name": "south",
+        "movedTiles": 454,
+        "center": {
+          "x": -138.75736961451247,
+          "y": 268.63356476968914
+        }
+      }
+    ],
+    "workerJobs": 234,
+    "generated": 257,
+    "unloaded": 245,
+    "durableWrites": 245,
+    "durableHits": 24,
+    "frameP95": 100,
+    "longTasks": 217
+  },
+  "ok": false
+}

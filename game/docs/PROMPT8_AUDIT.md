@@ -136,13 +136,60 @@ guard"): it completed **success** on `32542b78` (check run 160581372963,
 not public without GitHub admin rights; the local numbers above are what this
 VM measured.
 
-A `npm test` run on `32542b78` failed one test:
-`tests/spec/spec-audit.test.js` (generated `sourceHash 6eeacf27…` vs live
-`580588ba…`) because the audit in `32542b78` was generated on the clean
-`af147849` tree and the documentation edits of `32542b78` were made after that
-run. The audit is regenerated on the release tree in the next commit
-(`working-tree-on-base`, evidence commit `32542b78`); the normalised runtime
-hash stays `66490e829e67d0ce44e1df1bf4511aa5805163cb6e4e6c304002919559a1918d`.
+A `npm test` run on `32542b78` failed `tests/spec/spec-audit.test.js`
+(generated `sourceHash 6eeacf27…` vs live `580588ba…`): the audit in
+`32542b78` had been generated on the clean `af147849` tree and the hashed
+documentation files changed afterwards. `a6abf34b` adds the climate stress
+test and regenerates the audit; `ded9f7a8` regenerates it once more on the
+clean committed tree (`committed-tree`, evidence commit `a6abf34b`, source
+hash `580588ba…`) because `build:runtime` rejects a `working-tree-on-base`
+audit. The normalised runtime hash stays
+`66490e829e67d0ce44e1df1bf4511aa5805163cb6e4e6c304002919559a1918d`.
+
+### Served build `ded9f7a8` (3.131.0, runtime tree `66490e82…`)
+
+- Canonical CI on `ded9f7a8`: "Test and build runtime package" success
+  (full suite 2,371 tests, 2,370 pass, 1 skipped, 0 fail), "Require the
+  first-attempt browser gate" success, "Deploy production to Cloudflare
+  Pages" success; Game Browser E2E run 51943456883 completed success
+  (low-end guard, drawn river proof, Chromium gameplay proof).
+- Both hosts served `ded9f7a85cb8804ad628e9c780fbc96739b298a9` with
+  `/deployment-receipt.json` `result: "success"` (checked 12:19–12:23 UTC).
+- Live desktop playtest at `ded9f7a8`: two attempts (12:20 and 12:24 UTC),
+  both **functional part ok, budget failed on this VM**. Kept artifact:
+  `artifacts/p4-playtest/live-canonical-ded9f7a8/desktop.json` (attempt 2,
+  12:24 UTC): legs east 289, north 222, west 511, south 444 tiles; 331 chunks
+  generated, 322 unloaded, 322 durable writes, 27 durable hits; home button
+  and key return to the keep (0 tiles); 32 flicker samples with 0 black or
+  white cells; 0 page errors, 0 console errors; 7 screenshots. Failed check:
+  frame p95 66.7 ms (budget 55 ms) with draw p95 8.0 ms and frame p50
+  33.3 ms (30 Hz cadence under shared-VM contention); 73 long tasks (pan 65,
+  minimap 5, settle 3) of 100 allowed. Attempt 1 (12:20 UTC) failed the same
+  check with frame p95 66.7 ms, 55 long tasks and 331 generated / 323
+  unloaded / 323 durable writes / 28 durable hits; its stdout RESULT block is
+  kept in `artifacts/p8-audit/live-desktop-ded9f7a8-attempt1/desktop-result.json`,
+  but the retry reused the same output directory, so attempt 1's screenshots
+  and full proof JSON were overwritten.
+- Live chunk-persistence-lifecycle proof at `ded9f7a8`
+  (`artifacts/chunk-persistence-lifecycle/live-canonical-ded9f7a8/proof.json`):
+  **failed flow (b)**; the other ten of eleven phases passed (flow (a):
+  44/44 chunks restored with equal digest; browser context close and reopen;
+  multi-chunk edits; mass chunks 198 stored and 198 restored with
+  `resaveSkipped`; crash mid-save repair; legacy migration 193 → 211 chunks;
+  0 page or console errors; 6 screenshots). Flow (b) waited 90.7 s for a
+  save newer than its baseline and none landed. The stored data shows the
+  sequence: revision 626 was saved before the road edit (its localStorage
+  snapshot has road `377:88` = null) when chunk evictions during the
+  eastward pan triggered the unload batch save. The road edit itself was not
+  followed by another eviction (chunk `11,2` stayed resident in the data
+  cache after Home) and was persisted only by the page-exit save on reload
+  (revision 795). That reload restored 58 of 58 chunks, and the road
+  `377:88` is `dirt` after reload. The data was not lost, but the proof's
+  expectation that leaving the chunk out of view always triggers an unload
+  autosave does not hold while the data cache stays below its limit. This is
+  not fixed in this pass: hardening flow (b) to force eviction pressure
+  before it measures the save is a follow-up (an attempted baseline move was
+  reverted because it did not change this sequence).
 
 ## Audit notes (not changed)
 
