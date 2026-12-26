@@ -285,11 +285,13 @@ strip preview are shipped visual contracts.
   slices are capped at 1.4 ms and 1.2 ms.
 - `js/app/game-loop.js`: on low-end the minimap refresh interval is 6 s (4 s
   otherwise) and the HUD rebuild interval is 2.5 s (1.5 s otherwise).
-- `js/systems/logistics.js`: `walkableCandidates` builds the set of
-  villager-occupied tiles once instead of scanning every entity per ring tile,
-  and stops once the 12 nearest ring tiles are found (every caller uses at most
-  the first 12; the old code walked rings up to radius 8 and could scan 288
-  tiles per route).
+- `js/systems/logistics.js` (all profiles, not low-end gated):
+  `walkableCandidates` builds the set of villager-occupied tiles once instead
+  of scanning every entity per ring tile, and collects at most the 12 nearest
+  ring tiles (the old code walked rings up to radius 8 and could scan 288 tiles
+  per route). `nearestWalkable` and the route starts take the first entries,
+  `findCarrierRoute` slices 4 starts and up to `maxEnds` ends; the carrier
+  rejoin passes `maxEnds: 18` but receives at most the 12 collected tiles.
 
 The measured numbers for these changes on the deployed runtime tree (p4
 mobile-low and desktop player playtests, chunk-persistence-lifecycle proof) are
@@ -300,12 +302,17 @@ recorded in the evidence commit that adds the live captures under
 
 ## Follow-up measurements (deployed build `4317f417`, runtime tree `991ca126…`)
 
-All runs below loaded the build both hosts serve. `/version.json` returns
-`commit 4317f4174072171e0635a6b3751065703a6002e5`, version `3.131.0`, built
-`2026-12-26T16:36:05.686Z` on `https://kings-and-cards.pages.dev` and on
-`https://dulle1846.github.io/ulmweb`, and `/deployment-receipt.json` reports
-`result: "success"` with the full suite (`npm test`: 2,373 tests, 2,372 pass,
-0 fail, 1 skipped). The runtime tree that produced it is commit `fec2909f`
+All runs below loaded the build the canonical host
+(`https://kings-and-cards.pages.dev`) served at capture time: `/version.json`
+checked at 17:12 UTC returned `commit
+4317f4174072171e0635a6b3751065703a6002e5`, version `3.131.0`, built
+`2026-12-26T16:36:05.686Z`; the mirror `https://dulle1846.github.io/ulmweb`
+served the same commit; `/deployment-receipt.json` reported `result:
+"success"` with the full suite (`npm test`: 2,373 tests, 2,372 pass, 0 fail,
+1 skipped). The evidence commits that add this section (`b957980f` and its
+docs corrections) touch only docs and artifacts, so the deploy of the final
+evidence commit publishes the same runtime tree under its own commit id. The
+runtime tree that produced `4317f417` is commit `fec2909f`
 (600 files, runtime hash
 `991ca126f89eec4d2728f4264e2b1bcf50b92e1f2a10f28fb4a7919ca86aa813`); `4317f417`
 re-anchors the committed-tree spec audit (1,916 of 1,916 points, source hash
@@ -317,8 +324,10 @@ and long-task guard", "Drawn river, bank and tile-repetition proof"
 stability), "Chromium gameplay and Grove Atelier proof" (all eight browser
 E2E proofs), "Require the first-attempt browser gate" and "Deploy production
 to Cloudflare Pages". The first attempt on this follow-up (`24098b51`) failed
-CI in the terrain pixel-lock step and the E2E list: the low-end pass had
-skipped building art during a pan and painted pan gap strips as bare ground.
+two CI jobs ("Drawn river, bank and tile-repetition proof" in the terrain
+pixel-lock step and "Chromium gameplay and Grove Atelier proof" with the E2E
+list): the low-end pass had skipped building art during a pan and painted pan
+gap strips as bare ground.
 `fec2909f` restores both; the phone pixel-lock profile then passed all 27
 pairs locally (run at 16:12 UTC on the reverting worktree before its commit,
 so its `repoHead` field still reads `24098b51`;
@@ -333,7 +342,9 @@ The budgets are unchanged and still enforced by
 `tests/browser/p4-player-playtest.mjs`: frame p95 <= 55 ms for both profiles,
 <= 50 long tasks on `mobile-low`, <= 100 on `desktop`. Both rows below are
 live runs on `https://kings-and-cards.pages.dev` at app commit `4317f417`
-through the player UI; the files keep the last run of each profile.
+through the player UI. The kept file per profile is the best-scoring run
+(mobile-low attempt 2, desktop attempt 3); the other four attempts are
+archived in `artifacts/p8-audit/live-attempts-4317f417/`.
 
 | Run (`artifacts/p4-playtest/live-canonical-4317f417/`) | Profile | Frames | p50 | p95 | draw p95 | Long tasks | Budget |
 |---|---|---|---|---|---|---|---|
@@ -354,55 +365,58 @@ p95 66.7 (220 over 50 ms); `settle` 989 frames, p50 33.3, p90 50.1, p95
 
 The live runs are stochastic on this shared 4-vCPU VM (four vCPUs shared with
 other chats; `os.loadavg` 1-minute value drifted between 0.6 and 4.4 during
-the attempts; run queue up to 7). All attempts are kept in
-`artifacts/p8-audit/live-attempt1-4317f417/`:
+the attempts; run queue up to 7). All six attempts (kept runs in
+`artifacts/p4-playtest/live-canonical-4317f417/` with their logs, the others
+in `artifacts/p8-audit/live-attempts-4317f417/`; start time =
+`generatedAt`, load read at launch):
 
 | Attempt | Start (UTC) | Load at start | p50 | p95 | draw p95 | Long tasks | Result |
 |---|---|---|---|---|---|---|---|
-| mobile-low 1 | 17:01:40 | 0.55, rose to 4.38 | 33.3 | 133.4 | 23.6 | 380 | p95 and long tasks failed |
-| mobile-low 2 | 17:25:52 | 1.41 | 16.7 | 50.1 | 11.3 | 48 | **pass** (kept) |
-| desktop 1 | 17:06:50 | 2.95 | 33.4 | 100.0 | 10.6 | 187 | p95 and long tasks failed |
-| desktop 2 | 17:29:27 | 1.17 | 33.3 | 83.4 | 8.8 | 109 | p95 and long tasks failed |
-| desktop 3 | 17:33:57 | 0.66 | 33.3 | 66.7 | 7.9 | 64 | p95 failed (kept) |
-| desktop 4 | 17:37:52 | 0.80, rose to 1.9 | 33.3 | 83.3 | 8.9 | 117 | p95 and long tasks failed |
+| mobile-low 1 | 17:01:35 | 0.55, rose to 4.38 | 33.3 | 133.4 | 23.6 | 380 | p95 and long tasks failed |
+| mobile-low 2 | 17:25:53 | 1.41 | 16.7 | 50.1 | 11.3 | 48 | **pass** (kept) |
+| desktop 1 | 17:07:11 | 2.95 | 33.4 | 100.0 | 10.6 | 187 | p95 and long tasks failed |
+| desktop 2 | 17:29:28 | 1.17 | 33.3 | 83.4 | 8.8 | 109 | p95 and long tasks failed |
+| desktop 3 | 17:33:58 | 0.66 | 33.3 | 66.7 | 7.9 | 64 | p95 failed (kept) |
+| desktop 4 | 17:37:48 | 0.80, rose to 1.9 | 33.3 | 83.3 | 8.3 | 117 | p95 and long tasks failed |
 
 What the numbers show:
 
 - The world draw is not the limit: draw p95 is 11.3 ms on mobile-low and 7.9
   ms on desktop, far below the 55 ms budget. On desktop the misses are whole
-  vsync ticks: `pan` and `settle` run at p50 33.3 ms (two 60 Hz ticks) and
-  the slow 10-15 % of frames land on four ticks (66.7 ms). The desktop
-  profile (CPU 1x, render scale 100) gets none of the low-end slice
-  deferral; its remaining frame cost is browser software raster and
-  compositing of the 1440 x 900 canvas plus main-thread work (long tasks
-  median 61 ms, p90 87 ms on desktop attempt 3), and it stretches when the
-  shared VM is busy.
+  vsync ticks: `pan` runs at p50 33.4 ms (two 60 Hz ticks) and 10-17 % of the
+  frames in each phase land on four ticks (66.7 ms); overall 440 of 3,304
+  frames (13.3 %) are over 50 ms. This is consistent with browser software
+  raster and compositing of the 1440 x 900 canvas plus main-thread work (long
+  tasks median 61 ms, p90 87 ms on desktop attempt 3); the probe measures
+  draw ms and long tasks, not paint time. The desktop profile (CPU 1x, render
+  scale 100) does not get the low-end slice deferral.
 - On mobile-low the pass came on the second attempt at load 1.4-2.0 with
   frame p50 16.7 ms (one tick per frame); the first attempt at load 0.55 ->
-  4.38 showed the same code at p95 133.4 ms. Earlier `ded9f7a8` live runs on
-  this VM measured mobile p95 83.3 ms / 125 long tasks and desktop p95 66.7
-  ms / 73 long tasks with draw p95 8.0 ms
-  (`artifacts/p4-playtest/live-canonical-ded9f7a8/`). So the deployed desktop
-  code trades long tasks (73 -> 64) at an unchanged p95 66.7 ms, and the
-  mobile-low budget that was missed at 83.3 ms / 125 now passes when the
-  host load is moderate; on a quiet host the same build has passed the
-  desktop budget in an earlier session (`b2060dbd`: p95 50 ms, 41 long
-  tasks). The desktop p95 budget is therefore still open on this VM, and the
-  numbers above are reported as measured, not as met.
-- The CI "Low-end frame and long-task guard" (600 x 900, 4x CPU, quiet
-  runner) passes on `4317f417`.
+  4.38 measured the same code at p95 133.4 ms. Earlier runs on this VM: the
+  `ded9f7a8` live desktop run measured p95 66.7 ms, 73 long tasks and draw
+  p95 8.0 ms (`artifacts/p4-playtest/live-canonical-ded9f7a8/desktop.json`);
+  on an earlier runtime tree (`b2060dbd`) the desktop run passed the budget
+  once (p95 50.0 ms, 41 long tasks, draw p95 6.7 ms;
+  `artifacts/p8-audit/play-desktop/desktop.json`) while its mobile-low run in
+  the same session missed (p95 83.3 ms, 125 long tasks, draw p95 17.8 ms;
+  `artifacts/p8-audit/play-mobile-low/mobile-low.json`).
+- Against those runs, the deployed desktop tree (four attempts: p95
+  66.7-100 ms, best 66.7 ms; 64-187 long tasks, best 64) keeps the long-task
+  budget at its best attempt (64 <= 100, against 73 on `ded9f7a8`) while its
+  p95 stays at 66.7 ms (the same as `ded9f7a8`); the mobile-low budget that
+  missed at 83.3 ms / 125 on `b2060dbd` passes on the deployed tree at
+  50.1 ms / 48 when the shared host load is moderate. The desktop p95 budget
+  is therefore still open on this VM, and the numbers above are reported as
+  measured, not as met.
+- The CI "Low-end frame and long-task guard" (600 x 900, 4x CPU) passes on
+  `4317f417`.
 
-What the follow-up pass changed for the low-end frames (all gated on
-`isLowEndPan()`, `isLowEndRenderProfile()`, `isLowEndThriftView()`): prefetch
-planning, planned-chunk prefetch, the local builder slice and the bake slice
-of newly entered chunks are deferred during a low-end pan; low-end bakes use
-4 px / 2-sample batches and the local builder floor is 8 samples; the detail
-build frame budget is 3 ms and its overlay slice 1.4 ms; materialisation
-slices are 0.7 ms and the diagnostic streaming snapshot 420 ms;
-annual-maintenance land/economy slices are 1.4 / 1.2 ms; the minimap refresh
-is 6 s and the HUD rebuild 2.5 s; world-content markers are skipped on moving
-and thrift frames; carrier `walkableCandidates` builds the villager-occupied
-set once and stops at 12 ring tiles.
+The individual low-end changes of the follow-up pass are listed under
+"Low-end frame and long-task work (no budget changes)" above; the carrier
+candidate search in `js/systems/logistics.js` applies to all profiles, the
+other changes are gated on `isLowEndPan()`, `isLowEndRenderProfile()` or
+`isLowEndThriftView()` (the two pan-time visual cuts that were tried and
+reverted are described there).
 
 ### Chunk persistence lifecycle on the deployed build: 11 of 11 phases pass
 

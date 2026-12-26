@@ -47,8 +47,9 @@ rejected it):
   overlay slice (1.4 ms), annual-maintenance land/economy slices (1.4 / 1.2 ms),
   the diagnostic streaming snapshot (420 ms), the minimap refresh (6 s) and the
   HUD rebuild (2.5 s) are throttled on low-end; world-content markers are
-  skipped on moving and thrift frames; carrier `walkableCandidates` builds the
-  villager-occupied tile set once and stops at twelve ring tiles. Building art
+  skipped on moving and thrift frames; carrier `walkableCandidates` (all
+  profiles) builds the villager-occupied tile set once and collects at most
+  twelve ring tiles. Building art
   and the gap-strip preview stay drawn on every profile: the pixel-lock proof
   rejects cutting them. The p4 playtest now records `performance.phaseStats` per
   action phase. `tests/browser/p4-player-playtest.mjs` budgets are unchanged
@@ -59,9 +60,9 @@ The runtime tree is 600 files with runtime hash
 committed-tree spec audit generated at `fec2909f` (source hash `899b7788…`)
 reports 1916 of 1916 points implemented. The scoped live-capture marker names
 `stagedCommit` `fec2909f` and that runtime hash, so staging stays on only while
-the current source runtime matches the hash. On the deployed build (`4317f417`,
-served by both hosts with a `success` deployment receipt: 2,373 tests, 2,372
-pass, 0 fail, 1 skipped) the live chunk-persistence-lifecycle proof passes all
+the current source runtime matches the hash. On the deployed build `4317f417` (served
+by both hosts at capture time, deployment receipt `success`: 2,373 tests,
+2,372 pass, 0 fail, 1 skipped) the live chunk-persistence-lifecycle proof passes all
 11 phases
 (`artifacts/chunk-persistence-lifecycle/live-canonical-4317f417/proof.json`;
 flow (b) `landed: true`, `indexHashMatched: true`, road chunk resident at save,
@@ -71,9 +72,13 @@ unchanged budget (frame p95 50.1 ms <= 55, 48 long tasks <= 50, draw p95
 live desktop playtest keeps the long-task budget (64 <= 100, draw p95 7.9 ms)
 but its frame p95 was 66.7 ms against the 55 ms budget on the best of four
 attempts on the shared VM (66.7-100 ms across attempts); that budget stays
-open. Every live attempt is kept in
-`artifacts/p8-audit/live-attempt1-4317f417/` and the measured numbers are in
-`game/docs/PROMPT8_AUDIT.md` ("Follow-up measurements").
+open (best of four attempts; the four attempts measured p95 66.7-100 ms and
+64-187 long tasks). The kept runs are in
+`artifacts/p4-playtest/live-canonical-4317f417/`, the other attempts in
+`artifacts/p8-audit/live-attempts-4317f417/`, and the measured numbers are in
+`game/docs/PROMPT8_AUDIT.md` ("Follow-up measurements"). The evidence commit
+that adds them changes only docs and artifacts and republishes the same
+runtime tree.
 
 - **source-fix commit**: `c5e8ea5a97e1fa90e1a69bff700669dffcdd6f95`, the Prompt 7
   marker-layout, landscape-ground and proof-still fixes. The canvas painter and
