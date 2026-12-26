@@ -373,6 +373,33 @@ in `artifacts/p8-audit/evidence-ci.json` is updated with each evidence push,
 and each update (a change under `artifacts/**`) makes the matrix required at
 the new SHA again.
 
+### Runtime tree `40b57be9…`: harness race fixes, comment-only runtime change
+
+Runtime tree `40b57be9…` (600 files, commit `6566aa7c`) changes no behaviour
+against the `991ca126…` tree: the only shipped-file change is the
+`walkableCandidates` code comment in `js/systems/logistics.js`, which now
+states that the twelve-tile cap applies to every profile and to the carrier
+rejoin path that passes `maxEnds: 18` (the function still collects at most the
+12 nearest ring tiles; the release README and the low-end section above name
+the same rule). The other two changes fix the races that failed the browser
+job on the shared VM under load, without touching a threshold, a retry, a skip
+or any shipped code path. The frontier pan/zoom proof ends its warm-up with
+one held key step so the 350 ms keyboard settle cannot expire during the probe
+setup (a settled frame then paid the settled-only passes inside the measured
+window), maps every long animation frame to the frame whose rAF window it
+overlaps (the old test compared the LoAF start with `timestamp + intervalMs`
+and picked the previous frame), and excuses a scheduler gap above 50 ms only
+inside a proven stall window, the rule `unprovenMaxFrame` already applied to
+the presented interval; `PROOF_MAX_FRAME_MS` 50, `PROOF_P95_MS` 45,
+`PROOF_P95_WORK_MS` 40 and `LONG_TASK_BUDGET` 0 are unchanged. Flow (h) of the
+chunk-persistence lifecycle proof founds a carrier realm in its isolated
+context, pauses it and loads the legacy save through the visible LOAD
+control: a load started from a paused realm keeps the loaded realm paused
+through its reveal gate, so the migrated realm is read at its saved tick and
+no production tick can slip in between the reveal and the snapshot. The
+inventory invariant is unchanged. The live captures for this tree are recorded
+in the evidence commit.
+
 ### Frame budgets on the live build: mobile-low passes, desktop stays above 55 ms
 
 The budgets are unchanged and still enforced by

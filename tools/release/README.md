@@ -58,14 +58,17 @@ rejected it):
   (55 ms p95; 50 long tasks on `mobile-low`, 100 on `desktop`).
 
 The runtime tree is 600 files with runtime hash
-`991ca126f89eec4d2728f4264e2b1bcf50b92e1f2a10f28fb4a7919ca86aa813`. The
-committed-tree spec audit generated at `fec2909f` (source hash `899b7788…`)
+`40b57be9c037768ff078d14f56423ffc23ab723db4cc1e591bb057c8a145db22`. The
+committed-tree spec audit generated at `6566aa7c` (source hash `55ea1c3c…`)
 reports 1916 of 1916 points implemented. The scoped live-capture marker names
-`stagedCommit` `fec2909f` and that runtime hash, so staging stays on only while
-the current source runtime matches the hash. On the deployed build `4317f417` (served
-by both hosts at capture time, deployment receipt `success`: 2,373 tests,
-2,372 pass, 0 fail, 1 skipped) the live chunk-persistence-lifecycle proof passes all
-11 phases
+`stagedCommit` `6566aa7c` and that runtime hash, so staging stays on only while
+the current source runtime matches the hash. Against the `991ca126…` tree the
+only shipped-file change is the `walkableCandidates` code comment in
+`js/systems/logistics.js` (the twelve-tile cap applies to every profile and
+to the carrier rejoin path that passes `maxEnds: 18`); the behaviour is
+unchanged. On the previous deployed build `4317f417` (served by both hosts at
+capture time, deployment receipt `success`: 2,373 tests, 2,372 pass, 0 fail,
+1 skipped) the live chunk-persistence-lifecycle proof passes all 11 phases
 (`artifacts/chunk-persistence-lifecycle/live-canonical-4317f417/proof.json`;
 flow (b) `landed: true`, `indexHashMatched: true`, road chunk resident at save,
 58 chunks restored) and the live p4 mobile-low player playtest passes the
@@ -78,9 +81,10 @@ open (best of four attempts; the four attempts measured p95 66.7-100 ms and
 64-187 long tasks). The kept runs are in
 `artifacts/p4-playtest/live-canonical-4317f417/`, the other attempts in
 `artifacts/p8-audit/live-attempts-4317f417/`, and the measured numbers are in
-`game/docs/PROMPT8_AUDIT.md` ("Follow-up measurements"). The evidence commit
-that adds them changes only docs and artifacts and republishes the same
-runtime tree.
+`game/docs/PROMPT8_AUDIT.md` ("Follow-up measurements"). The live captures
+for the `40b57be9…` tree are recorded in the evidence commit that adds them;
+that commit changes only docs and artifacts and republishes the same runtime
+tree.
 
 - **source-fix commit**: `c5e8ea5a97e1fa90e1a69bff700669dffcdd6f95`, the Prompt 7
   marker-layout, landscape-ground and proof-still fixes. The canvas painter and

@@ -4966,8 +4966,8 @@
   "liveCaptureStaging": {
     "version": "3.131.0",
     "tree": "world-content-3.131.0-p7-r2",
-    "stagedCommit": "fec2909fbb441ae4cad27c8a910f70b488e257e6",
-    "stagedRuntimeHash": "991ca126f89eec4d2728f4264e2b1bcf50b92e1f2a10f28fb4a7919ca86aa813",
-    "startedAt": "2026-12-26T16:26:00.000Z"
+    "stagedCommit": "6566aa7cc9c099305bdea4f4d3d13a715bb9a92f",
+    "stagedRuntimeHash": "40b57be9c037768ff078d14f56423ffc23ab723db4cc1e591bb057c8a145db22",
+    "startedAt": "2026-12-26T21:17:00.000Z"
   }
 }
