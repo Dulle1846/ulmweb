@@ -257,14 +257,19 @@ on `desktop`). The p4 proof now also records `performance.phaseStats` (frames,
 p50, p90, p95, max and over-50 count per action phase) as diagnostics for the
 whole action window. The changes below are gated on existing signals
 (`isLowEndPan()`, `isLowEndRenderProfile()`, `isLowEndThriftView()`,
-`isWeakPan()`), never on a test branch:
+`isWeakPan()`), never on a test branch. Two visual cuts tried in the first
+pass were removed again because the pixel-lock proofs reject them: painting
+low-end pan gap strips as bare ground (the terrain-entity-lock phone profile
+measured a 4 px terrain shift in the wide drag pair: `terrainShift [4,-4]`
+against the 1.5 px limit) and skipping building art during a low-end pan (the
+same proof measured building scores of 0.09-0.16 against the 0.18 floor in all
+five phone drag-during pairs). Both stay drawn; the building lock and the
+strip preview are shipped visual contracts.
 
-- `js/presentation/rendering/terrain.js`: during a low-end pan the gap strips
-  paint only baked ground and fog (no paper grain, closed-wood preview or
-  atlas strip finish); the overlay build slice budget is 1.4 ms and the staged
-  detail build frame budget 3 ms on low-end; world-content markers are skipped
-  while the view is moving or the low-end thrift view is active (they return on
-  the settled sharp frame).
+- `js/presentation/rendering/terrain.js`: the overlay build slice budget is
+  1.4 ms and the staged detail build frame budget 3 ms on low-end; world-content
+  markers are skipped while the view is moving or the low-end thrift view is
+  active (they return on the settled sharp frame).
 - `js/world/chunk-store.js`: low-end chunk bakes use 4-pixel / 2-sample
   batches; during a low-end pan a chunk that first enters the view is created
   without spending a bake slice (`deferBake`), and prefetch planning and the
@@ -273,8 +278,6 @@ whole action window. The changes below are gated on existing signals
   worker jobs and returns before the local generation slice.
 - `js/world/chunk-generation.js`: the local builder's forward-progress floor
   is 8 samples on low-end (32 otherwise).
-- `js/presentation/rendering/renderer.js`: building art is not drawn during a
-  low-end pan (it returns on the settled frame).
 - `js/world/chunk-streamer.js`: low-end materialisation slices are 0.7 ms
   (1.2/1.4 otherwise) and the diagnostic streaming snapshot interval is
   420 ms (180 ms otherwise).

@@ -36,17 +36,18 @@ On top of `eb2e2711` sits the Prompt 8 follow-up commit `a56e8930`:
   the moment the save lands (`roadChunk`) and keeps the `indexHashMatched`
   check; failure output prints a structured `waitDetail` instead of a duplicate
   hash text.
-- **Low-end frame thrift (budgets unchanged).** Gap strips paint only baked
-  ground and fog during a low-end pan; prefetch planning, the planned-chunk
-  prefetch and the bake slice of newly entered chunks are deferred during a
-  low-end pan; low-end chunk bakes use smaller batches; the local builder's
-  forward-progress floor is 8 samples; materialisation slices (0.7 ms),
-  annual-maintenance land/economy slices (1.4 / 1.2 ms), the diagnostic
-  streaming snapshot (420 ms), the minimap refresh (6 s) and the HUD rebuild
-  (2.5 s) are throttled on low-end; world-content markers are skipped on moving
-  and thrift frames and building art on low-end pan frames; carrier
-  `walkableCandidates` builds the villager-occupied tile set once and stops at
-  twelve ring tiles. The p4 playtest now records `performance.phaseStats` per
+- **Low-end frame thrift (budgets unchanged).** Prefetch planning, the
+  planned-chunk prefetch, the local builder slice and the bake slice of newly
+  entered chunks are deferred during a low-end pan; low-end chunk bakes use
+  smaller batches; the local builder's forward-progress floor is 8 samples;
+  materialisation slices (0.7 ms), the detail build frame budget (3 ms) and
+  overlay slice (1.4 ms), annual-maintenance land/economy slices (1.4 / 1.2 ms),
+  the diagnostic streaming snapshot (420 ms), the minimap refresh (6 s) and the
+  HUD rebuild (2.5 s) are throttled on low-end; world-content markers are
+  skipped on moving and thrift frames; carrier `walkableCandidates` builds the
+  villager-occupied tile set once and stops at twelve ring tiles. Building art
+  and the gap-strip preview stay drawn on every profile: the pixel-lock proof
+  rejects cutting them. The p4 playtest now records `performance.phaseStats` per
   action phase. `tests/browser/p4-player-playtest.mjs` budgets are unchanged
   (55 ms p95; 50 long tasks on `mobile-low`, 100 on `desktop`).
 

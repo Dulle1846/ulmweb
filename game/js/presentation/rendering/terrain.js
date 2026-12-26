@@ -370,15 +370,10 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
         gapProbe[name] = Math.round((now - gapMark) * 10) / 10;
         gapMark = now;
     };
-    // The low-end interaction raster shows the exposed strips as plain baked
-    // ground plus the unexplored veil while the camera moves. The paper
-    // grain, closed-wood preview and atlas strip finish cost 12-26 ms per pan
-    // frame at 4x CPU on software canvas; the settled rebuild restores them.
-    const lightStrip = state.mapPanning === true && isLowEndRenderProfile();
     gapPhase("setup");
     drawBakedGround(ctx, zoom, cam, canvas, "low");
     gapPhase("baked");
-    if (!lightStrip) drawPaperTooth(ctx);
+    drawPaperTooth(ctx);
     gapPhase("paper");
     drawFogOfWar(ctx, zoom, cam, canvas, "low");
     gapPhase("fog");
@@ -396,7 +391,7 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
     ] : [[0, 0, canvas.width, canvas.height]];
     const cellPx = CELL * zoom;
     const W = worldW(), H = worldH();
-    if (cellPx > 0 && !lightStrip) {
+    if (cellPx > 0) {
         const view = visibleTileBounds({
             cellPx, cameraX: cam.x, cameraY: cam.y,
             width: canvas.width, height: canvas.height, worldWidth: W, worldHeight: H,
@@ -424,7 +419,7 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
     // The atlas sheet is a DOM layer below this canvas. Cover the opaque
     // exposed strip with the same world-aligned plate crop, or the strip
     // reads as a dark cut-out beside the parchment atlas.
-    if (state.mapPanning === true && !lightStrip) {
+    if (state.mapPanning === true) {
         for (const [x0, y0, x1, y1] of strips) {
             const left = Math.max(0, x0), top = Math.max(0, y0);
             const width = Math.min(x1, canvas.width) - left;
