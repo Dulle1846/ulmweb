@@ -30,7 +30,6 @@ import { validateResearchState } from "../systems/research.js";
 import { validateLegacyState } from "../systems/legacy.js";
 import { validatePopulationState } from "../systems/population-register.js";
 import { validateRealmCycleState } from "../systems/realm-cycle.js";
-import { validateExpeditionsState } from "../systems/expeditions.js";
 import { validateDisasterRecoveryState } from "../systems/disaster-recovery.js";
 import { validateSpecialBiomeState } from "../systems/special-biome-state.js";
 import { validateBiomeAtlasSnapshot } from "../systems/biome-resource-state.js";
@@ -56,7 +55,7 @@ import {
     isSupportedFrontierGeneratorVersion,
 } from "../world/frontier.js";
 
-export const SAVE_SCHEMA_VERSION = 19;
+export const SAVE_SCHEMA_VERSION = 20;
 
 const RESOURCE_KEYS = Object.freeze(["wood", "stone", "gold", "food"]);
 const RESOURCE_KEY_SET = new Set(RESOURCE_KEYS);
@@ -419,9 +418,10 @@ export function validateSaveSnapshot(snapshot) {
     if (snapshot.nobility !== undefined && snapshot.nobility !== null) {
         validateDomainSnapshot(snapshot.nobility, "nobility", validateNobilityState);
     }
-    if (snapshot.expeditions !== undefined && snapshot.expeditions !== null) {
-        validateDomainSnapshot(snapshot.expeditions, "expeditions", validateExpeditionsState);
-    }
+    // The royal survey is validated inside the exploration ledger
+    // (validateExplorationSnapshot -> exploration.royal). A legacy top-level
+    // expeditions block is folded into that ledger by the schema migration
+    // and by the restore fallback; it is never a second saved ledger.
     if (snapshot.disasterRecovery !== undefined && snapshot.disasterRecovery !== null) {
         validateDomainSnapshot(snapshot.disasterRecovery, "disasterRecovery", validateDisasterRecoveryState);
     }

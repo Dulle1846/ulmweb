@@ -132,7 +132,7 @@ test("crafted status defaults to owned for legacy archives and survives save nor
     };
     assert.equal(validateSaveSnapshot(snapshot), true);
     assert.equal(normalizeSaveSnapshot(snapshot).craftedItems[0].status, "used");
-    assert.equal(SAVE_SCHEMA_VERSION, 19, "item 19 adds no schema version");
+    assert.equal(SAVE_SCHEMA_VERSION, 20, "item 19 adds no schema version");
 });
 
 test("crafted use options are declared, quality-scaled and deterministic", () => {

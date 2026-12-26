@@ -104,9 +104,13 @@ function changeSnapshot() {
     snapshot.specialBiomes = {
         regions: [{ id: "special-1", family: "crystal", x: 36, y: 37, radius: 3, discovered: true }],
     };
-    snapshot.expeditions = {
-        sites: [{ id: "s1", type: "ruin", x: 36, y: 39, known: true, cleared: true }],
-        active: { siteId: "s1", phase: "outbound" },
+    // The royal survey lives in the single exploration ledger.
+    snapshot.exploration = {
+        ...(snapshot.exploration && typeof snapshot.exploration === "object" ? snapshot.exploration : {}),
+        royal: {
+            sites: [{ id: "s1", type: "ruin", x: 36, y: 39, known: true, cleared: true }],
+            active: { siteId: "s1", phase: "outbound" },
+        },
     };
     snapshot.biomeAtlas = {
         regions: [{
@@ -206,8 +210,8 @@ test("discovery and animal reintroduction change the stored chunk deltas", () =>
     base.biomeAtlas.regions[0].fauna[0].discovered = false;
     base.biomeAtlas.regions[0].fauna[0].population = 0;
     base.specialBiomes.regions[0].discovered = false;
-    base.expeditions.sites[0].known = false;
-    base.expeditions.sites[0].cleared = false;
+    base.exploration.royal.sites[0].known = false;
+    base.exploration.royal.sites[0].cleared = false;
     const hidden = collectChunkDeltas(base).map;
     assert.ok(!hidden.get("1,0")?.deltas.places.some(entry => entry[0] === "atlas-region"));
     assert.ok(!hidden.get("1,0")?.deltas.animals.some(entry => entry[0] === "biome-fauna"));
@@ -219,7 +223,7 @@ test("discovery and animal reintroduction change the stored chunk deltas", () =>
     explored.biomeAtlas.regions[0].surveyLevel = 2;
     explored.biomeAtlas.regions[0].fauna[0] = { id: "giant-elk", population: 3, capacity: 24, discovered: true };
     explored.specialBiomes.regions[0].discovered = true;
-    explored.expeditions.sites[0].known = true;
+    explored.exploration.royal.sites[0].known = true;
     const visible = collectChunkDeltas(explored).map;
     assert.deepEqual(visible.get("1,0")?.deltas.animals.find(entry => entry[0] === "biome-fauna"), ["biome-fauna", 32, 16, "biome-1", "giant-elk", 3, 1]);
     assert.notEqual(visible.get("1,0")?.deltas.animals.find(entry => entry[0] === "biome-fauna")?.[5], 0);

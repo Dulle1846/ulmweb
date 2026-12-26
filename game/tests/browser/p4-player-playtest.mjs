@@ -423,6 +423,19 @@ async function finishProbe() {
             longTasks: p.longs.map(entry => ({ start: Math.round(entry.start), duration: Math.round(entry.duration), phase: entry.phase })),
             longTaskCount: p.longs.length,
             slowFrames: frames.filter(frame => frame.dt > 45).slice(0, 12),
+            // Frame cadence per recorded action phase. Diagnostics only: the
+            // budget checks use the whole action window above.
+            phaseStats: (() => {
+                const byPhase = {};
+                for (const frame of frames) (byPhase[frame.phase] || (byPhase[frame.phase] = [])).push(frame.dt);
+                const out = {};
+                for (const [name, values] of Object.entries(byPhase)) {
+                    const s = values.slice().sort((a, b) => a - b);
+                    const q = r => Math.round(s[Math.min(s.length - 1, Math.floor(s.length * r))] * 10) / 10;
+                    out[name] = { frames: s.length, p50: q(0.5), p90: q(0.9), p95: q(0.95), max: Math.round(s.at(-1) * 10) / 10, over50: s.filter(v => v > 50).length };
+                }
+                return out;
+            })(),
             zoomSeries: frames.filter(frame => frame.phase === "zoom-lod").map(frame => frame.zoom),
             visibleBakes: store.frontierVisibleBakeStats(),
             allBakes: store.frontierChunkStats(),

@@ -474,16 +474,20 @@ export function drawWorld() {
         // a drag, wheel zoom or key pan never shows a terrain-only frame and
         // never lets a building slide over a frozen background. Units and
         // carriers still use the settled draw path to stay inside the phone
-        // frame budget.
-        const liveEntities = state.entities;
-        for (let index = 0; index < liveEntities.length; index++) {
-            const entity = liveEntities[index];
-            if (entity.dead || typeof entity.isBuilding !== "function" || !entity.isBuilding()) continue;
-            const x = entity.x * cellPx, y = entity.y * cellPx;
-            if (!(x >= left && x <= right && y >= top && y <= bottom)) continue;
-            if (!isExploredAt(Math.floor(entity.x), Math.floor(entity.y))) continue;
-            if (!isForestSightVisible(entity.x, entity.y)) continue;
-            drawEntity(ctx, entity, tick, zoom, camera);
+        // frame budget. On the low-end interaction raster the building art
+        // itself (a 39 ms task on desktop, 8-13 ms at 4x CPU) is suspended with
+        // the other detail passes; the settled frame restores every building.
+        if (!lowEndPan) {
+            const liveEntities = state.entities;
+            for (let index = 0; index < liveEntities.length; index++) {
+                const entity = liveEntities[index];
+                if (entity.dead || typeof entity.isBuilding !== "function" || !entity.isBuilding()) continue;
+                const x = entity.x * cellPx, y = entity.y * cellPx;
+                if (!(x >= left && x <= right && y >= top && y <= bottom)) continue;
+                if (!isExploredAt(Math.floor(entity.x), Math.floor(entity.y))) continue;
+                if (!isForestSightVisible(entity.x, entity.y)) continue;
+                drawEntity(ctx, entity, tick, zoom, camera);
+            }
         }
         phase("entityDraw");
     }

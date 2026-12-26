@@ -2,9 +2,13 @@
 
 This layer fills the infinite frontier with varied regional landscapes, rare
 natural wonders, human traces, grounded settlements and persistent exploration.
-It is additive on save schema 19: old saves load with an empty exploration
+It was added on save schema 19: old saves load with an empty exploration
 ledger, the frontier chunk bitsets stay the single authority for explored
 ground, and the legacy heartland keeps its exact terrain bake and pixel lock.
+Save schema 20 keeps the exploration ledger as the single owner of expedition
+state: the former top-level `expeditions` block now lives in
+`state.exploration.royal` (migration 19), and the Explore panel can send royal
+parties to known, unresolved frontier atlas sites.
 
 ## 1. Regional landscape variety
 
@@ -273,9 +277,12 @@ actions use visible buttons in the command deck
 
 ## 9. Persistence and compatibility
 
-`state.exploration` is optional and additive in the schema-19 save. Serialize,
-normalize, restore and validation live in `js/systems/exploration.js` and are
-wired through `js/core/save-runtime.js` and `js/core/save-validation.js`.
+`state.exploration` was added as an optional, additive block in the schema-19
+save; schema 20 adds its `royal` block (the merged royal survey ledger, see
+[EXPEDITIONS.md](EXPEDITIONS.md)) and migration 19 folds a legacy top-level
+`expeditions` block into it. Serialize, normalize, restore and validation live
+in `js/systems/exploration.js` and `js/systems/expeditions.js` and are wired
+through `js/core/save-runtime.js` and `js/core/save-validation.js`.
 Malformed, oversized or unsupported ledgers are rejected before restore; valid
 ledgers are capped at 512 regions and 768 sites (`MAX_REGIONS`, `MAX_SITES` in
 `js/systems/exploration.js`) and sanitised on load. A charter expedition to a

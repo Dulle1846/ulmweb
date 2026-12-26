@@ -543,8 +543,8 @@ try {
         ]);
         const target = [...getExpeditionSnapshot().sites]
             .sort((a, b) => a.danger - b.danger || a.distance - b.distance)[0];
-        for (const entry of state.expeditions.sites) entry.chainStage = entry.id === target.id ? 1 : 0;
-        const targetSite = state.expeditions.sites.find(entry => entry.id === target.id);
+        for (const entry of state.exploration.royal.sites) entry.chainStage = entry.id === target.id ? 1 : 0;
+        const targetSite = state.exploration.royal.sites.find(entry => entry.id === target.id);
         targetSite.known = true;
         targetSite.cleared = false;
         const blight = state.specialBiomes.regions.find(region => region.family === "blighted-land")
@@ -631,8 +631,8 @@ try {
     const activeExpedition = await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
         return {
-            id: state.expeditions.active.id, siteId: state.expeditions.active.siteId,
-            returnTick: state.expeditions.active.returnTick, tick: state.tick
+            id: state.exploration.royal.active.id, siteId: state.exploration.royal.active.siteId,
+            returnTick: state.exploration.royal.active.returnTick, tick: state.tick
         };
     });
     assert.equal(activeExpedition.siteId, chainSetup.targetId);
@@ -649,7 +649,7 @@ try {
         const { state } = await import("./js/core/state.js");
         const { getExpeditionSnapshot } = await import("./js/systems/expeditions.js");
         const site = getExpeditionSnapshot().sites.find(entry => entry.id === siteId);
-        return state.expeditions?.history?.some(entry => entry.id === id) && site?.chainStage === 3;
+        return state.exploration.royal?.history?.some(entry => entry.id === id) && site?.chainStage === 3;
     }, { id: activeExpedition.id, siteId: chainSetup.targetId }, { timeout: 15000 });
     await page.locator("#command-open-btn").click();
     await page.locator('[data-command-tab="explore"]').click();

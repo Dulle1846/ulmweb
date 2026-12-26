@@ -19,7 +19,7 @@ import { revealFrontierAroundCamera } from "../world/world.js";
 import { frontierVisibleBakeStats } from "../world/chunk-store.js";
 import { updateChunkStreaming } from "../world/chunk-streamer.js";
 import { recordFrame, recordSchedulerTick } from "./frame-ledger.js";
-import { isLowEndPan, isWeakPan } from "../presentation/weak-pan.js";
+import { isLowEndPan, isLowEndRenderProfile, isWeakPan } from "../presentation/weak-pan.js";
 
 let loopStarted=false;
 let lastRenderTimestamp=0;
@@ -294,7 +294,9 @@ function gameLoop(timestamp){
    // world draw. On the weak profile both yield while the camera moves; a
    // 4 s minimap refresh could land between two 30 FPS pan frames and push
    // the presented interval past 50 ms even when the draw itself was short.
-   if(!worldOccluded&&!lowEndPan&&timestamp-state.lastMinimapRender>=4000){updateMinimap();state.lastMinimapRender=timestamp;}
+   // A low-end frame spends its headroom on the world draw; the minimap
+   // overview refresh is a diagnostic reading and can run at 6 s there.
+   if(!worldOccluded&&!lowEndPan&&timestamp-state.lastMinimapRender>=(isLowEndRenderProfile()?6000:4000)){updateMinimap();state.lastMinimapRender=timestamp;}
    // One bounded ambience lookup every 1.8 s. It samples the camera-centre wood
    // through the same stand model the renderer uses and only schedules audio
    // when the regional type or weather actually changes.
@@ -365,7 +367,7 @@ function gameLoop(timestamp){
      // periodic 1.5 s UI rebuild landed inside the pan and cost a 100 ms frame
      // on the 4x profile even when the world draw was only 7 ms. The settled
      // frame refreshes every value.
-     if(state.mapPanning!==true&&timestamp-state.lastUiRender>=1500){
+     if(state.mapPanning!==true&&timestamp-state.lastUiRender>=(isLowEndRenderProfile()?2500:1500)){
       const uiStarted=performance.now();
       renderUI();
       state.lastUiRenderMs=Math.max(0,performance.now()-uiStarted);

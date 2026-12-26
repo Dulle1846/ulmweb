@@ -191,14 +191,112 @@ audit. The normalised runtime hash stays
   before it measures the save is a follow-up (an attempted baseline move was
   reverted because it did not change this sequence).
 
+## Follow-up pass (closed after the Prompt 8 audit)
+
+### Single expedition ledger (save schema 20)
+
+The two expedition ledgers are merged into one saved, validated ledger.
+`state.exploration` is the single owner: `exploration.expeditions` keeps the
+frontier charting/scout/observe parties and `exploration.royal` holds the
+former royal survey (`sites`, `frontierSites`, `active`, `history`, `lore`,
+counters). The top-level `state.expeditions` key is gone from state defaults,
+snapshot serialisation, restore and validation. Save schema 20 (migration 19 in
+`js/core/save-migrations.js`) folds a legacy top-level `expeditions` block into
+`snapshot.exploration.royal` and removes the old key; when a save carried both
+blocks the more advanced copy of every site, frontier site, history report and
+lore fragment wins, and `active` keeps the later departure. Restore also folds
+a raw legacy `expeditions` block as a fallback. `validateExplorationSnapshot`
+validates the royal block through `validateExpeditionsState`.
+
+The royal expedition panel now also targets the frontier atlas: every known,
+unresolved atlas site is offered as a frontier landmark (`frontier:<siteKey>`,
+rendered in the "FRONTIER LANDMARKS" grid of the Explore tab), and
+`startExpedition("frontier:<key>", ...)` travels, resolves, reveals, records
+history and lore through the same `updateExpeditions` path as the eight
+heartland sites. Stored frontier sites are bounded to 24 (8 offered), so the
+saved ledger stays small. World-envelope chunk deltas read royal sites from
+`exploration.royal`.
+
+Tests: `tests/systems/expeditions.test.js` (26 tests with exploration) covers
+the schema-20 migration of a save carrying both ledgers and a frontier-target
+launch/arrival/return round trip; the source-contract test asserts one ledger
+and no top-level `expeditions` key. Fourteen test files that pinned
+`SAVE_SCHEMA_VERSION` moved from 19 to 20.
+
+### Chunk persistence flow (b): chunk-change autosave
+
+Root cause of the failed flow (b): a road built through the player UI on the
+frontier edits persisted data inside a chunk (`js/systems/roads.js`) that is
+still resident in the streamer's data cache. The only autosave triggers were
+`notifyChunkUnloaded` (chunk eviction) and the page-exit save. While the data
+cache stayed below its device limit, no eviction happened after the road edit,
+so the edit waited for `pagehide` on reload.
+
+Runtime fix: `js/world/chunk-persistence.js` now exports `notifyChunkChanged`
+and `notifyTileChanged`, and `placeRoad`, `placeBridge` and `removeRoad` call
+`notifyTileChanged(tx, ty)` right after `bumpRevision()`. The call reuses the
+existing unload batch path (`queueChunkSave`, 3.5 s debounce, then the shell's
+`requestIdleAutoSave` batch save). No forced eviction and no page-exit save is
+needed; the change is committed by the normal idle autosave while the chunk is
+still resident, or later by an unload save, whichever comes first.
+
+Proof strengthening (`tests/browser/chunk-persistence-lifecycle.mjs`, flow b):
+the proof records the changed chunk's streamer state and residency at the
+moment the save lands (`roadChunk.stateBefore/residentBefore/stateAtSave/
+residentAtSave/outsideViewAtSave`), keeps the `indexHashMatched` check
+(`meta.indexHash === local.indexHash`) and reports a structured `waitDetail`
+(advanced, roadPresent, indexHashMatched, clean, revisions, index hashes,
+local road state, journal/staging/chunk counts) on failure instead of a
+duplicate hash text.
+
+### Low-end frame and long-task work (no budget changes)
+
+The budgets in `tests/browser/p4-player-playtest.mjs` are unchanged
+(`55 ms` frame p95 for both profiles, `50` long tasks on `mobile-low`, `100`
+on `desktop`). The p4 proof now also records `performance.phaseStats` (frames,
+p50, p90, p95, max and over-50 count per action phase) as diagnostics for the
+whole action window. The changes below are gated on existing signals
+(`isLowEndPan()`, `isLowEndRenderProfile()`, `isLowEndThriftView()`,
+`isWeakPan()`), never on a test branch:
+
+- `js/presentation/rendering/terrain.js`: during a low-end pan the gap strips
+  paint only baked ground and fog (no paper grain, closed-wood preview or
+  atlas strip finish); the overlay build slice budget is 1.4 ms and the staged
+  detail build frame budget 3 ms on low-end; world-content markers are skipped
+  while the view is moving or the low-end thrift view is active (they return on
+  the settled sharp frame).
+- `js/world/chunk-store.js`: low-end chunk bakes use 4-pixel / 2-sample
+  batches; during a low-end pan a chunk that first enters the view is created
+  without spending a bake slice (`deferBake`), and prefetch planning and the
+  planned-chunk prefetch are skipped.
+- `js/world/chunk-execution.js`: during a low-end pan `pump()` dispatches
+  worker jobs and returns before the local generation slice.
+- `js/world/chunk-generation.js`: the local builder's forward-progress floor
+  is 8 samples on low-end (32 otherwise).
+- `js/presentation/rendering/renderer.js`: building art is not drawn during a
+  low-end pan (it returns on the settled frame).
+- `js/world/chunk-streamer.js`: low-end materialisation slices are 0.7 ms
+  (1.2/1.4 otherwise) and the diagnostic streaming snapshot interval is
+  420 ms (180 ms otherwise).
+- `js/simulation/simulation.js`: low-end annual-maintenance land and economy
+  slices are capped at 1.4 ms and 1.2 ms.
+- `js/app/game-loop.js`: on low-end the minimap refresh interval is 6 s (4 s
+  otherwise) and the HUD rebuild interval is 2.5 s (1.5 s otherwise).
+- `js/systems/logistics.js`: `walkableCandidates` builds the set of
+  villager-occupied tiles once instead of scanning every entity per ring tile,
+  and stops once the 12 nearest ring tiles are found (every caller uses at most
+  the first 12; the old code walked rings up to radius 8 and could scan 288
+  tiles per route).
+
+The measured numbers for these changes on the deployed runtime tree (p4
+mobile-low and desktop player playtests, chunk-persistence-lifecycle proof) are
+recorded in the evidence commit that adds the live captures under
+`artifacts/p4-playtest/live-canonical-<short>/`,
+`artifacts/chunk-persistence-lifecycle/live-canonical-<short>/` and the
+"Follow-up measurements" section below.
+
 ## Audit notes (not changed)
 
-- Two expedition ledgers exist: the legacy `state.expeditions` (finite-box
-  sites in `js/systems/expeditions.js`) and the frontier
-  `state.exploration.expeditions` (`js/systems/exploration.js`). Both are
-  saved and validated; the legacy panel cannot target frontier sites. Merging
-  them would touch the save schema and the panel contracts, so it is left as a
-  follow-up.
 - `frontierRiverPathsForChunk` (`js/world/frontier.js`, commented "for future
   worker transport") has no caller in `js/`. Several `chunk-persistence.js`
   exports (`chunkPersistenceSnapshot`, `takeDirtyChunkKeys`,

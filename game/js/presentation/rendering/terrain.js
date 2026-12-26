@@ -6,7 +6,7 @@ const NOOP_PHASE = () => {};
 import { WORLD_W, WORLD_H, CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { waterDetailVisibleForCell } from './water-detail.js';
-import { isLowEndPan, isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
+import { isLowEndPan, isLowEndRenderProfile, isLowEndThriftView, isWeakPan } from '../weak-pan.js';
 import { drawTabletopStripFinish } from './tabletop-finish.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
@@ -370,10 +370,15 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
         gapProbe[name] = Math.round((now - gapMark) * 10) / 10;
         gapMark = now;
     };
+    // The low-end interaction raster shows the exposed strips as plain baked
+    // ground plus the unexplored veil while the camera moves. The paper
+    // grain, closed-wood preview and atlas strip finish cost 12-26 ms per pan
+    // frame at 4x CPU on software canvas; the settled rebuild restores them.
+    const lightStrip = state.mapPanning === true && isLowEndRenderProfile();
     gapPhase("setup");
     drawBakedGround(ctx, zoom, cam, canvas, "low");
     gapPhase("baked");
-    drawPaperTooth(ctx);
+    if (!lightStrip) drawPaperTooth(ctx);
     gapPhase("paper");
     drawFogOfWar(ctx, zoom, cam, canvas, "low");
     gapPhase("fog");
@@ -391,7 +396,7 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
     ] : [[0, 0, canvas.width, canvas.height]];
     const cellPx = CELL * zoom;
     const W = worldW(), H = worldH();
-    if (cellPx > 0) {
+    if (cellPx > 0 && !lightStrip) {
         const view = visibleTileBounds({
             cellPx, cameraX: cam.x, cameraY: cam.y,
             width: canvas.width, height: canvas.height, worldWidth: W, worldHeight: H,
@@ -419,7 +424,7 @@ function paintGapStrips(ctx, zoom, cam, canvas, rect, renderScale) {
     // The atlas sheet is a DOM layer below this canvas. Cover the opaque
     // exposed strip with the same world-aligned plate crop, or the strip
     // reads as a dark cut-out beside the parchment atlas.
-    if (state.mapPanning === true) {
+    if (state.mapPanning === true && !lightStrip) {
         for (const [x0, y0, x1, y1] of strips) {
             const left = Math.max(0, x0), top = Math.max(0, y0);
             const width = Math.min(x1, canvas.width) - left;
@@ -570,8 +575,11 @@ export function drawTerrain(ctx) {
         if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
             drawFrontierFog(ctx, zoom, cam, canvas);
         }
-        // Prompt 7: known discoveries sit above fog and below the HUD.
-        drawWorldContentMarkers(ctx, zoom, cam, canvas);
+        // Prompt 7: known discoveries sit above fog and below the HUD. The
+        // marker layout was 336 ms of main-thread work in the 4x low-end pan
+        // profile; like the hazard marks and water motion it returns on the
+        // settled frame.
+        if (!lowEndPan && !isLowEndThriftView()) drawWorldContentMarkers(ctx, zoom, cam, canvas);
         return;
     }
 
@@ -617,7 +625,7 @@ export function drawTerrain(ctx) {
         if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
             drawFrontierFog(ctx, zoom, cam, canvas);
         }
-        drawWorldContentMarkers(ctx, zoom, cam, canvas);
+        if (!lowEndPan && !isLowEndThriftView()) drawWorldContentMarkers(ctx, zoom, cam, canvas);
         return;
     }
     setTerrainLayerVisible(state.terrainCanvasEl, false);
@@ -642,7 +650,7 @@ export function drawTerrain(ctx) {
     if (viewsFrontier && drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
         drawFrontierFog(ctx, zoom, cam, canvas);
     }
-    if (viewsFrontier) drawWorldContentMarkers(ctx, zoom, cam, canvas);
+    if (viewsFrontier && !lowEndPan && !isLowEndThriftView()) drawWorldContentMarkers(ctx, zoom, cam, canvas);
 }
 
 // Seasonal land tint over the baked colour field. The base raster is authored
@@ -977,6 +985,11 @@ const DETAIL_BUILD_SLICE_MS = 3;
 // seasonal window. Spend the remaining frame headroom on another slice while
 // keeping a hard per-frame build budget.
 const DETAIL_BUILD_FRAME_MS = 3;
+// Low-end profiles are CPU-throttled and rasterise on software canvas: a
+// single decorated tile can already cost several milliseconds, so the overlay
+// slice starts fewer tiles per frame. The rebuild still resumable at the exact
+// tile cursor; it only spreads over more settled frames.
+const DETAIL_BUILD_FRAME_MS_LOW = 1.4;
 // The baked ground and the generated grain were the only unsliced setup work
 // in a detail rebuild. Paint the ground in narrow horizontal bands so a
 // software canvas never has to scale a whole viewport in one task.
@@ -1426,7 +1439,8 @@ function advanceDetailBuild(surfaceCtx, canvas) {
     // Founding is the one time a longer task is hidden behind the loading
     // gate; finish the first sharp raster there instead of revealing a
     // half-painted map to the player.
-    const frameBudget = state.terrainWarmup ? 16 : state.isPaused ? 12 : 6;
+    const frameBudget = state.terrainWarmup ? 16 : state.isPaused ? 12
+        : isLowEndRenderProfile() ? 3 : 6;
     const sliceBudget = state.terrainWarmup ? 8 : DETAIL_BUILD_SLICE_MS;
     let done = false;
     // Process at most one hard frame budget. Each slice still stops at a tile
@@ -1593,7 +1607,7 @@ function advanceOverlayBuild(canvas) {
     const build = overlayBuild;
     if (!build) return false;
     const stepStart = performance.now();
-    const deadline = stepStart + DETAIL_BUILD_FRAME_MS;
+    const deadline = stepStart + (isLowEndRenderProfile() ? DETAIL_BUILD_FRAME_MS_LOW : DETAIL_BUILD_FRAME_MS);
     const done = drawTerrainDecorations(
         build.stage, build.zoom, { x: build.camX, y: build.camY }, canvas,
         build.cursor, deadline,

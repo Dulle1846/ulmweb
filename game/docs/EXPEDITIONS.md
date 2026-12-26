@@ -154,10 +154,13 @@ survive save/load.
 
 ### Compatibility and bounds
 
-`chainStage`, `claim` and `notes` are additive fields inside the existing
-`state.expeditions` block, so there is **no save-schema bump**: an older save
-restores as stage 0 with no claim and no notes, and a malformed stage or claim is
-repaired during normalization. There is no new RNG stream, and arming happens
+`chainStage`, `claim` and `notes` are additive fields inside the royal survey
+block (`state.exploration.royal`), so an older save restores as stage 0 with no
+claim and no notes, and a malformed stage or claim is repaired during
+normalization. Save schema 20 (migration 19) folded the former top-level
+`state.expeditions` ledger into `state.exploration.royal`; there is only one
+expedition ledger now, and the Explore panel also offers known, unresolved
+frontier landmarks (`frontier:<siteKey>`) from the exploration atlas. There is no new RNG stream, and arming happens
 only when a blight decree is answered — the normal expedition tick still checks
 just the one active party. Each site holds at most **8 notes of 220 characters**;
 the eight landmarks, 24 history reports, 40 lore fragments and 24 offered
@@ -165,18 +168,20 @@ leaders stay capped as before.
 
 ## Persistence
 
-`state.expeditions` contains only plain data:
+`state.exploration.royal` contains only plain data:
 
 ```
-version, seed, sites[], active, history[], lore[],
+version, seed, sites[], frontierSites[], active, history[], lore[],
 completed, discoveries, nextId, lastUpdateTick
 ```
 
 `createSaveSnapshot()` writes a normalized copy. `restoreSaveSnapshot()`
 normalizes the saved block and `validateSaveSnapshot()` rejects malformed site
 lists, history, lore and active records. Undefined blocks from older saves are
-accepted and become an empty survey. The field lives inside the existing
-schema 11, so there is no new save version and old saves remain valid.
+accepted and become an empty survey. Save schema 20 (migration 19) merges a
+legacy top-level `expeditions` block into `state.exploration.royal` and removes
+the old key, so a save made before the merge keeps its sites, active party,
+history and lore.
 
 The active record carries `departTick`, `arriveTick`, `returnTick`, `phase`,
 `supplyId`, the site and leader ids, and the held outcome. A save made while a

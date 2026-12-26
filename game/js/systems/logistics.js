@@ -90,20 +90,33 @@ function buildingAt(x, y) {
 // Ordered walkable tiles around a building. A single nearest tile can sit in a
 // pocket enclosed by houses, so reachability tries several candidates instead
 // of treating the first tile as the building's only entrance.
-function walkableCandidates(x, y, maxRadius = 8) {
+function walkableCandidates(x, y, maxRadius = 8, limit = 12) {
     rebuildBlockedBuildingTiles();
     const centerX = Math.floor(number(x)), centerY = Math.floor(number(y));
     const candidates = [];
+    // Villagers standing on a tile block it. Collect those tiles once instead
+    // of rescanning the whole entity list for every ring tile: the old
+    // `state.entities.some(...)` ran up to 288 times per route and dominated
+    // carrier route planning on a low-end CPU.
+    const occupied = new Set();
+    for (const entity of state.entities) {
+        if (entity && !entity.dead && entity.type === TYPE.VILLAGER) occupied.add(Math.floor(entity.x) + "," + Math.floor(entity.y));
+    }
     for (let radius = 1; radius <= maxRadius; radius++) {
         for (let oy = -radius; oy <= radius; oy++) {
             for (let ox = -radius; ox <= radius; ox++) {
                 if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
                 const tx = centerX + ox, ty = centerY + oy;
-                if (isWalkable(tx + 0.5, ty + 0.5) && !state.entities.some(entity => !entity.dead && entity.type === TYPE.VILLAGER && Math.floor(entity.x) === tx && Math.floor(entity.y) === ty)) {
+                if (occupied.has(tx + "," + ty)) continue;
+                if (isWalkable(tx + 0.5, ty + 0.5)) {
                     candidates.push({ x: tx + 0.5, y: ty + 0.5 });
                 }
             }
         }
+        // Every caller uses at most the first twelve ring tiles (four route
+        // starts, twelve route ends, or the single nearest tile), and rings
+        // are appended nearest-first, so stop once that list is full.
+        if (candidates.length >= limit) break;
     }
     if (!candidates.length) candidates.push({ x: centerX + 0.5, y: centerY + 0.5 });
     return candidates;

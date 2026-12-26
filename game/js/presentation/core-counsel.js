@@ -92,7 +92,8 @@ function roadCost() {
 }
 
 function readyExpeditionChain(state) {
-    return (Array.isArray(state?.expeditions?.sites) ? state.expeditions.sites : [])
+    const royal = state?.exploration?.royal;
+    return (Array.isArray(royal?.sites) ? royal.sites : [])
         .find(site => Number(site?.chainStage) === 2 && (site?.claim === "study" || site?.claim === "quarantine")) || null;
 }
 

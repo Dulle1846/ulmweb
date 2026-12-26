@@ -8,6 +8,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { state } from '../core/state.js';
+import { isLowEndPan } from '../presentation/weak-pan.js';
 import { CHUNK_SIZE, chunkId, isChunkCoordinate } from './coordinates.js';
 import {
     activeFrontierGeneratorVersion, sampleFrontier,
@@ -547,6 +548,11 @@ export function createChunkStreamer(options = {}) {
             terminateWorkers();
         }
         spent += dispatchWorkers();
+        // A low-end pan is a navigation raster. Worker dispatch and result
+        // handling keep running in the background, but the main-thread local
+        // generation slices (legacy-blend chunks, 32 field samples per call)
+        // pause while the camera moves and resume on the first settled frame.
+        if (isLowEndPan() && workers.length && !workersDisabled) return spent;
         if (!workers.length || workersDisabled) {
             spent += pumpLocal(budgetMs, false);
         } else if (localJob) {

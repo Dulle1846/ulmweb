@@ -181,7 +181,7 @@ try {
     const savePath = await download.path();
     assert.ok(savePath, "the export must produce a readable save");
     const payload = JSON.parse(await readFile(savePath, "utf8"));
-    assert.equal(payload.saveSchemaVersion, 19, "the exported realm must use schema 19");
+    assert.equal(payload.saveSchemaVersion, 20, "the exported realm must use schema 20");
     assert.equal(payload.frontier?.version, 2, "the exported frontier must use the chunk DTO");
     assert.equal(payload.frontier?.explored, undefined, "the old 60k row list must not be exported");
     assert.ok(payload.frontier.exploredChunks.length > 0);

@@ -167,10 +167,11 @@ export function collectImportantPlaces({ view = null, includeUnits = false } = {
             });
         }
     }
-    const expeditionSites = Array.isArray(state.expeditions?.sites) ? state.expeditions.sites : [];
+    const royalExpeditions = state.exploration?.royal;
+    const expeditionSites = Array.isArray(royalExpeditions?.sites) ? royalExpeditions.sites : [];
     for (const site of expeditionSites) {
         if (!site || !validPoint(site.x, site.y)) continue;
-        if (!site.known && !site.cleared && site.id !== state.expeditions?.active?.siteId) continue;
+        if (!site.known && !site.cleared && site.id !== royalExpeditions?.active?.siteId) continue;
         add({
             id: 'place:expedition:' + (site.id || site.x + ':' + site.y),
             kind: 'expedition', label: cleanLabel(site.name || site.title, 'Expedition site'),

@@ -17,6 +17,7 @@ import {
 } from './chunk-store.js';
 import { createChunkStreamer, plannerTimeMs } from './chunk-execution.js';
 import { notifyChunkUnloaded, parseChunkId } from './chunk-persistence.js';
+import { isLowEndRenderProfile } from '../presentation/weak-pan.js';
 import {
     queueFrontierMaterialization, queueVisibleFrontierMaterialization, advanceFrontierMaterialization,
     syncFrontierChunkToRegional, resetFrontierMaterializationQueue,
@@ -216,6 +217,12 @@ export function updateChunkStreaming(deltaSeconds = 1 / 60) {
     if (moved || viewChanged) stillCameraFrames = 0;
     else stillCameraFrames += 1;
     const frontierStill = stillCameraFrames >= 2;
+    // Low-end settle frames run the world draw, the staged chunk bake and the
+    // simulation tick beside streaming. Smaller materialisation slices and a
+    // slower diagnostic snapshot keep that stack from crossing the long-task
+    // line on a throttled CPU; the queue still drains in the same order.
+    const lowEnd = isLowEndRenderProfile();
+    const materializeSliceMs = lowEnd ? 0.7 : 1.4;
     if (!moved && !viewChanged && time - lastPublishAt < 120) {
         // Still pump worker dispatch / one generation slice while the camera
         // rests so a paused map finishes its visible data and recovery retries.
@@ -225,7 +232,7 @@ export function updateChunkStreaming(deltaSeconds = 1 / 60) {
         // The scan and settlement queue are both budgeted per frame.
         if (frontierStill) {
             queueVisibleFrontierMaterialization();
-            advanceFrontierMaterialization(1.2);
+            advanceFrontierMaterialization(lowEnd ? 0.7 : 1.2);
         }
         return null;
     }
@@ -238,9 +245,9 @@ export function updateChunkStreaming(deltaSeconds = 1 / 60) {
     // over the frontier never records a long task.
     if (frontierStill) {
         queueVisibleFrontierMaterialization();
-        advanceFrontierMaterialization(1.4);
+        advanceFrontierMaterialization(materializeSliceMs);
     }
-    if (time - lastRuntimeSnapshotAt > 180) {
+    if (time - lastRuntimeSnapshotAt > (lowEnd ? 420 : 180)) {
         state.chunkStreaming = streamer.snapshot();
         lastRuntimeSnapshotAt = time;
     }

@@ -1155,7 +1155,7 @@ const SYSTEM_SPECS = [
             { file: "docs/SAVE_LOAD_DERIVED_VIEWS.md", symbol: "management", role: "contract" }
         ], tests: ["tests/browser/save-load-derived-views.mjs", "tests/ui/master-ui-contract.test.js"] },
         { id: "3.14.3", label: "Additive fields and nested DTOs survive without a schema bump", evidence: [
-            { file: "js/core/save-validation.js", symbol: "SAVE_SCHEMA_VERSION = 19", role: "version guard" },
+            { file: "js/core/save-validation.js", symbol: "SAVE_SCHEMA_VERSION = 20", role: "version guard" },
             { file: "js/core/save-runtime.js", symbol: "createSaveSnapshot", role: "save path" },
             { file: "tests/systems/save-load-derived-views.test.js", symbol: "legacy", role: "legacy defaults" }
         ], tests: ["tests/systems/save-load-derived-views.test.js"] }
@@ -1419,7 +1419,7 @@ const SYSTEM_SPECS = [
             { file: "js/simulation/chunk-navigation.js", symbol: "findChunkRoute", role: "global-router" },
             { file: "js/systems/road-network.js", symbol: "buildRoadNetwork", role: "road-network" },
             { file: "js/systems/frontier-polities.js", symbol: "updateFrontierPolities", role: "frontier-polities" },
-            { file: "js/core/save-validation.js", symbol: "SAVE_SCHEMA_VERSION = 19", role: "schema-19" },
+            { file: "js/core/save-validation.js", symbol: "SAVE_SCHEMA_VERSION = 20", role: "schema-20" },
             { file: "js/core/save-migrations.js", symbol: "18:snapshot", role: "schema-migration" }
         ],
         tests: ["tests/world/regional-simulation.test.js", "tests/world/living-frontier.test.js"],

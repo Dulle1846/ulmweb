@@ -198,10 +198,10 @@ test("tutelage survives succession and a save/load without a schema bump", () =>
 
     const beforeDossier = JSON.parse(JSON.stringify(state.royal.education));
     const snapshot = JSON.parse(JSON.stringify(createSaveSnapshot()));
-    assert.equal(snapshot.saveSchemaVersion, 19);
+    assert.equal(snapshot.saveSchemaVersion, 20);
     assert.deepEqual(snapshot.royal.education, beforeDossier);
     const prepared = prepareSaveSnapshot(JSON.parse(JSON.stringify(snapshot)));
-    assert.equal(prepared.saveSchemaVersion, 19);
+    assert.equal(prepared.saveSchemaVersion, 20);
     normalizeRoyalState(prepared.royal);
     assert.deepEqual(state.royal.education, beforeDossier);
 

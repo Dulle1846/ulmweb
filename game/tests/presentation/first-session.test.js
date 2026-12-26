@@ -216,11 +216,14 @@ test("a completed first session continues into a ready expedition follow-up", ()
         state.statistics.totalHousesBuilt = 1;
         state.statistics.totalRoadTilesBuilt = 1;
         state.statistics.totalCardsDrawn = 1;
-        state.expeditions = {
-            sites: [{
-                id: "site-4", name: "Broken Watchtower", chainStage: 2,
-                claim: "quarantine", notes: ["The beacon floor is quarantined."]
-            }]
+        state.exploration = {
+            ...(state.exploration && typeof state.exploration === "object" ? state.exploration : {}),
+            royal: {
+                sites: [{
+                    id: "site-4", name: "Broken Watchtower", chainStage: 2,
+                    claim: "quarantine", notes: ["The beacon floor is quarantined."]
+                }]
+            }
         };
         const snapshot = getFirstSessionSnapshot();
         assert.equal(snapshot.allComplete, true);

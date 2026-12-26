@@ -14,6 +14,8 @@ import {
     MAX_SITE_NOTES, MAX_SITE_NOTE_CHARS
 } from "../../js/systems/expeditions.js";
 import { createSaveSnapshot } from "../../js/core/save-runtime.js";
+import { ensureExploration, validateExplorationSnapshot } from "../../js/systems/exploration.js";
+import { migrateSaveSnapshot } from "../../js/core/save-migrations.js";
 import { MANAGEMENT_TABS } from "../../js/presentation/management-tabs.js";
 
 const managementTabIds = new Set(MANAGEMENT_TABS.map(tab => tab.id));
@@ -169,7 +171,7 @@ test("a badly led light expedition can fail, wound the leader and lower morale",
 
 test("malformed expedition state is normalized and its logs are bounded", () => {
     resetState();
-    state.expeditions = {
+    ensureExploration().royal = {
         seed: SEED,
         sites: [
             { id: "site-1", type: "ruins", x: 10, y: 10, danger: 2, distance: 5, known: true },
@@ -183,6 +185,7 @@ test("malformed expedition state is normalized and its logs are bounded", () => 
         nextId: 4
     };
     const normalized = normalizeExpeditionsState();
+    assert.equal(ensureExploration().royal, normalized, "the royal survey is normalised inside the exploration ledger");
     assert.equal(normalized.sites.length, 2);
     assert.equal(normalized.sites[1].danger, 3);
     assert.equal(normalized.history.length, MAX_HISTORY);
@@ -200,11 +203,12 @@ test("the save snapshot carries the active expedition and its leader link", () =
     const started = startExpedition(expedition.sites[0].id, candidate.personId, "standard");
     assert.equal(started.ok, true);
     const snapshot = createSaveSnapshot();
-    assert.ok(snapshot.expeditions, "the save must carry the expedition state");
-    assert.equal(snapshot.expeditions.active.id, expedition.active.id);
-    assert.equal(snapshot.expeditions.active.siteId, expedition.active.siteId);
-    assert.equal(snapshot.expeditions.sites.length, expedition.sites.length);
-    const normalized = normalizeExpeditionsState(snapshot.expeditions);
+    assert.equal(snapshot.expeditions, undefined, "the save must not write a second top-level expedition ledger");
+    assert.ok(snapshot.exploration?.royal, "the exploration ledger must carry the royal survey");
+    assert.equal(snapshot.exploration.royal.active.id, expedition.active.id);
+    assert.equal(snapshot.exploration.royal.active.siteId, expedition.active.siteId);
+    assert.equal(snapshot.exploration.royal.sites.length, expedition.sites.length);
+    const normalized = normalizeExpeditionsState(JSON.parse(JSON.stringify(snapshot.exploration.royal)));
     assert.equal(normalized.active.id, expedition.active.id);
     assert.deepEqual(normalized.sites.map(site => site.id), expedition.sites.map(site => site.id));
 });
@@ -213,8 +217,9 @@ test("follow-up chains survive a save round-trip and old saves normalize without
     setupWorld();
     const armed = armSiteChainFollowUp("quarantine", { x: 18, y: 78 });
     const snapshot = createSaveSnapshot();
-    assert.ok(snapshot.expeditions, "the save must carry the expedition block");
-    const restored = normalizeExpeditionsState(JSON.parse(JSON.stringify(snapshot.expeditions)));
+    assert.equal(snapshot.expeditions, undefined, "the save must carry the royal survey only inside the exploration ledger");
+    assert.ok(snapshot.exploration?.royal, "the exploration ledger must carry the royal survey block");
+    const restored = normalizeExpeditionsState(JSON.parse(JSON.stringify(snapshot.exploration.royal)));
     const site = restored.sites.find(entry => entry.id === armed.siteId);
     assert.equal(site.chainStage, 2);
     assert.equal(site.claim, "quarantine");
@@ -245,9 +250,11 @@ test("the save, simulation and UI source contracts include the expedition layer"
     ]);
     assert.match(module, /export function updateExpeditions/, "the expedition layer must expose its tick entry point");
     assert.doesNotMatch(module, /Math\.random\s*\(/, "expedition outcomes must use the local deterministic stream");
-    assert.ok(saveRuntime.replace(/\s+/g, "").includes("expeditions:JSON.parse"), "the save snapshot must persist expeditions");
-    assert.ok(saveRuntime.replace(/\s+/g, "").includes("state.expeditions=normalizeExpeditionsState"), "loading must normalize expeditions");
-    assert.ok(validation.includes("validateExpeditionsState"), "the save validator must check the expedition block");
+    const compactRuntime = saveRuntime.replace(/\s+/g, "");
+    assert.ok(compactRuntime.includes("exploration:serializeExplorationState"), "the save snapshot must persist the exploration ledger");
+    assert.ok(!compactRuntime.includes("expeditions:JSON.parse"), "the save snapshot must not write a second top-level expedition ledger");
+    assert.ok(!/state\.expeditions\s*=/.test(saveRuntime), "loading must not restore a top-level expedition ledger");
+    assert.ok(validation.includes("validateExplorationSnapshot"), "the save validator must check the exploration ledger");
     assert.ok(simulation.includes("updateExpeditions()"), "the simulation must advance travel from its normal tick");
     assert.equal((html.match(/data-command-tab=/g) || []).length, 0, "the deck must be rendered from the shared tab contract");
     assert.ok(managementTabIds.has("explore"), "the shared contract must expose the Explore tab");
@@ -401,4 +408,94 @@ test("a failed follow-up stays armed and can be attempted again", () => {
     assert.ok(site.notes.some(note => note.includes("driven back")));
     assert.equal(getExpeditionSnapshot().stats.chainReady, 1);
     assert.equal(getExpeditionSnapshot().stats.chainClosed, 0);
+});
+
+test("schema 20 folds the legacy expeditions ledger into the single exploration ledger", () => {
+    setupWorld();
+    const royal = ensureExpeditions();
+    armSiteChainFollowUp("study", { x: 54, y: 66 });
+    const snapshot = createSaveSnapshot();
+    assert.equal(snapshot.saveSchemaVersion, 20);
+    assert.equal(snapshot.expeditions, undefined);
+    assert.ok(snapshot.exploration.royal);
+
+    // A schema-19 save carries the royal survey at top level next to the
+    // exploration ledger (regions, sites and the frontier parties).
+    const legacy = JSON.parse(JSON.stringify(snapshot));
+    legacy.saveSchemaVersion = 19;
+    legacy.expeditions = legacy.exploration.royal;
+    delete legacy.exploration.royal;
+    legacy.exploration.expeditions = [{ id: "survey-1", kind: "chart", rx: 6, ry: 6, regionKey: "6,6", departTick: 10, arriveTick: 15, status: "travelling" }];
+    const migrated = migrateSaveSnapshot(legacy);
+    assert.equal(migrated.saveSchemaVersion, 20);
+    assert.equal(migrated.expeditions, undefined, "the migrated save must not keep a top-level expeditions ledger");
+    assert.ok(migrated.exploration.royal, "the royal survey must move into the exploration ledger");
+    assert.equal(migrated.exploration.royal.sites.length, royal.sites.length);
+    assert.deepEqual(migrated.exploration.royal.sites.map(site => site.id), royal.sites.map(site => site.id));
+    assert.equal(migrated.exploration.royal.sites.find(site => site.chainStage === 2).claim, "study");
+    assert.equal(migrated.exploration.expeditions.length, 1, "the frontier parties stay in the same ledger");
+    assert.equal(validateExplorationSnapshot(migrated.exploration), true);
+
+    // A save that carries both blocks is merged deterministically: the record
+    // with more progress is the base and the armed site copy survives.
+    const both = JSON.parse(JSON.stringify(snapshot));
+    both.saveSchemaVersion = 19;
+    both.exploration.royal.completed = 3;
+    both.expeditions = {
+        version: 1, seed: SEED, completed: 0, discoveries: 0, nextId: 1, lastUpdateTick: 0, active: null, history: [], lore: [],
+        sites: both.exploration.royal.sites.map(({ chainStage, claim, notes, ...rest }) => rest)
+    };
+    const merged = migrateSaveSnapshot(both);
+    assert.equal(merged.expeditions, undefined);
+    assert.equal(merged.exploration.royal.completed, 3);
+    assert.equal(merged.exploration.royal.sites.length, MAX_SITES);
+    assert.equal(merged.exploration.royal.sites.filter(site => site.chainStage === 2 && site.claim === "study").length, 1);
+    assert.equal(validateExpeditionLedger(merged.exploration), true);
+});
+
+function validateExpeditionLedger(exploration) {
+    assert.equal(validateExpeditionsState(exploration.royal), true);
+    return validateExplorationSnapshot(exploration);
+}
+
+test("discovered frontier atlas sites are royal targets in the exploration ledger", () => {
+    const leader = setupRealm();
+    state.resources = { wood: 300, stone: 300, gold: 200, food: 300 };
+    const exploration = ensureExploration();
+    const key = "3,3|wonder-1";
+    exploration.sites[key] = {
+        key, id: "wonder-1", regionKey: "3,3", kind: "wonder", typeId: "sun-spire", label: "Natural wonder", name: "Sun Spire",
+        x: 100, y: 100, known: true, resolved: false, status: "known", rewardText: "", unlockId: "", unlockLabel: "",
+        reward: {}, insight: 3, unlock: null, discoveredYear: 1
+    };
+    state.tick = 10;
+    const before = getExpeditionSnapshot();
+    const target = before.frontierTargets.find(site => site.id === "frontier:" + key);
+    assert.ok(target, "the known frontier site must be offered to the royal survey");
+    assert.equal(target.x, 100);
+    assert.equal(target.y, 100);
+    assert.equal(target.frontier, true);
+    assert.equal(target.known, true);
+    assert.equal(before.sites.length, MAX_SITES, "the eight heartland landmarks stay in their own list");
+    assert.equal(before.stats.frontierTargets, 1);
+    const started = startExpedition(target.id, String(ensurePersonProfile(leader).id), "standard");
+    assert.equal(started.ok, true, JSON.stringify(started));
+    const expedition = ensureExpeditions();
+    assert.equal(expedition.active.siteId, target.id);
+    assert.equal(expedition.frontierSites.length, 1, "the frontier landmark is stored inside the royal survey block");
+    assert.equal(expedition.sites.length, MAX_SITES, "a frontier launch never consumes one of the eight heartland slots");
+    state.tick = expedition.active.arriveTick;
+    updateExpeditions();
+    assert.equal(expedition.active.phase, "returning");
+    state.tick = expedition.active.returnTick;
+    const outcome = updateExpeditions();
+    assert.ok(outcome && typeof outcome.tier === "string");
+    assert.equal(expedition.active, null);
+    assert.equal(expedition.history.length, 1);
+    assert.equal(expedition.history[0].siteId, target.id);
+    const reloaded = normalizeExpeditionsState(JSON.parse(JSON.stringify(expedition)), { assign: false });
+    assert.equal(reloaded.frontierSites.length, 1);
+    assert.equal(reloaded.frontierSites[0].id, target.id);
+    assert.equal(validateExpeditionsState(reloaded), true);
+    assert.equal(validateExplorationSnapshot({ ...createSaveSnapshot().exploration }), true);
 });

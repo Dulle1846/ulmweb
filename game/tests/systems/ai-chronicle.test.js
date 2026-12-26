@@ -59,7 +59,7 @@ function bookEntry(overrides = {}) {
 }
 
 test("schema 12 still carries a bounded, normalized AI chronicle", () => {
-    assert.equal(SAVE_SCHEMA_VERSION, 19);
+    assert.equal(SAVE_SCHEMA_VERSION, 20);
     const empty = createAiChronicleState();
     assert.deepEqual(empty.books, []);
     assert.equal(empty.lastSource, "none");

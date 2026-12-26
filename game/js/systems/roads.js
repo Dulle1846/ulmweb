@@ -5,6 +5,7 @@ import { isWaterAt, worldWidth, worldHeight, isExploredAt } from "../world/world
 import { frontierEnabled, sampleFrontier } from "../world/frontier.js";
 import { isWorldTile, parseTileId, tileId } from "../world/coordinates.js";
 import { addResource } from "./resources.js";
+import { notifyTileChanged } from "../world/chunk-persistence.js";
 import { SETTLEMENT_TERRITORY_RADIUS, getSettlementSeats, setSettlementObligationSummary } from "./settlement-owners.js";
 
 export const ROAD_TYPES = Object.freeze({
@@ -549,6 +550,10 @@ export function placeRoad(x,y,type="dirt"){
     applyCost(delta);
     roads.tiles[key]={type,builtAtTick:state.tick||0,condition:100};
     bumpRevision();
+    // A road on the frontier may be built in a chunk that never leaves the
+    // resident data cache. Mark the chunk dirty so the debounced batch save
+    // persists the edit without waiting for an eviction or the page exit.
+    notifyTileChanged(tx,ty);
     state.statistics.totalRoadTilesBuilt=(state.statistics.totalRoadTilesBuilt||0)+1;
     return {ok:true,upgraded:Boolean(existing),x:tx,y:ty,type};
 }
@@ -595,6 +600,7 @@ export function placeBridge(x,y,type="gravel"){
     applyCost(delta);
     roads.tiles[key]={type,builtAtTick:state.tick||0,condition:100,structure:"bridge"};
     bumpRevision();
+    notifyTileChanged(tx,ty);
     state.statistics.totalRoadTilesBuilt=(state.statistics.totalRoadTilesBuilt||0)+1;
     return {ok:true,upgraded:Boolean(existing),x:tx,y:ty,type,structure:"bridge"};
 }
@@ -611,6 +617,7 @@ export function removeRoad(x,y){
     }
     delete roads.tiles[key];
     bumpRevision();
+    notifyTileChanged(tx,ty);
     return {ok:true,x:tx,y:ty,refund:cost};
 }
 

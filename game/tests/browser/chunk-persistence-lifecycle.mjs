@@ -357,6 +357,7 @@ async function readStreamer() {
             localGenerating: Boolean(snap.localGenerating), counts: snap.counts || {},
             durable: Number(snap.durable) || 0, workersDisabled: Boolean(snap.workersDisabled),
             metrics: snap.metrics || {},
+            states: snap.states || {},
             visibleBakes: store.frontierVisibleBakeStats(),
             chunkStats: store.frontierChunkStats(),
         };
@@ -2668,38 +2669,78 @@ try {
     await waitStreamingSettled(60000);
     const roadBView = roadB ? await chunkVisibility(roadB.chunkKey) : null;
     check(Boolean(roadBView) && roadBView.overlaps === false, `flow (b): road chunk ${roadB?.chunkKey} must be far outside the visible area before reload: ${JSON.stringify(roadBView)}`);
+    // Record the chunk's lifecycle state at the moment the save lands. The
+    // road was built through the player UI in a resident chunk; the debounced
+    // chunk-change batch save must persist it before any reload, without
+    // relying on the page-exit save or on an eviction happening to occur.
+    const roadBStateBefore = roadB ? await readStreamer() : null;
+    const roadBRecordBefore = roadB ? {
+        state: roadBStateBefore?.states?.[roadB.chunkKey]?.state ?? null,
+        resident: await chunkResident(roadB.chunkKey),
+    } : null;
     let unloadB = null;
+    let waitDetailB = null;
     {
         const started = Date.now();
         let lastQuick = null, lastLocal = null;
-        // The unload batch save waits 3.5s debounce, 3s without player input,
-        // and up to the 30s autosave minimum gap from the reload's own save;
-        // 90s covers that chain with polling overhead under CI load.
+        // The chunk-change batch save waits 3.5s debounce, 3s without player
+        // input, and up to the 30s autosave minimum gap from the previous
+        // save; 90s covers that chain with polling overhead under CI load.
         while (Date.now() - started < 90000) {
             await clearEvents();
             lastQuick = await quickMeta(initialWorldId);
             lastLocal = await readLocalSave({ roads: Object.keys(expected.roads), treeKey: expected.treeKey, geologyKey: expected.geologyKey, waterKey: expected.waterKey });
             const meta = lastQuick.meta;
-            const advanced = meta && (Number(meta.revision) > Number(metaBeforeB.meta?.revision || 0)
-                || Number(meta.savedAt) > Number(metaBeforeB.meta?.savedAt || 0));
+            const advanced = Boolean(meta && (Number(meta.revision) > Number(metaBeforeB.meta?.revision || 0)
+                || Number(meta.savedAt) > Number(metaBeforeB.meta?.savedAt || 0)));
             const roadPresent = roadB ? lastLocal?.roadStates?.[roadB.key] === "dirt" : true;
-            if (advanced && roadPresent && lastQuick.journal === 0 && lastQuick.staging === 0
-                && lastQuick.chunks === Number(meta.count) && Number(meta.count) === (meta.chunkKeys?.length || 0)) {
+            const indexHashMatched = Boolean(meta && lastLocal && meta.indexHash === lastLocal.indexHash);
+            const clean = lastQuick.journal === 0 && lastQuick.staging === 0
+                && lastQuick.chunks === Number(meta?.count) && Number(meta?.count) === (meta?.chunkKeys?.length || 0);
+            waitDetailB = {
+                advanced, roadPresent, indexHashMatched, clean,
+                metaRevision: meta?.revision ?? null, metaSavedAt: meta?.savedAt ?? null,
+                metaIndexHash: meta?.indexHash ?? null, localIndexHash: lastLocal?.indexHash ?? null,
+                localRoadState: lastLocal?.roadStates?.[roadB?.key] ?? null,
+                journal: lastQuick.journal, staging: lastQuick.staging, chunks: lastQuick.chunks,
+                metaCount: meta?.count ?? null, metaChunkKeys: meta?.chunkKeys?.length ?? null,
+            };
+            if (advanced && roadPresent && clean) {
+                const stateAfter = await readStreamer();
+                const residentAfter = await chunkResident(roadB.chunkKey);
                 unloadB = {
                     landed: true, waitedMs: Date.now() - started, metaBefore: metaBeforeB.meta, metaAfter: meta, localAfter: lastLocal, roadB, view: roadBView,
-                    indexHashMatched: meta.indexHash === lastLocal?.indexHash,
+                    indexHashMatched,
+                    roadChunk: {
+                        stateBefore: roadBRecordBefore?.state ?? null,
+                        residentBefore: roadBRecordBefore?.resident ?? null,
+                        stateAtSave: stateAfter?.states?.[roadB.chunkKey]?.state ?? null,
+                        residentAtSave: residentAfter,
+                        outsideViewAtSave: (await chunkVisibility(roadB.chunkKey)).overlaps === false,
+                    },
                 };
                 break;
             }
             await page.waitForTimeout(500);
         }
         if (!unloadB) {
-            unloadB = { landed: false, waitedMs: Date.now() - started, metaBefore: metaBeforeB.meta, metaAfter: lastQuick?.meta || null, localAfter: lastLocal, roadB, view: roadBView };
-            failures.push("flow (b): unload autosave did not land after leaving the changed frontier chunk out of view");
+            const metaAfter = lastQuick?.meta || null;
+            const stateNow = roadB ? ((await readStreamer()).states?.[roadB.chunkKey]?.state ?? null) : null;
+            unloadB = {
+                landed: false, waitedMs: Date.now() - started, metaBefore: metaBeforeB.meta, metaAfter, localAfter: lastLocal, roadB, view: roadBView,
+                indexHashMatched: Boolean(metaAfter && lastLocal && metaAfter.indexHash === lastLocal.indexHash),
+                roadChunk: {
+                    stateBefore: roadBRecordBefore?.state ?? null,
+                    residentBefore: roadBRecordBefore?.resident ?? null,
+                    stateNow,
+                },
+                waitDetail: waitDetailB,
+            };
+            failures.push("flow (b): chunk-change autosave did not land after leaving the changed frontier chunk out of view: " + JSON.stringify({ waitDetail: waitDetailB, roadChunk: unloadB.roadChunk }));
         }
     }
-    check(unloadB?.landed === true, "flow (b): unload autosave must land before the reload");
-    check(unloadB?.indexHashMatched === true, `flow (b): unload autosave chunk commit must match the stored snapshot indexHash (${unloadB?.metaAfter?.indexHash} vs ${unloadB?.localAfter?.indexHash})`);
+    check(unloadB?.landed === true, "flow (b): chunk-change autosave must land before the reload");
+    check(unloadB?.indexHashMatched === true, `flow (b): chunk-change autosave chunk commit must match the stored snapshot indexHash (meta ${unloadB?.metaAfter?.indexHash ?? "<none>"} vs local ${unloadB?.localAfter?.indexHash ?? "<none>"})`);
     const auditBeforeReloadB = await auditStore(initialWorldId, "before-flow-b-reload");
     check(auditBeforeReloadB.clean, `flow (b): chunk store must be clean after unload autosave: ${auditBeforeReloadB.issues.join("; ")}`);
     const unloadDigestB = auditBeforeReloadB.recordDigest;
@@ -2735,6 +2776,7 @@ try {
     };
     phase("flow (b) chunk out of view + unload save + reload", flowBStarted, {
         landed: unloadB?.landed, waitedMs: unloadB?.waitedMs, outsideView: roadBView?.overlaps === false, indexHashMatched: unloadB?.indexHashMatched === true, restored: restoreB.report?.restored ?? null,
+        roadChunk: unloadB?.roadChunk || null,
     });
 
     // ── 6. Flow (c): close the browser context entirely and reopen same storage ──
@@ -3522,7 +3564,7 @@ try {
             maxUnitDriftDetail = { id: unit.id, type: unit.type, materialized: Boolean(unit.materialized), from: [unit.x, unit.y], to: [other.x, other.y] };
         }
     }
-    check(legacyLoaded.savedSchema === 19, `flow (h): migrated save must be schema 19, got ${legacyLoaded.savedSchema}`);
+    check(legacyLoaded.savedSchema === 20, `flow (h): migrated save must be schema 20, got ${legacyLoaded.savedSchema}`);
     check(Boolean(legacyLoaded.world) && legacyLoaded.world.mode === "legacy" && legacyLoaded.world.generatorVersion === 1,
         `flow (h): finite save must migrate to a legacy envelope (gen 1): ${JSON.stringify(legacyLoaded.world)}`);
     check(sameJson(legacyLoaded.world?.legacyBounds, { w: 176, h: 176 }), `flow (h): legacy bounds must be the original 176x176 region: ${JSON.stringify(legacyLoaded.world?.legacyBounds)}`);
@@ -3637,7 +3679,7 @@ try {
     const legacyReloaded = await legacyStateSummary();
     const legacyReloadTerrain = await readTerrainFingerprint();
     const legacyAuditReload = await auditStore(legacyWorldId, "after-legacy-frontier-reload");
-    check(legacyReloaded.savedSchema === 19 && legacyReloaded.world?.mode === "legacy" && legacyReloaded.world?.generatorVersion === 1
+    check(legacyReloaded.savedSchema === 20 && legacyReloaded.world?.mode === "legacy" && legacyReloaded.world?.generatorVersion === 1
         && legacyReloaded.world?.worldId === legacyWorldId && sameJson(legacyReloaded.world?.legacyBounds, { w: 176, h: 176 }),
         `flow (h): legacy envelope must survive reload after new-land save: ${JSON.stringify(legacyReloaded.world)}`);
     const reloadedKeys = new Set(legacyReloaded.world?.chunkKeys || []);

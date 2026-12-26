@@ -11,6 +11,7 @@
 
 import { BIOME_RESOURCES, BIOME_WILDLIFE } from './biome-resource-data.js';
 import { CHUNK_SIZE, chunkId, isChunkCoordinate } from './coordinates.js';
+import { isLowEndRenderProfile } from '../presentation/weak-pan.js';
 
 export const CHUNK_GENERATION_VERSION = 1;
 export const CHUNK_TILES = CHUNK_SIZE * CHUNK_SIZE;
@@ -257,9 +258,12 @@ export function advanceChunkBuilder(builder, budgetMs = 1.2) {
     const budget = Number.isFinite(budgetMs) ? Math.max(0.1, budgetMs) : Infinity;
     // Guarantee forward progress even on a heavily throttled CPU where one
     // four-sample batch can exceed the tiny slice budget. Without a floor a
-    // near-legacy chunk could need hundreds of frames and look stuck.
+    // near-legacy chunk could need hundreds of frames and look stuck. The
+    // low-end profile runs on a 4x throttled CPU where 32 samples was a long
+    // task by itself, so it only guarantees two batches per slice.
     let processed = 0;
-    const sliceDone = () => processed >= 32 && nowMs() - started >= budget;
+    const minSamples = isLowEndRenderProfile() ? 8 : 32;
+    const sliceDone = () => processed >= minSamples && nowMs() - started >= budget;
 
     if (builder.phase === 'grid') {
         while (builder.gridY < gridW) {

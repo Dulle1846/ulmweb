@@ -1231,6 +1231,21 @@ export function renderExpeditionsPanelParts() {
                 html: snapshot.sites.slice(index * 8, index * 8 + 8).map(site => siteCard(site, snapshot.active, snapshot.candidates.length > 0)).join("")
             };
         }),
+        // Discovered frontier atlas landmarks (the exploration ledger's site
+        // roster) are royal targets too: the same card, leader and supply path
+        // sends the party to the frontier coordinates and records the find in
+        // the one exploration ledger.
+        () => '<div class="command-section-title">FRONTIER LANDMARKS</div><p class="exploration-progress-note">Discovered frontier sites from the world survey are royal targets too. A party sent to one travels to its frontier coordinates, reveals the ground on arrival and records the find with the eight heartland landmarks.</p><div class="expedition-grid expedition-grid--frontier" data-frontier-landmarks></div>',
+        ...chunkRows(Array.from({ length: 8 }), 4).map((_, index) => () => {
+            const snapshot = ready();
+            const targets = snapshot.frontierTargets || [];
+            return {
+                into: ".expedition-grid--frontier",
+                html: index === 0 && !targets.length
+                    ? '<p class="command-note">No frontier landmark is known yet. Chart regions or walk the frontier map to discover frontier sites; they appear here as royal targets.</p>'
+                    : targets.slice(index * 4, index * 4 + 4).map(site => siteCard(site, snapshot.active, snapshot.candidates.length > 0)).join("")
+            };
+        }),
         () => {
             const snapshot = ready();
             const history = snapshot.history.length
@@ -1297,7 +1312,7 @@ export function renderExpeditionsPanelParts() {
         ...(late.treeParts || (late.treeParts = treeVegetationSectionParts())),
         () => '<section class="geology-section" data-geology-section>' + geologyDeckSection() + '</section>',
         ...specialBiomeSectionParts(),
-        '<p class="command-note">Expeditions are deliberately bounded: eight sites per world, one active party, 24 reports and 40 fragments. Each landmark carries at most one four-stage chain with eight short field notes. A cleared site can be surveyed again for a smaller cache, but its principal discovery is recorded only once.</p>'
+        '<p class="command-note">Expeditions are deliberately bounded: eight heartland landmarks, up to eight offered frontier landmarks (24 stored), one active party, 24 reports and 40 fragments. The royal survey and the frontier survey share one exploration ledger. Each heartland landmark carries at most one four-stage chain with eight short field notes. A cleared site can be surveyed again for a smaller cache, but its principal discovery is recorded only once.</p>'
     ];
 }
 

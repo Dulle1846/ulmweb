@@ -17,7 +17,7 @@ import { FRONTIER_CHUNK, frontierChunkKey, frontierHash, frontierInLegacy,
     frontierExploredAt, sampleFrontier, frontierStats,
 } from './frontier.js';
 import { GEOGRAPHY_RARE_CELL, RARE_SURFACE_TINTS, rareRegionForCell } from './geography.js';
-import { isLowEndPan } from '../presentation/weak-pan.js';
+import { isLowEndPan, isLowEndRenderProfile } from '../presentation/weak-pan.js';
 import { clampChunkCoordinate, isChunkCoordinate, tileToChunk } from './coordinates.js';
 import { createLandscapeCellGrid, landscapeIndexFromCellGrid, LANDSCAPE_TINT_FLAT, landscapeVarietyAt, regionKeyForTile } from './world-content.js';
 
@@ -299,6 +299,14 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
     // sampling below is plain arithmetic instead of thousands of cell lookups.
     const varietyGrid = chunk.varietyGrid
         || (chunk.varietyGrid = createLandscapeCellGrid(chunk.cx * FRONTIER_CHUNK, chunk.cy * FRONTIER_CHUNK, size, size, { seed, sea, climate }));
+    // Low-end profiles run on a throttled CPU and software canvas. Smaller
+    // batches keep the slice deadline meaningful: a whole batch of eight
+    // pixels or four field samples was a 25-35 ms task at 4x CPU when one
+    // batch alone ran past the 1 ms budget. The cursor still resumes at the
+    // exact pixel or sample it stopped on.
+    const fineBatch = isLowEndRenderProfile();
+    const pixelBatch = fineBatch ? 4 : 8;
+    const sampleBatch = fineBatch ? 2 : 4;
     for (;;) {
         // Sample only the grid rows the next pixel row needs. The south tint
         // lookup needs one row beyond the current pixel row. Work in small
@@ -306,7 +314,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         // thousands of timer calls per chunk and dominated the low-end bake.
         if (chunk.gridRow < gridW && chunk.gridRow < chunk.pixelRow + 3) {
             const gy = chunk.gridRow;
-            const gridEnd = Math.min(gridW, chunk.gridX + 4);
+            const gridEnd = Math.min(gridW, chunk.gridX + sampleBatch);
             for (let gx = chunk.gridX; gx < gridEnd; gx++) {
                 const wx = chunk.cx * FRONTIER_CHUNK + (gx - 1) / chunk.sampleCount;
                 const wy = chunk.cy * FRONTIER_CHUNK + (gy - 1) / chunk.sampleCount;
@@ -330,7 +338,7 @@ function advanceChunkBake(chunk, budgetMs = CHUNK_BAKE_SLICE_MS) {
         }
         if (chunk.pixelRow < size) {
             const py = chunk.pixelRow;
-            const pixelEnd = Math.min(size, chunk.pixelX + 8);
+            const pixelEnd = Math.min(size, chunk.pixelX + pixelBatch);
             for (let px = chunk.pixelX; px < pixelEnd; px++) {
                 const at = (py + 1) * gridW + (px + 1);
                 const h = heights[at];
@@ -509,7 +517,7 @@ function pruneChunks(protect) {
     state.lastChunkPruneMs = Math.round((performance.now() - pruneStarted) * 10) / 10;
 }
 
-function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
+function ensureChunk(cx, cy, tier, { allowBake = true, deferBake = false } = {}) {
     if (!isChunkCoordinate(cx, cy)) return null;
     const key = frontierChunkKey(cx, cy);
     const existing = chunks.get(key);
@@ -538,8 +546,10 @@ function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
         existing.lastUsed = frame;
         return existing;
     }
-    if (!allowBake || bakedThisFrame >= CHUNK_BAKES_PER_FRAME) return existing || null;
-    bakedThisFrame += 1;
+    // A deferred bake still creates the chunk record so the view can draw its
+    // placeholder, but it spends no bake slice or bake slot this frame.
+    if ((!allowBake && !deferBake) || bakedThisFrame >= CHUNK_BAKES_PER_FRAME) return existing || null;
+    if (!deferBake) bakedThisFrame += 1;
     const bakeTier = existing && tier === 'far' ? existing.tier : tier;
     const next = createChunkBake(cx, cy, bakeTier);
     if (!next) return existing || null;
@@ -552,7 +562,10 @@ function ensureChunk(cx, cy, tier, { allowBake = true } = {}) {
     peakChunks = Math.max(peakChunks, chunks.size);
     state.frontierBakes = (Number(state.frontierBakes) || 0) + 1;
     notifyFrontierChunk('created', next);
-    advanceChunkBake(next);
+    // A deferred chunk is created for its placeholder preview only. The
+    // low-end moving view does not spend bake slices; the slices resume on the
+    // settled frame from the stored cursor.
+    if (!deferBake) advanceChunkBake(next);
     pruneChunks(new Set());
     return next;
 }
@@ -829,13 +842,18 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
 
     const tier = frontierViewTier(zoom);
     const range = frontierChunkRangeForView(cam.x, cam.y, viewportW, viewportH, zoom);
+    // A low-end moving view is a navigation raster: no chunk bake slices and
+    // no prefetch planning while the camera moves. Chunks that first enter the
+    // view are created for their colour-matched placeholder only, so the trail
+    // stays filled; the staged bake resumes on the first settled frame.
+    const lowEndPan = isLowEndPan();
     // Pick one missing chunk near the camera and bake it before the visible
     // loop. One bake per frame keeps a long pan below the long-task budget.
     const centreX = (Number(cam.x) || 0) + viewportW / 2;
     const centreY = (Number(cam.y) || 0) + viewportH / 2;
     const centreTileX = centreX / cellPx;
     const centreTileY = centreY / cellPx;
-    prefetchFrontierChunks(centreTileX, centreTileY, zoom, 0);
+    if (!lowEndPan) prefetchFrontierChunks(centreTileX, centreTileY, zoom, 0);
 
     // Reused across frames: one small set per pan frame was still one object
     // allocation per draw. Clear it instead of building a new one.
@@ -879,7 +897,7 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
             // A cached margin chunk may overhang the viewport, but it must not
             // spend a bake slice that a viewport chunk needs. It keeps its old
             // canvas until it enters the viewport, then resumes the staged bake.
-            const chunk = offscreen ? drawn : ensureChunk(cx, cy, tier, { allowBake: true });
+            const chunk = offscreen ? drawn : ensureChunk(cx, cy, tier, { allowBake: !lowEndPan, deferBake: lowEndPan });
             if (!chunk) continue;
             protect.add(key);
             chunk.lastUsed = frame;
@@ -928,7 +946,7 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
     // on the streaming plan's next ahead-of-camera chunk. Fully unexplored
     // chunks stay unbaked here; their data is already generated off-thread by
     // the streamer and their fog hides the ground until it is surveyed.
-    if (bakedThisFrame < CHUNK_BAKES_PER_FRAME) prefetchPlannedFrontierChunk(tier);
+    if (!lowEndPan && bakedThisFrame < CHUNK_BAKES_PER_FRAME) prefetchPlannedFrontierChunk(tier);
     if (clipLegacy) ctx.restore();
     pruneChunks(protect);
     frame += 1;

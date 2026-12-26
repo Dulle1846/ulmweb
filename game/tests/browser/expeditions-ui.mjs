@@ -184,10 +184,10 @@ try {
             .sort((a, b) => a.danger - b.danger || a.distance - b.distance)[0];
         // Surveyed sites are preferred when a decree arms a follow-up. Mark
         // exactly one so the field order lands on the party we already equip.
-        for (const entry of state.expeditions.sites) entry.chainStage = entry.id === target.id ? 1 : 0;
+        for (const entry of state.exploration.royal.sites) entry.chainStage = entry.id === target.id ? 1 : 0;
         // The card only prints field notes for a known landmark; the survey
         // already knows this site, so keep that flag explicit for determinism.
-        const targetSite = state.expeditions.sites.find(entry => entry.id === target.id);
+        const targetSite = state.exploration.royal.sites.find(entry => entry.id === target.id);
         targetSite.known = true;
         targetSite.cleared = false;
         const blight = state.specialBiomes.regions.find(region => region.family === "blighted-land")
@@ -282,8 +282,8 @@ try {
         const { state } = await import("./js/core/state.js");
         return {
             tick: state.tick,
-            active: state.expeditions?.active ? { ...state.expeditions.active } : null,
-            leader: state.entities.find(entity => String(entity.personId || entity.id) === state.expeditions?.active?.leaderId)
+            active: state.exploration.royal?.active ? { ...state.exploration.royal.active } : null,
+            leader: state.entities.find(entity => String(entity.personId || entity.id) === state.exploration.royal?.active?.leaderId)
         };
     });
     assert.ok(active.active, "the click must create one active expedition in the simulation");
@@ -302,13 +302,13 @@ try {
     await runFor(waitMs);
     let returned = await page.evaluate(async () => {
         const { state } = await import("./js/core/state.js");
-        return { tick: state.tick, paused: state.isPaused, activeTick: state.expeditions?.active?.returnTick || 0, history: state.expeditions?.history?.length || 0 };
+        return { tick: state.tick, paused: state.isPaused, activeTick: state.exploration.royal?.active?.returnTick || 0, history: state.exploration.royal?.history?.length || 0 };
     });
     for (let attempt = 0; attempt < 6 && returned.history === 0; attempt++) {
         await runFor(4000);
         returned = await page.evaluate(async () => {
             const { state } = await import("./js/core/state.js");
-            return { tick: state.tick, paused: state.isPaused, activeTick: state.expeditions?.active?.returnTick || 0, history: state.expeditions?.history?.length || 0 };
+            return { tick: state.tick, paused: state.isPaused, activeTick: state.exploration.royal?.active?.returnTick || 0, history: state.exploration.royal?.history?.length || 0 };
         });
     }
     assert.equal(returned.history > 0, true, "the simulation must resolve the expedition: " + JSON.stringify(returned));
@@ -319,12 +319,12 @@ try {
             import("./js/systems/expeditions.js")
         ]);
         return {
-            active: Boolean(state.expeditions?.active),
-            history: state.expeditions?.history?.length || 0,
-            lore: state.expeditions?.lore?.length || 0,
+            active: Boolean(state.exploration.royal?.active),
+            history: state.exploration.royal?.history?.length || 0,
+            lore: state.exploration.royal?.lore?.length || 0,
             snapshotHistory: getExpeditionSnapshot().history.length,
             completed: getExpeditionSnapshot().stats.completed,
-            tier: state.expeditions?.history?.[0]?.tier || null,
+            tier: state.exploration.royal?.history?.[0]?.tier || null,
             saveHasExpeditions: Boolean((await import("./js/core/save-runtime.js")).createSaveSnapshot().expeditions)
         };
     });

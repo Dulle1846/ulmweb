@@ -325,7 +325,7 @@ test("core counsel extends a completed opening into a ready expedition follow-up
             id: "site-3", name: "Whispering Cave", chainStage: 2,
             claim: "study", notes: ["A blight sample must be taken from the pale vein."]
         };
-        const realmState = realm({ expeditions: { sites: [site] } });
+        const realmState = realm({ exploration: { royal: { sites: [site] } } });
         const before = JSON.stringify(realmState);
         const counsel = getCoreCounsel(realmState);
         assert.equal(counsel.id, "expedition-chain");

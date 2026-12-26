@@ -1,5 +1,6 @@
 // Fixed-step simulation orchestrator.
 import { state } from "../core/state.js";
+import { isLowEndRenderProfile } from "../presentation/weak-pan.js";
 import { resetIncome } from "../systems/resources.js";
 import { updateMorale } from "../systems/morale.js";
 import { checkRandomEvents,addLog } from "../systems/events.js";
@@ -328,6 +329,12 @@ function completeAnnualMaintenance(annual, splitDaily = true) {
 // simulation time, so the clock cannot build a catch-up backlog while the realm
 // is paused for a few frames at the year boundary.
 export function advanceAnnualMaintenance() {
+    // A low-end profile runs these slices beside a throttled world draw. A
+    // shorter slice spreads the same ordered systems over a few more frames
+    // instead of stacking them into one long task.
+    const lowEnd = isLowEndRenderProfile();
+    const landSliceMs = lowEnd ? Math.min(dailyLandSliceMs, 1.4) : dailyLandSliceMs;
+    const economySliceMs = lowEnd ? Math.min(dailyEconomySliceMs, 1.2) : dailyEconomySliceMs;
     // Empty settlement/winter slices collapse into the next slice in the same
     // frame. Only a slice that actually ran a system stops the frame, so a
     // normal day still takes the same number of frames as before while the
@@ -355,11 +362,11 @@ export function advanceAnnualMaintenance() {
             return false;
         }
         if (pendingDayPhase === 5) {
-            if (advanceDailyLand(dailyLandSliceMs)) pendingDayPhase = 6;
+            if (advanceDailyLand(landSliceMs)) pendingDayPhase = 6;
             return false;
         }
         if (pendingDayPhase === 6) {
-            if (!advanceDailyEconomy(dailyEconomySliceMs)) return false;
+            if (!advanceDailyEconomy(economySliceMs)) return false;
             pendingDayEconomyStep = 0;
             pendingDayPhase = 7;
             return false;

@@ -366,7 +366,10 @@ export function collectChunkDeltas(snapshot) {
         if (tileX === null || tileY === null) continue;
         add("places", tileX, tileY, ["biome", tileX, tileY, String(region?.family || ""), region?.discovered ? 1 : 0]);
     }
-    const sites = Array.isArray(source.expeditions?.sites) ? source.expeditions.sites : [];
+    const royalExpeditions = source.exploration?.royal && typeof source.exploration.royal === "object"
+        ? source.exploration.royal
+        : (source.expeditions && typeof source.expeditions === "object" ? source.expeditions : null);
+    const sites = Array.isArray(royalExpeditions?.sites) ? royalExpeditions.sites : [];
     for (const site of sites) {
         const tileX = finiteTile(site?.x), tileY = finiteTile(site?.y);
         if (tileX === null || tileY === null) continue;
@@ -374,8 +377,8 @@ export function collectChunkDeltas(snapshot) {
         add("places", tileX, tileY, row);
         add("expeditions", tileX, tileY, ["site", ...row]);
     }
-    if (source.expeditions?.active && typeof source.expeditions.active === "object") {
-        const active = source.expeditions.active;
+    if (royalExpeditions?.active && typeof royalExpeditions.active === "object") {
+        const active = royalExpeditions.active;
         let tileX = finiteTile(active.x ?? active.siteX);
         let tileY = finiteTile(active.y ?? active.siteY);
         if (tileX === null || tileY === null) {

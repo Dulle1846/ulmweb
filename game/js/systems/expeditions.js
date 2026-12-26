@@ -15,9 +15,21 @@ import { isWaterAt, revealArea, worldWidth, worldHeight } from "../world/world.j
 import { transitionGameplayAt } from "../world/transition-biomes.js";
 import { getRouteMovementFactorAt } from "./resource-geography.js";
 import { geologyIndustryEffects } from "./geology.js";
+import { ensureExploration } from "./exploration.js";
 
+// The royal expedition layer lives inside the exploration ledger
+// (state.exploration.royal). State.exploration is the single saved, validated
+// expedition ledger: its `expeditions` array holds the frontier charting,
+// scouting and observation parties and `royal` holds this royal survey. There
+// is no top-level state.expeditions mirror any more.
 export const EXPEDITION_VERSION = 1;
 export const MAX_SITES = 8;
+// Frontier atlas landmarks (state.exploration.sites) offered to the royal
+// survey. They are stored as derived records with the same shape as the eight
+// heartland landmarks, so travel, outcome, chains and history share one path.
+export const MAX_FRONTIER_SITES = 24;
+export const MAX_FRONTIER_TARGETS = 8;
+export const FRONTIER_SITE_PREFIX = "frontier:";
 export const MAX_HISTORY = 24;
 export const MAX_LORE = 40;
 export const MAX_SITE_NOTES = 8;
@@ -355,6 +367,7 @@ export function createExpeditionsState() {
         version: EXPEDITION_VERSION,
         seed: Number(state.worldSeed) || 0,
         sites: [],
+        frontierSites: [],
         active: null,
         history: [],
         lore: [],
@@ -365,12 +378,16 @@ export function createExpeditionsState() {
     };
 }
 
-function normalizeSite(site, index) {
+function normalizeSite(site, index, options = {}) {
     if (!site || typeof site !== "object" || Array.isArray(site)) return null;
     const type = SITE_BY_ID.get(String(site.type || ""));
     if (!type) return null;
     const x = Math.round(Number(site.x)), y = Math.round(Number(site.y));
     if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    const frontierRecord = options.frontier === true || String(site.id || "").startsWith(FRONTIER_SITE_PREFIX);
+    const siteId = frontierRecord
+        ? clean(site.id || FRONTIER_SITE_PREFIX + (index + 1), 80)
+        : clean(site.id || "site-" + (index + 1), 32) || "site-" + (index + 1);
     let chainStage = clamp(Math.floor(Number(site.chainStage) || 0), 0, 3);
     // A stage below 2 never carries a claim; stage 3 keeps the final claim as
     // history so the card can still explain which follow-up was closed. A bad
@@ -382,8 +399,8 @@ function normalizeSite(site, index) {
         .map(entry => clean(entry, MAX_SITE_NOTE_CHARS))
         .filter(Boolean)
         .slice(0, MAX_SITE_NOTES);
-    return {
-        id: clean(site.id || "site-" + (index + 1), 32) || "site-" + (index + 1),
+    const record = {
+        id: siteId,
         type: type.id,
         name: clean(site.name || type.label, 64) || type.label,
         glyph: clean(site.glyph || type.glyph, 4) || type.glyph,
@@ -398,6 +415,8 @@ function normalizeSite(site, index) {
         notes,
         loreId: site.loreId ? clean(site.loreId, 64) : null
     };
+    if (frontierRecord) record.frontier = true;
+    return record;
 }
 
 function normalizeOutcome(outcome) {
@@ -440,17 +459,28 @@ function normalizeActive(active) {
     };
 }
 
-export function normalizeExpeditionsState(value = state.expeditions) {
-    const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+export function normalizeExpeditionsState(value, options = {}) {
+    const input = value === undefined ? royalExpeditions() : value;
+    const source = input && typeof input === "object" && !Array.isArray(input) ? input : {};
     const seen = new Set();
     const sites = (Array.isArray(source.sites) ? source.sites : [])
-        .map(normalizeSite).filter(Boolean)
+        .map((site, index) => normalizeSite(site, index))
+        .filter(site => site && !site.frontier).filter(Boolean)
         .filter(site => {
             if (seen.has(site.id)) return false;
             seen.add(site.id);
             return true;
         })
         .slice(0, MAX_SITES);
+    const frontierSites = (Array.isArray(source.frontierSites) ? source.frontierSites : [])
+        .map((site, index) => normalizeSite(site, index, { frontier: true }))
+        .filter(site => site && site.frontier && site.id.startsWith(FRONTIER_SITE_PREFIX))
+        .filter(site => {
+            if (seen.has(site.id)) return false;
+            seen.add(site.id);
+            return true;
+        })
+        .slice(0, MAX_FRONTIER_SITES);
     const history = (Array.isArray(source.history) ? source.history : [])
         .filter(entry => entry && typeof entry === "object" && !Array.isArray(entry))
         .map(entry => ({
@@ -486,10 +516,11 @@ export function normalizeExpeditionsState(value = state.expeditions) {
         Math.floor(Number(source.nextId) || 1),
         history.reduce((max, entry) => Math.max(max, Number(String(entry.id).replace(/\D/g, "")) || 0), 0) + 1
     );
-    state.expeditions = {
+    const normalized = {
         version: EXPEDITION_VERSION,
         seed: Math.max(0, Math.floor(Number(source.seed) || 0)),
         sites,
+        frontierSites,
         active,
         history,
         lore,
@@ -498,18 +529,127 @@ export function normalizeExpeditionsState(value = state.expeditions) {
         nextId,
         lastUpdateTick: round(source.lastUpdateTick)
     };
-    return state.expeditions;
+    // A pure normalisation (for restore/serialise/validation) passes
+    // assign:false and never touches the live ledger.
+    if (options.assign !== false) {
+        const container = expeditionLedger(true);
+        container.royal = normalized;
+    }
+    return normalized;
+}
+
+// The exploration ledger owns the royal expedition block. state.exploration is
+// created lazily by ensureExploration() when a caller touches the royal survey
+// before the exploration layer exists; there is no second ledger holder.
+function expeditionLedger(create = false) {
+    if (state.exploration && typeof state.exploration === "object" && !Array.isArray(state.exploration)) return state.exploration;
+    if (!create) return null;
+    return ensureExploration();
+}
+
+function royalExpeditions() {
+    const royal = expeditionLedger(false)?.royal;
+    return royal && typeof royal === "object" && !Array.isArray(royal) ? royal : null;
+}
+
+function textHash(text) {
+    let hash = 2166136261;
+    const value = String(text ?? "");
+    for (let index = 0; index < value.length; index++) {
+        hash ^= value.charCodeAt(index);
+        hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+}
+
+const FRONTIER_TYPE_BY_KIND = Object.freeze({
+    wonder: Object.freeze(["shrine", "crater", "grove"]),
+    trace: Object.freeze(["ruins", "tower", "barrow", "caravanserai"]),
+    settlement: Object.freeze(["caravanserai"])
+});
+
+// A discovered frontier atlas landmark (state.exploration.sites) offered to the
+// royal survey. Its type is derived deterministically from the atlas kind and
+// key, so the same landmark always reads as the same royal site type.
+function frontierSiteRecord(site) {
+    if (!site || typeof site !== "object") return null;
+    const key = clean(site.key || site.id || "", 80);
+    if (!key) return null;
+    const choices = FRONTIER_TYPE_BY_KIND[site.kind] || FRONTIER_TYPE_BY_KIND.trace;
+    const type = SITE_BY_ID.get(choices[textHash(key) % choices.length]) || SITE_TYPES[0];
+    const x = Math.round(Number(site.x)), y = Math.round(Number(site.y));
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    const start = centre();
+    return {
+        id: FRONTIER_SITE_PREFIX + key,
+        type: type.id,
+        name: clean(site.name || type.label, 64) || type.label,
+        glyph: type.glyph,
+        danger: type.danger,
+        x, y,
+        region: clean("frontier " + (site.regionKey || "region"), 48) || "frontier",
+        distance: clamp(distanceBetween({ x, y }, start), 1, 4096),
+        known: true,
+        cleared: false,
+        chainStage: 0,
+        claim: null,
+        notes: [],
+        loreId: null,
+        frontier: true
+    };
+}
+
+function ensureFrontierSite(expeditions, site) {
+    const key = clean(site?.key || "", 80);
+    if (!key) return null;
+    const id = FRONTIER_SITE_PREFIX + key;
+    if (!Array.isArray(expeditions.frontierSites)) expeditions.frontierSites = [];
+    const existing = siteAt(expeditions.frontierSites, id);
+    if (existing) return existing;
+    const record = frontierSiteRecord(site);
+    if (!record) return null;
+    if (expeditions.frontierSites.length >= MAX_FRONTIER_SITES) {
+        const dropIndex = expeditions.frontierSites.findIndex(entry => entry.cleared && entry.id !== expeditions.active?.siteId);
+        if (dropIndex < 0) return null;
+        expeditions.frontierSites.splice(dropIndex, 1);
+    }
+    expeditions.frontierSites.push(record);
+    return record;
+}
+
+// Known, unresolved frontier atlas sites sorted by distance, excluding the
+// ones already stored as royal frontier landmarks (those are returned too).
+function frontierTargetViews(expeditions) {
+    const stored = Array.isArray(expeditions.frontierSites) ? expeditions.frontierSites : [];
+    const atlas = expeditionLedger(false)?.sites;
+    const targets = stored.slice();
+    if (atlas && typeof atlas === "object") {
+        for (const site of Object.values(atlas)) {
+            if (!site || site.known !== true || site.resolved === true) continue;
+            const id = FRONTIER_SITE_PREFIX + site.key;
+            if (targets.some(entry => entry.id === id)) continue;
+            const record = frontierSiteRecord(site);
+            if (record) targets.push(record);
+        }
+    }
+    targets.sort((a, b) => (Number(a.cleared) - Number(b.cleared)) || (a.distance - b.distance) || String(a.id).localeCompare(String(b.id)));
+    return targets.slice(0, MAX_FRONTIER_TARGETS);
+}
+
+function resolveExpeditionSite(expeditions, siteId) {
+    return siteAt(expeditions.sites, siteId) || siteAt(Array.isArray(expeditions.frontierSites) ? expeditions.frontierSites : [], siteId);
 }
 
 export function ensureExpeditions() {
-    const current = state.expeditions && typeof state.expeditions === "object" && !Array.isArray(state.expeditions)
-        ? state.expeditions
+    const container = expeditionLedger(true);
+    const current = container.royal && typeof container.royal === "object" && !Array.isArray(container.royal)
+        ? container.royal
         : createExpeditionsState();
     const seed = Math.max(0, Math.floor(Number(state.worldSeed) || 0));
     const needsSites = !Array.isArray(current.sites) || current.sites.length === 0
         || Number(current.seed) !== seed
         || current.sites.some(site => site.x < 0 || site.x >= worldWidth() || site.y < 0 || site.y >= worldHeight());
-    if (state.expeditions !== current) state.expeditions = current;
+    if (container.royal !== current) container.royal = current;
     if (needsSites && state.hasStarted) {
         current.sites = makeSites();
         current.seed = seed;
@@ -519,6 +659,7 @@ export function ensureExpeditions() {
         current.nextId = Math.max(1, Math.floor(Number(current.nextId) || 1));
     }
     if (!Array.isArray(current.sites)) current.sites = [];
+    if (!Array.isArray(current.frontierSites)) current.frontierSites = [];
     if (!Array.isArray(current.history)) current.history = [];
     if (!Array.isArray(current.lore)) current.lore = [];
     // Old snapshots predate the follow-up fields. Normalize them in place the
@@ -532,7 +673,7 @@ export function ensureExpeditions() {
     // on every ensure() would detach references held by the UI or a caller.
     if (current.active && (!current.active.id || !current.active.siteId)) current.active = normalizeActive(current.active);
     if (current.active) {
-        const activeSite = siteAt(current.sites, current.active.siteId);
+        const activeSite = resolveExpeditionSite(current, current.active.siteId);
         const leader = state.entities.find(entity => String(entity.personId || entity.id) === current.active.leaderId);
         if (!activeSite || !leader) {
             current.active = null;
@@ -596,47 +737,53 @@ function markSiteKnown(site) {
 }
 
 export function getExpeditionSnapshot() {
+    const siteView = site => {
+        const stage = clamp(Math.floor(Number(site.chainStage) || 0), 0, 3);
+        const claim = stage >= 2 ? chainClaim(site.claim) : null;
+        const visible = Boolean(site.known || site.cleared || stage === 2);
+        return {
+            id: site.id,
+            type: site.type,
+            typeLabel: SITE_BY_ID.get(site.type)?.label || site.name,
+            name: site.known || site.cleared ? site.name : `Uncharted ${SITE_BY_ID.get(site.type)?.label || "landmark"}`,
+            glyph: site.glyph,
+            danger: site.danger,
+            x: site.x,
+            y: site.y,
+            region: site.region,
+            distance: site.distance,
+            known: Boolean(site.known || site.cleared),
+            cleared: Boolean(site.cleared),
+            frontier: site.frontier === true,
+            chainStage: stage,
+            chainLabel: CHAIN_STAGE_LABELS[stage],
+            chainTitle: visible ? SITE_CHAINS[site.type]?.title || null : null,
+            claim,
+            claimLabel: visible && claim ? SITE_CHAINS[site.type]?.[claim]?.label || null : null,
+            notes: visible ? [...(Array.isArray(site.notes) ? site.notes : [])] : [],
+            loreId: site.loreId || null
+        };
+    };
     if (!state.hasStarted) {
         return {
-            sites: [], candidates: [], active: null, history: [], lore: [],
+            sites: [], frontierTargets: [], candidates: [], active: null, history: [], lore: [],
             supplies: SUPPLY_OPTIONS.map(item => ({ ...item })),
-            stats: { sites: 0, known: 0, cleared: 0, chainReady: 0, chainClosed: 0, completed: 0, discoveries: 0, active: false }
+            stats: { sites: 0, frontierTargets: 0, known: 0, cleared: 0, chainReady: 0, chainClosed: 0, completed: 0, discoveries: 0, active: false }
         };
     }
     const expeditions = ensureExpeditions();
     for (const site of expeditions.sites) markSiteKnown(site);
     const active = expeditions.active;
-    const activeSite = active ? siteAt(expeditions.sites, active.siteId) : null;
+    const activeSite = active ? resolveExpeditionSite(expeditions, active.siteId) : null;
     const activeLeader = active
         ? state.entities.find(entity => !entity.dead && String(entity.personId || entity.id) === active.leaderId)
         : null;
+    const frontierTargets = frontierTargetViews(expeditions);
     return {
-        sites: expeditions.sites.map(site => {
-            const stage = clamp(Math.floor(Number(site.chainStage) || 0), 0, 3);
-            const claim = stage >= 2 ? chainClaim(site.claim) : null;
-            const visible = Boolean(site.known || site.cleared || stage === 2);
-            return {
-                id: site.id,
-                type: site.type,
-                typeLabel: SITE_BY_ID.get(site.type)?.label || site.name,
-                name: site.known || site.cleared ? site.name : `Uncharted ${SITE_BY_ID.get(site.type)?.label || "landmark"}`,
-                glyph: site.glyph,
-                danger: site.danger,
-                x: site.x,
-                y: site.y,
-                region: site.region,
-                distance: site.distance,
-                known: Boolean(site.known || site.cleared),
-                cleared: Boolean(site.cleared),
-                chainStage: stage,
-                chainLabel: CHAIN_STAGE_LABELS[stage],
-                chainTitle: visible ? SITE_CHAINS[site.type]?.title || null : null,
-                claim,
-                claimLabel: visible && claim ? SITE_CHAINS[site.type]?.[claim]?.label || null : null,
-                notes: visible ? [...(Array.isArray(site.notes) ? site.notes : [])] : [],
-                loreId: site.loreId || null
-            };
-        }),
+        sites: expeditions.sites.map(siteView),
+        // Discovered frontier atlas landmarks join the royal survey through the
+        // same view shape, so the Explore panel can send a party to them.
+        frontierTargets: frontierTargets.map(siteView),
         candidates: expeditionCandidates(),
         active: active ? {
             ...active,
@@ -654,6 +801,7 @@ export function getExpeditionSnapshot() {
         supplies: SUPPLY_OPTIONS.map(item => ({ ...item })),
         stats: {
             sites: expeditions.sites.length,
+            frontierTargets: frontierTargets.length,
             known: expeditions.sites.filter(site => site.known || site.cleared).length,
             cleared: expeditions.sites.filter(site => site.cleared).length,
             chainReady: expeditions.sites.filter(site => Number(site.chainStage) === 2 && chainClaim(site.claim)).length,
@@ -669,7 +817,14 @@ export function startExpedition(siteId, leaderId, supplyId = "standard") {
     const expeditions = ensureExpeditions();
     if (!state.hasStarted) return { ok: false, reason: "no-realm" };
     if (expeditions.active) return { ok: false, reason: "expedition-already-active" };
-    const site = siteAt(expeditions.sites, siteId);
+    let site = siteAt(expeditions.sites, siteId);
+    if (!site && String(siteId || "").startsWith(FRONTIER_SITE_PREFIX)) {
+        // A discovered frontier atlas landmark becomes a real royal landmark on
+        // first launch; the stored record carries its survey progress.
+        const key = String(siteId).slice(FRONTIER_SITE_PREFIX.length);
+        const atlasSite = expeditionLedger(false)?.sites?.[key];
+        if (atlasSite && atlasSite.known === true) site = ensureFrontierSite(expeditions, atlasSite);
+    }
     if (!site) return { ok: false, reason: "unknown-landmark" };
     const leader = state.entities.find(entity => entity && !entity.dead
         && String(entity.personId || entity.id) === String(leaderId || ""));
@@ -897,7 +1052,7 @@ export function updateExpeditions() {
     const expeditions = ensureExpeditions();
     const active = expeditions.active;
     if (!active) return null;
-    const site = siteAt(expeditions.sites, active.siteId);
+    const site = resolveExpeditionSite(expeditions, active.siteId);
     if (!site) {
         expeditions.active = null;
         return null;
@@ -929,13 +1084,24 @@ export function updateExpeditions() {
 export function validateExpeditionsState(input) {
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Expedition state must be an object.");
     if (!Array.isArray(input.sites) || input.sites.length > MAX_SITES) throw new Error("Expedition site list is invalid.");
+    if (input.frontierSites !== undefined && (!Array.isArray(input.frontierSites) || input.frontierSites.length > MAX_FRONTIER_SITES)) throw new Error("Frontier expedition site list is invalid.");
     if (!Array.isArray(input.history) || input.history.length > MAX_HISTORY) throw new Error("Expedition history is invalid.");
     if (!Array.isArray(input.lore) || input.lore.length > MAX_LORE) throw new Error("Expedition lore is invalid.");
     if (input.active !== null && input.active !== undefined
         && (typeof input.active !== "object" || Array.isArray(input.active))) throw new Error("Active expedition is invalid.");
+    const frontierIds = new Set();
+    for (const site of (input.frontierSites || [])) {
+        if (!site || typeof site !== "object" || typeof site.id !== "string" || !site.id.startsWith(FRONTIER_SITE_PREFIX)) throw new Error("Frontier expedition site is invalid.");
+        if (frontierIds.has(site.id)) throw new Error("Frontier expedition site ids must be unique.");
+        frontierIds.add(site.id);
+        if (!SITE_BY_ID.has(String(site.type || "")) || !Number.isFinite(Number(site.x)) || !Number.isFinite(Number(site.y))) throw new Error("Frontier expedition site is invalid.");
+        const notes = site.notes === undefined ? [] : site.notes;
+        if (!Array.isArray(notes) || notes.length > MAX_SITE_NOTES) throw new Error("Frontier expedition site notes are invalid.");
+    }
     for (const site of input.sites) {
         if (!site || typeof site !== "object" || !SITE_BY_ID.has(String(site.type || ""))) throw new Error("Expedition site is invalid.");
         if (!Number.isFinite(Number(site.x)) || !Number.isFinite(Number(site.y))) throw new Error("Expedition site coordinates are invalid.");
+        if (typeof site.id === "string" && site.id.startsWith(FRONTIER_SITE_PREFIX)) throw new Error("Expedition site is invalid.");
         const stage = site.chainStage === undefined ? 0 : Number(site.chainStage);
         if (!Number.isInteger(stage) || stage < 0 || stage > 3) throw new Error("Expedition follow-up stage is invalid.");
         const claim = site.claim == null ? null : chainClaim(site.claim);

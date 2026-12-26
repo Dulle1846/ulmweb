@@ -13,7 +13,6 @@ import { buildWorldEnvelope } from "../world/world-envelope.js";
 import { getRandomStreamSnapshot, restoreRandomStreams } from "./random.js";
 import { compactCraftedItemsForSave, normalizeCraftedItems } from "../systems/item-lexicon.js";
 import { normalizeAiChronicleState, serializeAiChronicleState } from "./ai-chronicle-state.js";
-import { normalizeExpeditionsState } from "../systems/expeditions.js";
 import { normalizeEventTimelineState, serializeEventTimelineState } from "./event-timeline.js";
 import { normalizeLayout, serializeLayout } from "../presentation/building-layout.js";
 import { restoreRoads, serializeRoads } from "../systems/roads.js";
@@ -343,7 +342,6 @@ function createSaveSnapshotBody() {
         court: JSON.parse(JSON.stringify(state.court || createCourtState())),
         nobility: serializeContractDto(state.nobility || createNobilityState()),
         diplomacy: JSON.parse(JSON.stringify(state.diplomacy || createDiplomacyState())),
-        expeditions: JSON.parse(JSON.stringify(normalizeExpeditionsState(state.expeditions))),
         disasterRecovery: JSON.parse(JSON.stringify(normalizeDisasterRecoveryState(state.disasterRecovery))),
         identity: JSON.parse(JSON.stringify(state.identity || {})),
         research: JSON.parse(JSON.stringify(state.research || {})),
@@ -617,7 +615,14 @@ export function restoreSaveSnapshot(snapshot) {
     state.court = normalizeCourtState(snapshot.court);
     state.nobility = restoreContractDto(snapshot.nobility);
     state.diplomacy = normalizeDiplomacySnapshot(snapshot.diplomacy);
-    state.expeditions = normalizeExpeditionsState(snapshot.expeditions);
+    // Legacy saves kept the royal survey in a top-level expeditions block.
+    // When such a snapshot reaches restore without the schema migration, fold
+    // it into the single exploration ledger before the ledger is restored.
+    if (snapshot.expeditions && typeof snapshot.expeditions === "object" && !Array.isArray(snapshot.expeditions)) {
+        const explorationSnapshot = snapshot.exploration && typeof snapshot.exploration === "object" && !Array.isArray(snapshot.exploration) ? snapshot.exploration : {};
+        if (!explorationSnapshot.royal) explorationSnapshot.royal = snapshot.expeditions;
+        snapshot.exploration = explorationSnapshot;
+    }
     state.disasterRecovery = normalizeDisasterRecoveryState(snapshot.disasterRecovery);
     // initWorld has already generated the atlas for this seed. A save may carry
     // the player's discoveries, rare goods and blight pressure; restore those

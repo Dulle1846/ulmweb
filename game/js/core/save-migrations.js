@@ -85,8 +85,68 @@ export const SAVE_SCHEMA_MIGRATIONS = Object.freeze({
         // Older realms start with an empty ledger and catch discovered chunks
         // up deterministically on the next year boundary; nothing is rewritten.
         if(snapshot.regional===undefined)snapshot.regional=null;
+    },
+    19:snapshot=>{
+        // Schema 20 removes the duplicate top-level expeditions ledger. The
+        // royal survey now lives inside the exploration ledger
+        // (exploration.royal), which is the single saved and validated
+        // expedition ledger. A save that carries both blocks is merged
+        // deterministically: the record with more progress is the base, missing
+        // sites, history, lore and frontier landmarks are filled from the other.
+        const isObject=value=>Boolean(value)&&typeof value==="object"&&!Array.isArray(value);
+        const legacy=isObject(snapshot.expeditions)?snapshot.expeditions:null;
+        const exploration=isObject(snapshot.exploration)?snapshot.exploration:null;
+        const existingRoyal=isObject(exploration?.royal)?exploration.royal:null;
+        if(legacy||existingRoyal){
+            const merged=mergeRoyalExpeditionLedgers(existingRoyal,legacy);
+            snapshot.exploration={...(exploration||{}),royal:merged};
+        }
+        if(Object.prototype.hasOwnProperty.call(snapshot,"expeditions"))delete snapshot.expeditions;
     }
 });
+
+// Deterministic union of two royal-survey records (pure, dependency-free).
+// The record with the larger progress score becomes the base; the other one
+// only fills records the base is missing or a more advanced copy of one site.
+function mergeRoyalExpeditionLedgers(first,second){
+    const isObject=value=>Boolean(value)&&typeof value==="object"&&!Array.isArray(value);
+    const records=[first,second].filter(isObject);
+    if(records.length===0)return null;
+    if(records.length===1)return records[0];
+    const score=record=>(Number(record.completed)||0)*1000+(Array.isArray(record.history)?record.history.length:0)*100+(Array.isArray(record.lore)?record.lore.length:0)*10+(Array.isArray(record.sites)?record.sites.length:0);
+    const [base,other]=score(records[1])>score(records[0])?[records[1],records[0]]:[records[0],records[1]];
+    const mergeSites=(a,b,limit)=>{
+        const out=[];const seen=new Map();
+        for(const site of [...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])].filter(isObject)){
+            const id=String(site.id??"");
+            if(!id||out.length>=limit&&!seen.has(id))continue;
+            if(!seen.has(id)){seen.set(id,site);out.push(site);continue;}
+            const prior=seen.get(id);
+            const rank=entry=>(entry.cleared?4:0)+(entry.known?2:0)+Math.min(3,Number(entry.chainStage)||0);
+            if(rank(site)>rank(prior)){out[out.indexOf(prior)]=site;seen.set(id,site);}
+        }
+        return out.slice(0,limit);
+    };
+    const mergeByKey=(a,b,limit,order)=>
+        [...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])].filter(isObject).filter((entry,index,list)=>list.findIndex(other=>other?.id===entry.id)===index).slice(0,limit);
+    const history=mergeByKey(base.history,other.history,24).sort((x,y)=>(Number(y?.tick)||0)-(Number(x?.tick)||0));
+    const lore=mergeByKey(base.lore,other.lore,40).sort((x,y)=>(Number(y?.tick)||0)-(Number(x?.tick)||0));
+    const activeA=isObject(base.active)?base.active:null,activeB=isObject(other.active)?other.active:null;
+    const active=!activeA?activeB:!activeB?activeA:((Number(activeB.departTick)||0)>(Number(activeA.departTick)||0)?activeB:activeA);
+    const sites=mergeSites(base.sites,other.sites,8);
+    const frontierSites=mergeSites(base.frontierSites,other.frontierSites,24);
+    const nextId=Math.max(1,Math.floor(Number(base.nextId)||1),Math.floor(Number(other.nextId)||1));
+    const lastUpdateTick=Math.max(0,Math.floor(Number(base.lastUpdateTick)||0),Math.floor(Number(other.lastUpdateTick)||0));
+    return {
+        ...base,
+        version:base.version??other.version,
+        seed:Number(base.seed)||Number(other.seed)||0,
+        sites,frontierSites,active,history,lore,
+        completed:Math.max(Number(base.completed)||0,Number(other.completed)||0,history.length),
+        discoveries:Math.max(Number(base.discoveries)||0,Number(other.discoveries)||0,lore.length),
+        nextId,lastUpdateTick
+    };
+}
 
 export function migrateSaveSnapshot(snapshot){
     if(!snapshot||typeof snapshot!=="object"||Array.isArray(snapshot))return snapshot;

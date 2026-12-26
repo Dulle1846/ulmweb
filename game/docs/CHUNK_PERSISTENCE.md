@@ -63,8 +63,9 @@ stock/capacity departures and mine/quarry works (`resourceGeography`,
 seats (`settlements.seats`), herds and insects (`forestFauna`), special places
 (`specialBiomes.regions`, ruins, expedition sites), local events with tile
 coordinates (`water.events` floods/surges and `water.history` actions, both
-carry `x`/`y`) and expeditions (`expeditions.sites`; an active expedition has
-only `siteId`, so its row is placed at the matching site's tile).
+carry `x`/`y`) and royal expedition sites (`exploration.royal.sites`; an active
+expedition has only `siteId`, so its row is placed at the matching site's
+tile).
 
 The rows mirror the **current persisted ledger state**, not an action log:
 destroyed or dead entities are absent from the building rows (absence is the
@@ -163,6 +164,15 @@ regional resource, wildlife and event deltas into the existing chunk envelope
 null`; the next year boundary catches discovered chunks up deterministically.
 `validateRegionalSnapshot` clamps, deduplicates and bounds the restored ledger.
 See [LIVING_FRONTIER.md](LIVING_FRONTIER.md).
+
+**Single expedition ledger (3.131.0):** save schema 20 (migration 19) folds
+the legacy top-level `expeditions` block into `state.exploration.royal` and
+removes the old key; a save that carried both blocks keeps the more advanced
+copy of every site, history report and lore fragment. A road or bridge placed
+through the player UI in a resident frontier chunk now marks its chunk dirty
+(`notifyTileChanged` in `js/world/chunk-persistence.js`), so the debounced
+chunk-change batch save persists the edit without waiting for an eviction or
+the page-exit save.
 
 **Lifecycle proof expansion (3.129.0):** the real-browser proof now also builds
 and completes a farm (field delta), harvests and sells seasonal goods through

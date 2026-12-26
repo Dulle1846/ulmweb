@@ -29,7 +29,7 @@ import {
     CHUNK_DATA_VERSION, CHUNK_INDEX_LIMIT, CHUNK_RECORD_VERSION,
     buildWorldChunkRecords, hashHex, validateChunkRecord,
 } from "./world-envelope.js";
-import { chunkId, parseChunkId } from "./coordinates.js";
+import { CHUNK_SIZE, chunkId, parseChunkId } from "./coordinates.js";
 
 export const CHUNK_DB_NAME = "kings-and-cards-chunks";
 export const CHUNK_DB_VERSION = 1;
@@ -1186,10 +1186,7 @@ export function setChunkAutosaveHandler(handler) {
     }
 }
 
-// Called when the streamer unloads a chunk into its session-durable map. The
-// chunk is remembered as dirty; one deferred autosave (registered by the
-// application shell) persists the changed chunk set in a batch.
-export function notifyChunkUnloaded(cx, cy) {
+function queueChunkSave(cx, cy, reason) {
     if (!chunkUnloadTracking) return false;
     const key = chunkId(Math.floor(Number(cx)), Math.floor(Number(cy)));
     if (!key) return false;
@@ -1201,11 +1198,35 @@ export function notifyChunkUnloaded(cx, cy) {
         if (!handler) return;
         const keys = takeDirtyChunkKeys();
         if (!keys.length) return;
-        try { handler({ dirtyKeys: keys, reason: "chunk-unload" }); }
+        try { handler({ dirtyKeys: keys, reason }); }
         catch { /* autosave must never break the frame loop */ }
     }, CHUNK_UNLOAD_SAVE_DEBOUNCE_MS);
     if (chunkAutosaveTimer && typeof chunkAutosaveTimer.unref === "function") chunkAutosaveTimer.unref();
     return true;
+}
+
+// Called when the streamer unloads a chunk into its session-durable map. The
+// chunk is remembered as dirty; one deferred autosave (registered by the
+// application shell) persists the changed chunk set in a batch.
+export function notifyChunkUnloaded(cx, cy) {
+    return queueChunkSave(cx, cy, "chunk-unload");
+}
+
+// Called when a player edit changes persisted data inside a chunk that is
+// still resident (for example a road built on the frontier). Eviction is not
+// guaranteed: a chunk that never leaves the data cache had no unload batch
+// save and the edit waited for the realm autosave or the page-exit save. The
+// same debounced batch save now persists the change while the chunk is still
+// resident.
+export function notifyChunkChanged(cx, cy) {
+    return queueChunkSave(cx, cy, "chunk-change");
+}
+
+// Tile-level convenience for map edits that work in world tile coordinates.
+export function notifyTileChanged(tx, ty) {
+    const x = Math.floor(Number(tx)), y = Math.floor(Number(ty));
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    return notifyChunkChanged(Math.floor(x / CHUNK_SIZE), Math.floor(y / CHUNK_SIZE));
 }
 
 export function takeDirtyChunkKeys() {

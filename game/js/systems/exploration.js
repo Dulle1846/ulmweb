@@ -20,6 +20,7 @@ import {
     generateWorldRegionContent, regionKeyForTile, regionKeyForChunk, regionNameFor, contentHash,
     REGION_SITE_SURVEY_THRESHOLD
 } from "../world/world-content.js";
+import { normalizeExpeditionsState, validateExpeditionsState } from "./expeditions.js";
 
 export const EXPLORATION_VERSION = 1;
 export const EXPLORATION_PROGRESS_TARGET = 2400;
@@ -68,6 +69,10 @@ export function createExplorationState() {
         regions: {},
         sites: {},
         expeditions: [],
+        // Royal survey ledger (landmarks, the active party, history, lore).
+        // state.exploration is the single saved and validated expedition
+        // ledger: the frontier parties above and the royal survey here.
+        royal: null,
         staff: { cartographer: false, scout: false },
         reports: [],
         records: { regions: [], discoveries: [], kingdoms: [] },
@@ -218,6 +223,9 @@ export function normalizeExplorationState(snapshot) {
             return { id: shortText(entry.id, 40), kind, rx, ry, regionKey: rx + "," + ry, departTick, arriveTick, status: "travelling" };
         }).filter(Boolean);
     }
+    if (isPlain(raw.royal)) {
+        out.royal = normalizeExpeditionsState(raw.royal, { assign: false });
+    }
     if (isPlain(raw.staff)) {
         out.staff.cartographer = raw.staff.cartographer === true;
         out.staff.scout = raw.staff.scout === true;
@@ -263,6 +271,7 @@ export function serializeExplorationState() {
         version: EXPLORATION_VERSION,
         revision: ex.revision,
         regions: {}, sites: {}, expeditions: ex.expeditions.slice(0, MAX_ACTIVE_EXPEDITIONS),
+        royal: ex.royal ? normalizeExpeditionsState(ex.royal, { assign: false }) : null,
         staff: { cartographer: ex.staff.cartographer === true, scout: ex.staff.scout === true },
         reports: ex.reports.slice(0, MAX_REPORTS),
         records: {
@@ -305,6 +314,13 @@ export function validateExplorationSnapshot(snapshot) {
     for (const [index, entry] of (snapshot.expeditions || []).entries()) {
         if (!isPlain(entry) || !["chart", "scout", "observe"].includes(entry.kind) || !Number.isFinite(Number(entry.rx)) || !Number.isFinite(Number(entry.ry)) || !Number.isFinite(Number(entry.arriveTick))) {
             fail("invalid exploration expedition entry", "exploration.expeditions[" + index + "]");
+        }
+    }
+    if (snapshot.royal !== undefined && snapshot.royal !== null) {
+        try {
+            validateExpeditionsState(snapshot.royal);
+        } catch (error) {
+            fail(error.message || "invalid royal expedition ledger", "exploration.royal");
         }
     }
     if (snapshot.staff !== undefined && (!isPlain(snapshot.staff) || typeof snapshot.staff.cartographer !== "boolean" || typeof snapshot.staff.scout !== "boolean")) fail("invalid exploration staff", "exploration.staff");
