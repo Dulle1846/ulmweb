@@ -336,6 +336,18 @@ including the five drag-during building pairs (scores 0.20-0.88 against the
 0.18 floor) and the wide drag pair (`terrainShift [1,-1]` against the 1.5 px
 limit), and the pixel-lock step passed in CI.
 
+CI on the evidence commits: `b957980f` passed the browser CI (run 51984530206:
+"Low-end frame and long-task guard", "Drawn river, bank and tile-repetition
+proof" and "Chromium gameplay and Grove Atelier proof" all success; its
+deploy run 51984530210 completed but was followed by the next commit before
+upload, so the hosts kept `4317f417`). `52808d2c` passed the full suite (run
+51985965837, "Test and build runtime package") and, in run 51985965870, the
+"Low-end frame and long-task guard" and "Drawn river, bank and tile-repetition
+proof" jobs, but its "Chromium gameplay and Grove Atelier proof" job failed on
+the shared runner although the runtime tree is unchanged from `4317f417`
+(where the same job passed); the final evidence commit repeats the browser CI
+and deploy.
+
 ### Frame budgets on the live build: mobile-low passes, desktop stays above 55 ms
 
 The budgets are unchanged and still enforced by
