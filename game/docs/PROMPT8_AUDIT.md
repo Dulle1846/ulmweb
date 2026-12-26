@@ -349,9 +349,17 @@ the shared runner although the runtime tree is unchanged from `4317f417`
 so the browser matrix was not triggered for it; its deploy gate (run
 51989776763) walked to the last runtime-changing ancestor (`52808d2c`, whose
 rename touched `artifacts/`) and failed on that ancestor's Chromium gameplay
-job. The commit that adds `artifacts/p8-audit/evidence-ci.json` (the CI record
-of these runs) changes `artifacts/**` again, so the matrix is required at its
-own SHA.
+job. `a96fc52c`, which adds `artifacts/p8-audit/evidence-ci.json` (the CI
+record of these runs), ran the matrix at its own SHA (run 51990859242):
+"Low-end frame and long-task guard" and "Drawn river, bank and tile-repetition
+proof" succeeded and "Chromium gameplay and Grove Atelier proof" failed again
+(job 160750293989, 18:40:51-19:01:07 UTC), so its deploy gate failed and the
+deploy was skipped although "Test and build runtime package" passed (run
+51990859157). All Chromium gameplay failures so far are on an unchanged
+runtime tree (`991ca126…`, the tree whose matrix passed on `4317f417` and
+`b957980f`); the record in `artifacts/p8-audit/evidence-ci.json` is updated
+with each evidence push, and each update (a change under `artifacts/**`)
+makes the matrix required at the new SHA again.
 
 ### Frame budgets on the live build: mobile-low passes, desktop stays above 55 ms
 
