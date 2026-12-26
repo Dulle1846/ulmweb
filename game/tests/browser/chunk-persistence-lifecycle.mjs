@@ -3551,6 +3551,7 @@ try {
         let profiles = [];
         try { profiles = JSON.parse(localStorage.getItem("kings-and-cards:profiles:v1") || "[]"); } catch { profiles = []; }
         profiles = (Array.isArray(profiles) ? profiles : []).filter(profile => profile && profile.id !== profileId && profile.id !== carrierId);
+        profiles.push({ id: profileId, displayName: "Legacy Keeper", createdAt: new Date().toISOString(), kind: "local" });
         profiles.push({ id: carrierId, displayName: "Legacy Keeper", createdAt: new Date().toISOString(), kind: "local" });
         localStorage.setItem("kings-and-cards:profiles:v1", JSON.stringify(profiles));
         localStorage.setItem("kings-and-cards:save:v2:" + profileId, JSON.stringify(envelope));
