@@ -1722,14 +1722,21 @@ const summary = readJson(SUMMARY, "evidence summary");
 let stagingActive = false;
 if (summary) {
     // Temporary live-capture staging gate: the first push of a new runtime must
-    // deploy before its live host proofs can be captured. The final evidence
-    // commit removes this marker and restores every strict validation.
+    // deploy before its live host proofs can be captured. The marker names the
+    // exact runtime tree it stages (stagedRuntimeHash) so the bypass covers only
+    // that tree: any commit that changes a shipped runtime file turns staging
+    // off and the strict gate fails until the register is closed for the new
+    // tree. The final evidence commit removes the marker and restores every
+    // strict validation.
     const staging = summary.liveCaptureStaging;
+    const stagedRuntimeHash = String(staging?.stagedRuntimeHash || "").toLowerCase();
     stagingActive = Boolean(ROOT === SCRIPT_ROOT && staging
         && staging.version === "3.131.0" && staging.tree === "world-content-3.131.0-p7-r2"
+        && /^[0-9a-f]{64}$/.test(stagedRuntimeHash)
+        && stagedRuntimeHash === computeRuntimeFileHashes().runtimeHash
         && readJson(resolve(ROOT, "game/package.json"), "game package")?.version === "3.131.0");
     if (stagingActive) {
-        console.log("Evidence index staging: live host capture validations will run on the final evidence commit.");
+        console.log(`Evidence index staging: live host captures are pending for runtime tree ${stagedRuntimeHash}; strict validations run on the final evidence commit.`);
     }
 }
 if (summary && !stagingActive) {
