@@ -129,6 +129,15 @@ function stripZeroCounts(value) {
     return out;
 }
 
+// A map that held nothing but zero counts strips to an empty object. Write it as
+// null so a warehouse with no stock costs one word instead of two braces, and so
+// two saves of the same realm agree on the shape of an idle store.
+function compactItemMap(value) {
+    if (!value) return null;
+    const stripped = stripZeroCounts(value);
+    return stripped && Object.keys(stripped).length ? stripped : null;
+}
+
 function serializeContractDto(value) {
     const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
     return {
@@ -176,8 +185,8 @@ function serializeEntity(entity, indexByEntity) {
             ? JSON.parse(JSON.stringify(entity.roomFurniture)) : null,
         layout: entity.layout ? serializeLayout(entity.type, entity.layout, 1, 1) : null,
         construction: entity.construction ? JSON.parse(JSON.stringify(entity.construction)) : null,
-        inventory: entity.inventory ? stripZeroCounts(entity.inventory) : null,
-        warehouse: entity.warehouse ? stripZeroCounts(entity.warehouse) : null,
+        inventory: compactItemMap(entity.inventory),
+        warehouse: compactItemMap(entity.warehouse),
         field: entity.field ? { ...entity.field } : null,
         pannage: entity.pannage && typeof entity.pannage === "object" ? JSON.parse(JSON.stringify(entity.pannage)) : null,
         // Forest-industry choices belong to the individual works. Keeping them
