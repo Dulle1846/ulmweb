@@ -202,10 +202,19 @@ let lastSavedTick=-1;
 // fired on any difference warned even after an honest save. A few days of
 // simulation is the smallest loss not worth a browser dialog for.
 const UNSAVED_TICK_THRESHOLD=5;
+// The realm ticks a few times a second, so a chip that flipped on the tick
+// threshold alone read UNSAVED again within four seconds of every save, and the
+// autosave wrote it back to LAST SAVED soon after. At one save per few minutes a
+// player saw the chip churn the whole session and stopped trusting it. The chip
+// only reports a gap once the realm has been dirty for this long after a save.
+const UNSAVED_LABEL_GRACE_MS=45000;
 // The clock time of the last successful save, kept so the dock can say how old
 // the save is when the realm has moved since. A player who walked away for an
 // hour read only "LAST SAVED" and had no way to see that the hour was not in it.
 let lastSaveLabel="";
+// Wall clock of the last successful save, so the chip can wait out the ticks
+// that always follow a save before it calls the realm unsaved.
+let lastSaveAtMs=0;
 let unsavedWatchStarted=false;
 let unsavedWatchShown=false;
 let benchmarkCancelRequested=false;
@@ -1042,6 +1051,7 @@ function persistFoundingRealm(){
         const savedAt=writeLocalSave(state.activeProfileId,snapshot);
         void persistWorldChunks(snapshot,{profileId:state.activeProfileId});
         lastSavedTick=Number(state.tick)||0;
+        lastSaveAtMs=Date.now();
         lastSaveLabel=new Date(savedAt).toLocaleTimeString();
         lastAutoSaveAt=Date.now();
         unsavedWatchShown=false;
@@ -1064,6 +1074,7 @@ function saveCurrentGame(){
         // per-chunk deltas are mirrored into the durable chunk store beside it.
         void persistWorldChunks(snapshot,{profileId:state.activeProfileId});
         lastSavedTick=Number(state.tick)||0;
+        lastSaveAtMs=Date.now();
         lastAutoSaveAt=Date.now();
         showStatus("Realm saved · "+new Date(savedAt).toLocaleTimeString());
         lastSaveLabel=new Date(savedAt).toLocaleTimeString();
@@ -1232,6 +1243,7 @@ async function loadCurrentGameNow(){
         showStatus("Loaded realm"+(save.migratedFrom!=null?" · save migrated from schema "+save.migratedFrom:"")+(save.restoredFromBackup?" · previous backup restored":"")+" · "+new Date(save.savedAt).toLocaleString());
         // A loaded realm already has a save, so the unsaved watch must name it
         // instead of falling back to "NOT SAVED" while the file sits in storage.
+        lastSaveAtMs=Date.now();
         lastSaveLabel=new Date(save.savedAt).toLocaleTimeString();
         unsavedWatchShown=false;
         setSaveStatus("LOADED · "+lastSaveLabel,"saved");
@@ -1279,7 +1291,9 @@ function setSaveStatus(message,kind=""){
 // when its state changes, and never touches the simulation or the renderer.
 function refreshUnsavedIndicator(){
     if(!state.hasStarted||!state.activeProfileId)return;
-    const unsaved=Number(state.tick)-lastSavedTick>UNSAVED_TICK_THRESHOLD;
+    const dirty=Number(state.tick)-lastSavedTick>UNSAVED_TICK_THRESHOLD;
+    const settled=lastSaveAtMs>0 && Date.now()-lastSaveAtMs<UNSAVED_LABEL_GRACE_MS;
+    const unsaved=dirty && !settled;
     if(unsaved===unsavedWatchShown)return;
     unsavedWatchShown=unsaved;
     const status=document.getElementById("save-status");
@@ -1353,6 +1367,7 @@ function autoSaveNow(force=false,urgent=false){
         const savedAt=writeLocalSave(state.activeProfileId,snapshot);
         void persistWorldChunks(snapshot,{profileId:state.activeProfileId,urgent});
         lastSavedTick=Number(state.tick)||0;
+        lastSaveAtMs=Date.now();
         lastSaveLabel=new Date(savedAt).toLocaleTimeString();
         lastAutoSaveAt=Date.now();
         unsavedWatchShown=false;
