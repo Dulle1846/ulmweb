@@ -2,11 +2,11 @@
   "version": 2,
   "generatedBy": "scripts/spec-audit.mjs",
   "scope": "All numbered 1.1, 1.2.1–1.2.18, 1.3 and 1.4 requirements, including the 1.2.23.1.151–270 forest economy, culture, warfare and presentation with the field guide and the 1.2.23.2–16 frontier biome catalogue, plus the documented 2.x phases, 3.3–4.0 roadmap points, the 3.11 expedition chain, 3.8.14 noble arbitration, 3.9.12 atlas quest follow-ups, the 3.12 keyboard-only play contract, the 3.13 low-end panel audit contract, the 3.14 save/load derived-view roundtrip contract, the shipped 8.0 Tabletop Atlas, the shipped 3.127.0 durable chunk storage with save integrity (Prompt 5), the 3.129.0 real-browser chunk persistence lifecycle proof, the shipped 3.130.0 living frontier simulation and transport integration (Prompt 6) and the shipped 3.131.0 playable frontier materialisation, court diplomacy and low-end player proof (Prompt 7).",
-  "evidenceCommit": "a6abf34b016a00b8070f30932862ec4769f868d9",
+  "evidenceCommit": "a56e89303896126dc83375ba0a2cb1d59728849f",
   "sourceState": "committed-tree",
-  "sourceHash": "580588ba2eccde3a138e783632c64168d249abed604ae2f84b14d856fc7ed814",
-  "generatedAt": "2026-12-26T11:48:34.145Z",
-  "baseCommitDate": "2026-12-26T11:33:00+00:00",
+  "sourceHash": "d65a80f9e504e4b2e7f16066d074371501694e2052e7214d0fbd8c932bdfaee1",
+  "generatedAt": "2026-12-26T15:11:12.952Z",
+  "baseCommitDate": "2026-12-26T15:10:47+00:00",
   "totals": {
     "total": 1916,
     "implemented": 1916,
@@ -52127,7 +52127,7 @@
           "evidence": [
             {
               "file": "js/core/save-validation.js",
-              "symbol": "SAVE_SCHEMA_VERSION = 19",
+              "symbol": "SAVE_SCHEMA_VERSION = 20",
               "role": "version guard"
             },
             {
@@ -52151,7 +52151,7 @@
           "consumers": [
             "js/core/derived-views.js#invalidateDerivedViewsForLoadedRealm (single reset)",
             "js/app/main.js#loadSnapshotIntoGame (load wiring)",
-            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 19 (version guard)",
+            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 20 (version guard)",
             "js/core/save-runtime.js#createSaveSnapshot (save path)",
             "tests/systems/save-load-derived-views.test.js#legacy (legacy defaults)"
           ],
@@ -53150,7 +53150,7 @@
             "js/simulation/chunk-navigation.js#findChunkRoute (global-router)",
             "js/systems/road-network.js#buildRoadNetwork (road-network)",
             "js/systems/frontier-polities.js#updateFrontierPolities (frontier-polities)",
-            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 19 (schema-19)",
+            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 20 (schema-20)",
             "js/core/save-migrations.js#18:snapshot (schema-migration)",
             "js/systems/construction.js#canPlaceBuilding (placement)",
             "js/systems/construction.js#placeDirectBuilding (construction)",
@@ -53211,7 +53211,7 @@
             "js/simulation/chunk-navigation.js#findChunkRoute (global-router)",
             "js/systems/road-network.js#buildRoadNetwork (road-network)",
             "js/systems/frontier-polities.js#updateFrontierPolities (frontier-polities)",
-            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 19 (schema-19)",
+            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 20 (schema-20)",
             "js/core/save-migrations.js#18:snapshot (schema-migration)",
             "js/systems/road-network.js#planRoadNetwork (planned-network)",
             "js/systems/road-network.js#buildRoadNetwork (built-network)",
@@ -53255,7 +53255,7 @@
             "js/simulation/chunk-navigation.js#findChunkRoute (global-router)",
             "js/systems/road-network.js#buildRoadNetwork (road-network)",
             "js/systems/frontier-polities.js#updateFrontierPolities (frontier-polities)",
-            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 19 (schema-19)",
+            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 20 (schema-20)",
             "js/core/save-migrations.js#18:snapshot (schema-migration)",
             "js/systems/regional-simulation.js#chunkBaseline (deterministic-profile)",
             "js/systems/regional-simulation.js#getChunkRegionalProfile (cached-profile)",
@@ -53300,7 +53300,7 @@
             "js/simulation/chunk-navigation.js#findChunkRoute (global-router)",
             "js/systems/road-network.js#buildRoadNetwork (road-network)",
             "js/systems/frontier-polities.js#updateFrontierPolities (frontier-polities)",
-            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 19 (schema-19)",
+            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 20 (schema-20)",
             "js/core/save-migrations.js#18:snapshot (schema-migration)",
             "js/systems/regional-simulation.js#advanceRegionalSimulation (annual-pass)",
             "js/systems/regional-simulation.js#simulateChunkYear (ecology-and-hazards)",
@@ -53357,7 +53357,7 @@
             "js/simulation/chunk-navigation.js#findChunkRoute (global-router)",
             "js/systems/road-network.js#buildRoadNetwork (road-network)",
             "js/systems/frontier-polities.js#updateFrontierPolities (frontier-polities)",
-            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 19 (schema-19)",
+            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 20 (schema-20)",
             "js/core/save-migrations.js#18:snapshot (schema-migration)",
             "js/systems/regional-simulation.js#REGIONAL_ANNUAL_BUDGET (round-robin-budget)",
             "js/systems/regional-simulation.js#normalizeRegionalSnapshot (normalization)",
@@ -53406,7 +53406,7 @@
             "js/simulation/chunk-navigation.js#findChunkRoute (global-router)",
             "js/systems/road-network.js#buildRoadNetwork (road-network)",
             "js/systems/frontier-polities.js#updateFrontierPolities (frontier-polities)",
-            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 19 (schema-19)",
+            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 20 (schema-20)",
             "js/core/save-migrations.js#18:snapshot (schema-migration)",
             "js/simulation/villagers.js#findPath (hierarchical-and-global-path)",
             "js/simulation/villagers.js#isChunkRouteWalkable (route-walkability)",
@@ -53463,7 +53463,7 @@
             "js/simulation/chunk-navigation.js#findChunkRoute (global-router)",
             "js/systems/road-network.js#buildRoadNetwork (road-network)",
             "js/systems/frontier-polities.js#updateFrontierPolities (frontier-polities)",
-            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 19 (schema-19)",
+            "js/core/save-validation.js#SAVE_SCHEMA_VERSION = 20 (schema-20)",
             "js/core/save-migrations.js#18:snapshot (schema-migration)",
             "js/systems/frontier-polities.js#discoverFrontierPolities (province-discovery)",
             "js/systems/frontier-polities.js#updateFrontierPolities (annual-polity-tick)",
@@ -53502,8 +53502,8 @@
         },
         {
           "file": "js/core/save-validation.js",
-          "symbol": "SAVE_SCHEMA_VERSION = 19",
-          "role": "schema-19",
+          "symbol": "SAVE_SCHEMA_VERSION = 20",
+          "role": "schema-20",
           "valid": true
         },
         {

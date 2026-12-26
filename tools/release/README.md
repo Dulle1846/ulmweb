@@ -12,23 +12,52 @@ close) with `fa60eca2`, re-anchored the spec audit at `2c3bbb7b` and staged the
 live-capture gate at `d3ec3fa4`. On top of that sit the save-format commits
 `8449271b` and `995c0714`, the save chip grace window `65bf1a6d` with the building
 filter empty state recorded at `c1a70a7b`, the committed-tree audit `b2060dbd`,
-the Prompt 8 audit commit `af147849` (far frontier provinces persist, the
-collision bucket key is unique to the world edge), the climate stress test and
-audit regeneration `a6abf34b`, and the committed-tree audit `ded9f7a8` (evidence
-commit `a6abf34b`, source hash `580588ba…`), deployed and served on both hosts
-at 12:14 UTC on 26 December 2026. The staging marker is scoped: it names
-`stagedCommit` `af147849` and `stagedRuntimeHash`
-`66490e829e67d0ce44e1df1bf4511aa5805163cb6e4e6c304002919559a1918d`, the runtime
-tree described in `game/docs/PROMPT8_AUDIT.md`. Staging stays on only while the
-current source runtime matches that hash, so any later commit that changes a
-shipped runtime file turns the strict gate back on until a closing register is
-written for the new tree. The live captures for the staged tree are still
-pending: on the served tree the desktop playtest passed every functional check
-but missed the frame budget on the shared VM (p95 66.7 ms with draw p95 8 ms),
-and the chunk-persistence-lifecycle proof failed its flow (b): the road edit
-was persisted by the page-exit save on reload, not by an unload autosave
-(the reload restored all 58 chunks with the road; see
-`game/docs/PROMPT8_AUDIT.md`).
+the Prompt 8 audit commit `af147849`, the climate stress test and audit
+regeneration `a6abf34b`, the committed-tree audit `ded9f7a8` and the Prompt 8
+live-run record `eb2e2711`.
+
+On top of `eb2e2711` sits the Prompt 8 follow-up commit `a56e8930`:
+
+- **Single expedition ledger (save schema 20, migration 19).** The legacy
+  top-level `state.expeditions` block is folded into `state.exploration.royal`
+  and removed from state defaults, snapshot, restore and validation; a save that
+  carried both blocks keeps the more advanced copy of every site, frontier site,
+  history report and lore fragment. The royal survey panel now also offers
+  known, unresolved frontier atlas sites (`frontier:<siteKey>`) and runs them
+  through the same expedition path. `validateExplorationSnapshot` validates the
+  royal block through `validateExpeditionsState`.
+- **Chunk-change autosave for resident chunks.** `js/world/chunk-persistence.js`
+  exports `notifyChunkChanged` and `notifyTileChanged`; `placeRoad`,
+  `placeBridge` and `removeRoad` call it after `bumpRevision()`. A road built
+  through the player UI in a frontier chunk that stays resident is now persisted
+  by the existing debounced batch save (`queueChunkSave`, 3.5 s debounce, then
+  the shell's idle autosave) instead of waiting for an eviction or the page-exit
+  save. The lifecycle proof flow (b) records the chunk state and residency at
+  the moment the save lands (`roadChunk`) and keeps the `indexHashMatched`
+  check; failure output prints a structured `waitDetail` instead of a duplicate
+  hash text.
+- **Low-end frame thrift (budgets unchanged).** Gap strips paint only baked
+  ground and fog during a low-end pan; prefetch planning, the planned-chunk
+  prefetch and the bake slice of newly entered chunks are deferred during a
+  low-end pan; low-end chunk bakes use smaller batches; the local builder's
+  forward-progress floor is 8 samples; materialisation slices (0.7 ms),
+  annual-maintenance land/economy slices (1.4 / 1.2 ms), the diagnostic
+  streaming snapshot (420 ms), the minimap refresh (6 s) and the HUD rebuild
+  (2.5 s) are throttled on low-end; world-content markers are skipped on moving
+  and thrift frames and building art on low-end pan frames; carrier
+  `walkableCandidates` builds the villager-occupied tile set once and stops at
+  twelve ring tiles. The p4 playtest now records `performance.phaseStats` per
+  action phase. `tests/browser/p4-player-playtest.mjs` budgets are unchanged
+  (55 ms p95; 50 long tasks on `mobile-low`, 100 on `desktop`).
+
+The runtime tree is 600 files with runtime hash
+`58a9f05447104b60e52f5348e33f8a49794c0fa64ac1e5c0c29d4219d9b49c6c`. The
+committed-tree spec audit generated at `a56e8930` (source hash `d65a80f9…`)
+reports 1916 of 1916 points implemented. The scoped live-capture marker names
+`stagedCommit` `a56e8930` and that runtime hash, so staging stays on only while
+the current source runtime matches the hash. The live captures for this tree
+are recorded in the evidence commit, and the measured numbers are in
+`game/docs/PROMPT8_AUDIT.md` ("Follow-up measurements").
 
 - **source-fix commit**: `c5e8ea5a97e1fa90e1a69bff700669dffcdd6f95`, the Prompt 7
   marker-layout, landscape-ground and proof-still fixes. The canvas painter and
