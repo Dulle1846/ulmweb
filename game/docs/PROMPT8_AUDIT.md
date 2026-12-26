@@ -294,12 +294,13 @@ strip preview are shipped visual contracts.
   entries, `findCarrierRoute` slices up to `maxEnds` ends; the carrier rejoin
   path passes `maxEnds: 18` and still receives at most the 12 collected tiles.
 
-The measured numbers for these changes on the deployed runtime tree (p4
-mobile-low and desktop player playtests, chunk-persistence-lifecycle proof) are
-recorded in the evidence commit that adds the live captures under
-`artifacts/p4-playtest/live-canonical-<short>/`,
-`artifacts/chunk-persistence-lifecycle/live-canonical-<short>/` and the
-"Follow-up measurements" section below.
+The measured numbers for these changes on the new runtime tree (p4 mobile-low
+and desktop player playtests, chunk-persistence-lifecycle proof) are not
+recorded: the evidence commit that would add the live captures under
+`artifacts/p4-playtest/live-canonical-<short>/` and
+`artifacts/chunk-persistence-lifecycle/live-canonical-<short>/` was not produced
+(see the stop state under "Runtime tree `40b57be9…`" below); the "Follow-up
+measurements" section below holds the `4317f417` numbers.
 
 ## Follow-up measurements (deployed build `4317f417`, runtime tree `991ca126…`)
 
@@ -381,24 +382,80 @@ against the `991ca126…` tree: the only shipped-file change is the
 states that the twelve-tile cap applies to every profile and to the carrier
 rejoin path that passes `maxEnds: 18` (the function still collects at most the
 12 nearest ring tiles; the release README and the low-end section above name
-the same rule). The other two changes fix the races that failed the browser
-job on the shared VM under load, without touching a threshold, a retry, a skip
-or any shipped code path. The frontier pan/zoom proof ends its warm-up with
-one held key step so the 350 ms keyboard settle cannot expire during the probe
-setup (a settled frame then paid the settled-only passes inside the measured
-window), maps every long animation frame to the frame whose rAF window it
-overlaps (the old test compared the LoAF start with `timestamp + intervalMs`
-and picked the previous frame), and excuses a scheduler gap above 50 ms only
-inside a proven stall window, the rule `unprovenMaxFrame` already applied to
-the presented interval; `PROOF_MAX_FRAME_MS` 50, `PROOF_P95_MS` 45,
-`PROOF_P95_WORK_MS` 40 and `LONG_TASK_BUDGET` 0 are unchanged. Flow (h) of the
-chunk-persistence lifecycle proof founds a carrier realm in its isolated
-context, pauses it and loads the legacy save through the visible LOAD
-control: a load started from a paused realm keeps the loaded realm paused
-through its reveal gate, so the migrated realm is read at its saved tick and
-no production tick can slip in between the reveal and the snapshot. The
-inventory invariant is unchanged. The live captures for this tree are recorded
-in the evidence commit.
+the same rule). The other two changes harden the browser proofs without
+touching a threshold, a retry, a skip or any shipped code path. The frontier
+pan/zoom proof ends its warm-up with one held key step so the 350 ms keyboard
+settle cannot expire during the probe setup (a settled frame then paid the
+settled-only passes inside the measured window), maps every long animation
+frame to the frame whose rAF window it overlaps (the old test compared the LoAF
+start with `timestamp + intervalMs` and picked the previous frame), and excuses
+a scheduler gap above 50 ms only inside a proven stall window, the rule
+`unprovenMaxFrame` already applied to the presented interval;
+`PROOF_MAX_FRAME_MS` 50, `PROOF_P95_MS` 45, `PROOF_P95_WORK_MS` 40 and
+`LONG_TASK_BUDGET` 0 are unchanged. Flow (h) of the chunk-persistence lifecycle
+proof founds a carrier realm in its isolated context, pauses it, removes the
+carrier realm's own chunk rows and records from the context's IndexedDB chunk
+store (its founding save wrote them) and loads the legacy save through the
+visible LOAD control: a load started from a paused realm keeps the loaded realm
+paused through its reveal gate, so the migrated realm is read at its saved tick
+and no production tick can slip in between the reveal and the snapshot. The
+inventory invariant is unchanged. A proof page evaluate may prepare or clean up
+these fixtures besides reading state; product code is not changed.
+
+What the CI runs on this tree show:
+
+- `026b2392` (the complete harness fix set, run 52013723999): all three browser
+  jobs pass. The Chromium job log (`kings-and-cards-browser-e2e-log`, 16,355
+  bytes) shows all eight scripts passing: the rare landmark proof settles after
+  10.8 s and 1.6 s, the frontier pan/zoom guard passes, and the chunk
+  persistence lifecycle proof prints `RESULT PASS` at 687.7 s.
+- `a10cf93b` (artifacts-only record commit, same runtime tree and test code,
+  run 52017828698): the Chromium job fails. The `Rare landmark visible-bake
+  guard` prints no output and is stopped by `run-e2e.mjs`'s 720 s per-script
+  limit (`Rare landmark visible-bake guard ran past its 720s limit and was
+  stopped.`); the frontier pan/zoom guard and the lifecycle proof pass in the
+  same job (lifecycle `RESULT PASS` at 702.2 s, flow (h) 160.0 s with
+  `storeClean: true`). The rare landmark proof is unchanged since `3ad708f7`
+  and passed on the same tree in `026b2392`.
+- The frontier CI failure is the same leg before and after the harness fixes.
+  `bce2474d` (pre-fix, run 51994195881) and `e582e324` (post-fix, run
+  52011395872) both fail on `landscape-0.18-diagonal`: a 824.4 ms / 759.7 ms
+  presented interval whose ledger frame shows `saveBakeMs` 333.1 / 238.7 and a
+  809 ms / 746 ms `main.js` long animation frame (and a 65 ms
+  `chunk-persistence.js` one in `e582e324`). `saveBakeMs` is the synchronous
+  `createSaveSnapshot()` build (`js/core/save-runtime.js`), so the long
+  animation frame carries page save work that landed inside the measured
+  landscape pan. It is not a script-free host render stall, which is the only
+  case the proof excuses, so the unchanged thresholds correctly flag it. The
+  harness fixes removed the settle-window and LoAF-mapping artifacts (the
+  frontier guard passes on `1abba284`, `026b2392` and `a10cf93b`), but they do
+  not turn a page save long task into a host stall.
+- The lifecycle proof needs 687.7 s (`026b2392`) and 702.2 s (`a10cf93b`)
+  against `run-e2e.mjs`'s 720 s per-script limit: 18-32 s of headroom. In
+  `e582e324` (store rows still present) the script was stopped at 720 s during
+  flow (h); in `1abba284` (legacy profile slot not registered yet) flow (h)
+  stopped with a 120 s `waitForFunction` timeout at 594.7 s and the script ran
+  into the limit.
+
+Local proofs on `026b2392` (4 shared vCPUs, hostLoad 1.26-2.16, quiet VM):
+the frontier pan/zoom proof exits 0 (near p95 21.2 / max 43.3 ms, district p95
+21.2 / max 37.7 ms, landscape p95 24.8 / max 39.1 ms, near-rebake p95 19.5 /
+max 24.8 ms; no long animation frames and no scheduler gap above 50 ms) and the
+chunk-persistence lifecycle proof exits 0 with 11 phases and 0 failures (flow
+(h): paused load, `tickDelta` 0, schema 20, migration save 174 ms, 198 chunks;
+reload restore 183 ms, 216 chunks). A second local lifecycle run on the same
+VM while it was loaded (loadavg up to 2.9) passed the flow (h) migration checks
+(paused load, `tickDelta` 0, clean 198-chunk store) but stopped in the flow (h)
+explore leg: after the 30-press eastward pan the camera had reached only x 422
+and the streaming queue held 6 queued chunks with 0 in flight when the 75 s
+settle window ended. That leg is unchanged by the harness fixes; flow (h)
+passed in CI at 160.0 s on `a10cf93b`.
+
+The pipeline stopped at `a10cf93b`. HEAD is pushed but not deployed: both hosts
+still serve `4317f417` (`991ca126…`, served build). The live captures for the
+`40b57be9…` tree, the live numbers and the closing register are not recorded;
+the evidence record in `artifacts/p8-audit/evidence-ci.json` lists every run
+with the failing proof read from the job log.
 
 ### Frame budgets on the live build: mobile-low passes, desktop stays above 55 ms
 

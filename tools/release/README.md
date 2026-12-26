@@ -81,10 +81,25 @@ open (best of four attempts; the four attempts measured p95 66.7-100 ms and
 64-187 long tasks). The kept runs are in
 `artifacts/p4-playtest/live-canonical-4317f417/`, the other attempts in
 `artifacts/p8-audit/live-attempts-4317f417/`, and the measured numbers are in
-`game/docs/PROMPT8_AUDIT.md` ("Follow-up measurements"). The live captures
-for the `40b57be9…` tree are recorded in the evidence commit that adds them;
-that commit changes only docs and artifacts and republishes the same runtime
-tree.
+`game/docs/PROMPT8_AUDIT.md` ("Follow-up measurements"). CI on `026b2392` (the
+complete harness fix set, run 52013723999) passes all three browser jobs: the
+Chromium job log shows all eight scripts passing (lifecycle `RESULT PASS` at
+687.7 s, rare landmark settled after 10.8 s and 1.6 s). CI on `a10cf93b`
+(artifacts-only record commit, same runtime tree and test code, run 52017828698)
+fails its Chromium job: the unchanged `Rare landmark visible-bake guard` prints
+no output and is stopped at `run-e2e.mjs`'s 720 s per-script limit, while the
+frontier guard and the lifecycle proof (`RESULT PASS` at 702.2 s, flow (h)
+`storeClean: true`) pass in the same job. The CI frontier failure (`bce2474d`
+before and `e582e324` after the harness fixes) is the same
+`landscape-0.18-diagonal` leg: a synchronous save long task in `main.js`
+(`saveBakeMs` 333.1 / 238.7, 809 / 746 ms at 4x CPU throttle) inside the
+measured pan, which the proof does not excuse; the lifecycle proof runs
+688-702 s against the 720 s watchdog. Local proofs on `026b2392` pass (frontier
+p95 19.5-24.8 ms, max at most 43.3 ms; lifecycle 11 phases). The pipeline
+stopped there: HEAD `a10cf93b` is pushed but not deployed, both hosts still
+serve `4317f417` (`991ca126…`), and the live captures, the live numbers and the
+closing register for the `40b57be9…` tree are not recorded (see
+`game/docs/PROMPT8_AUDIT.md`, "Runtime tree `40b57be9…`").
 
 - **source-fix commit**: `c5e8ea5a97e1fa90e1a69bff700669dffcdd6f95`, the Prompt 7
   marker-layout, landscape-ground and proof-still fixes. The canvas painter and

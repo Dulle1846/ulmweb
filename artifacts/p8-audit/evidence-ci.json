@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T22:28:00Z",
-  "purpose": "CI and deploy runs of the Prompt 8 follow-up race-fix commits on ulmweb-branch (runtime harness race fixes and the walkableCandidates comment; artifacts records)",
+  "generatedAt": "2026-12-26T23:55:00Z",
+  "purpose": "CI and deploy runs of the Prompt 8 follow-up race-fix commits on ulmweb-branch (runtime harness race fixes and the walkableCandidates comment; artifacts records); the browser E2E job logs were read from the run artifacts to name the failing proof of each run",
   "runtime": {
     "runtimeCommit": "6566aa7cc9c099305bdea4f4d3d13a715bb9a92f",
     "runtimeTreeCommit": "6566aa7cc9c099305bdea4f4d3d13a715bb9a92f",
@@ -111,10 +111,10 @@
       "title": "Keep the legacy migration load paused and hold the frontier warm-up on the moving path",
       "e2e": null,
       "deploy": null,
-      "note": "Runtime tree 40b57be9...: walkableCandidates comment (12-cap wording) and the test-only harness race fixes. Pushed together with 1abba284, so the push-triggered matrix ran on 1abba284 only; locally the frontier pan/zoom proof and the chunk-persistence lifecycle proof both pass on the tree (see notes)."
+      "note": "Runtime tree 40b57be9...: walkableCandidates comment (12-cap wording) and the test-only harness race fixes. Pushed together with 1abba284, so the push-triggered matrix ran on 1abba284 only; there is no matrix run for 6566aa7c itself."
     },
     {
-      "commit": "1abba284cc209a7171631fa751ddfb53e2d26e92",
+      "commit": "1abba284cc209a7171631fa751ddfb53d26e92",
       "title": "Re-anchor the staged runtime tree on the harness race fixes",
       "e2e": {
         "run": 52010217662,
@@ -129,12 +129,13 @@
           "startedAt": "2026-12-26T21:25:00Z",
           "completedAt": "2026-12-26T21:49:27Z"
         },
-        "e2eLogBytes": 16908
+        "e2eLogBytes": 16908,
+        "failingScripts": ["Chunk persistence real-browser lifecycle proof"]
       },
       "deploy": {
         "run": 52010217634,
         "conclusion": "failure",
-        "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped. Flow (h) in the Chromium job still lacked the legacy profile slot and timed out waiting for the loaded event."
+        "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped. Chromium job log: the frontier pan/zoom guard passed; the lifecycle proof reached flow (h) and stopped with FATAL page.waitForFunction Timeout 120000ms exceeded (chunk-persistence-lifecycle.mjs:3562, fatal reported at 594.7 s); the script then ran until run-e2e.mjs's 720 s per-script limit stopped it. The legacy profile slot was not registered yet in this commit."
       }
     },
     {
@@ -153,12 +154,13 @@
           "startedAt": "2026-12-26T21:35:05Z",
           "completedAt": "2026-12-26T22:02:03Z"
         },
-        "e2eLogBytes": 19066
+        "e2eLogBytes": 19066,
+        "failingScripts": ["Frontier pan/zoom low-end guard", "Chunk persistence real-browser lifecycle proof"]
       },
       "deploy": {
         "run": 52011395889,
         "conclusion": "failure",
-        "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped. Flow (h) loaded the legacy realm paused at tick 61, but the carrier realm's founding chunk rows made the migrated chunk store audit fail (same as local run 2)."
+        "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped. Chromium job log, two failing scripts. (1) Frontier pan/zoom low-end guard, leg landscape-0.18-diagonal: a 759.7 ms presented-frame interval whose ledger frame shows saveBakeMs 238.7, a 746 ms main.js long animation frame (blockingDuration 701, renderDelay 754) and a 65 ms chunk-persistence.js long animation frame, plus 105.3 / 104.3 / 74.5 ms frames and 2 long tasks. A long animation frame with script time is not a host render stall, so the unchanged 50 ms presented-interval, zero long-task and zero unproven-LoAF thresholds fail. (2) Chunk persistence lifecycle proof: the last printed line is flow (g) done at 550.9 s; the script was stopped by run-e2e.mjs's 720 s per-script limit during flow (h) and printed no flow (h) line."
       }
     },
     {
@@ -187,16 +189,54 @@
       "deploy": {
         "run": 52013723974,
         "conclusion": "failure",
-        "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped. Test-only commit: the gate certifies the last runtime-changing ancestor 6566aa7c, which has no matrix run of its own because it was pushed together with 1abba284. This artifacts record carries the same runtime tree with its own matrix."
+        "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped. Test-only commit: the gate certifies the last runtime-changing ancestor 6566aa7c, which has no matrix run of its own because it was pushed together with 1abba284. Chromium job log: all eight scripts passed; the lifecycle proof printed RESULT PASS at 687.7 s and the rare landmark proof settled after 10.8 s and 1.6 s."
+      }
+    },
+    {
+      "commit": "a10cf93bb9ef08b2507bcb80c7553a46c3e59ff1",
+      "title": "Record the race-fix CI runs on the 40b57be9 runtime tree",
+      "e2e": {
+        "run": 52017828698,
+        "conclusion": "failure",
+        "jobs": {
+          "Low-end frame and long-task guard": "success",
+          "Drawn river, bank and tile-repetition proof": "success",
+          "Chromium gameplay and Grove Atelier proof": "failure"
+        },
+        "lowEndJob": {
+          "id": 160834920800,
+          "startedAt": "2026-12-26T22:25:17Z",
+          "completedAt": "2026-12-26T22:31:06Z"
+        },
+        "chromiumJob": {
+          "id": 160837044869,
+          "startedAt": "2026-12-26T22:31:09Z",
+          "completedAt": "2026-12-26T23:11:30Z"
+        },
+        "drawnRiverJob": {
+          "id": 160837044926,
+          "startedAt": "2026-12-26T22:31:09Z",
+          "completedAt": "2026-12-26T22:48:15Z"
+        },
+        "e2eLogBytes": 16747,
+        "failingScripts": ["Rare landmark visible-bake guard"]
+      },
+      "deploy": {
+        "run": 52017828570,
+        "conclusion": "failure",
+        "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped. Artifacts-only commit on the same runtime tree and test code as 026b2392. Chromium job log: the Rare landmark visible-bake guard printed no output and was stopped by run-e2e.mjs's 720 s per-script limit ('Rare landmark visible-bake guard ran past its 720s limit and was stopped.'); all other seven scripts passed, including the Frontier pan/zoom low-end guard and the Chunk persistence lifecycle proof (RESULT PASS at 702.2 s; flow (h) 160.0 s, storeClean true). run-e2e.mjs listed '- Rare landmark visible-bake guard (exit 1)'."
       }
     }
   ],
-  "next": "Every evidence push that touches artifacts/** makes the matrix required at its own SHA; the deploy gate certifies the matrix of the last runtime-changing commit.",
+  "next": "Stopped after a10cf93b per instruction: the Chromium job failed again on the fixed runtime tree, so no further matrix run was pushed. HEAD a10cf93b is pushed but not deployed; both hosts still serve 4317f417 (runtime 991ca126...). The live captures for 40b57be9 and the doc numbers that depend on them are not recorded.",
   "notes": [
-    "Runtime tree 40b57be9... (commit 6566aa7c) is the tree of every race-fix commit listed; 6566aa7c changes js/systems/logistics.js (comment only), the browser proofs and docs. 1abba284, e582e324 and 026b2392 change artifacts, staging records, docs or tests/browser only.",
-    "CI on 026b2392 (Game Browser E2E run 52013723999): all three jobs success; the Chromium gameplay job log is 16,355 bytes.",
-    "Local proofs on 026b2392: frontier pan/zoom proof EXIT=0 (near p95 21.2 / max 43.3 ms, district p95 21.2 / max 37.7 ms, landscape p95 24.8 / max 39.1 ms, near-rebake p95 19.5 / max 24.8 ms; no long animation frames, no scheduler gap above 50 ms; hostLoad 1.26-2.16, 4 shared vCPUs); chunk-persistence lifecycle proof EXIT=0, 11 phases, 0 failures (flow (h): paused load at tickDelta 0, schema 20, migration save 174 ms, 198 chunks, reload restore 183 ms, 216 chunks).",
-    "Local run 2 of the same lifecycle proof (before the store cleanup) loaded the legacy realm paused at tick 61 and failed only on the chunk store audit: the carrier realm's founding save had written its own 4 chunks of world w1-204-t4-g2-176x176-4947d01a into the shared IndexedDB chunk store.",
+    "Runtime tree 40b57be9... (commit 6566aa7c) is the tree of every race-fix commit listed; 6566aa7c changes js/systems/logistics.js (comment only), the browser proofs and docs. 1abba284, e582e324, 026b2392 and a10cf93b change artifacts, staging records, docs or tests/browser only.",
+    "CI on 026b2392 (Game Browser E2E run 52013723999): all three jobs success; the Chromium gameplay job log is 16,355 bytes and shows every script passing (lifecycle RESULT PASS 687.7 s). Local proofs on 026b2392: frontier pan/zoom proof EXIT=0 (near p95 21.2 / max 43.3 ms, district p95 21.2 / max 37.7 ms, landscape p95 24.8 / max 39.1 ms, near-rebake p95 19.5 / max 24.8 ms; no long animation frames, no scheduler gap above 50 ms; hostLoad 1.26-2.16, 4 shared vCPUs); chunk-persistence lifecycle proof EXIT=0, 11 phases, 0 failures (flow (h): paused load at tickDelta 0, schema 20, migration save 174 ms, 198 chunks, reload restore 183 ms, 216 chunks; flow (h) 160.0 s in CI on a10cf93b with storeClean true).",
+    "A second local lifecycle run on the same VM while it was loaded (loadavg up to 2.9) passed the flow (h) migration checks (paused load, tickDelta 0, clean 198-chunk store) but stopped in the flow (h) explore leg: after the 30-press eastward pan the camera had reached only x 422 and the streaming queue held 6 queued chunks with 0 in flight when the 75 s settle window ended ('new land beyond the legacy region must settle streaming: queue 6, inFlight 0'). That leg is unchanged by the harness fixes; flow (h) passed in CI at 160.0 s on a10cf93b.",
+    "Same-place frontier failure: pre-fix CI run 51994195881 (bce2474d) failed the Frontier pan/zoom low-end guard on landscape-0.18-diagonal: 824.4 ms presented interval, ledger frame saveBakeMs 333.1, long animation frame main.js 809 ms (blockingDuration 767, renderDelay 817, provenance proven false), 3 scheduler gaps above 50 ms without a proven stall, 2 long tasks. Post-fix CI run 52011395872 (e582e324) failed the same leg the same way: 759.7 ms, saveBakeMs 238.7, main.js 746 ms, chunk-persistence.js 65 ms. saveBakeMs is the synchronous createSaveSnapshot() build (js/core/save-runtime.js:369), so the long task is page save work landing inside the measured landscape pan, not a host render stall. The harness fixes removed the settle-window and LoAF-mapping artifacts (the frontier guard passed on 1abba284, 026b2392 and a10cf93b), but they cannot excuse a long animation frame that carries script time. The proof thresholds (50 ms presented interval, 45 ms p95, 40 ms p95 work, zero long tasks) are unchanged.",
+    "Lifecycle timing against the watchdog: the proof passed at 687.7 s (026b2392) and 702.2 s (a10cf93b) against run-e2e.mjs's TEST_TIMEOUT_MS 720 s per script; headroom is 18-32 s. In e582e324 the script was killed at 720 s during flow (h) and in 1abba284 it ran into the limit after the flow (h) fatal at 594.7 s.",
+    "Pre-fix CI run 51990859242 (a96fc52c) failed the lifecycle proof with 'flow (h): entity inventories changed during migration' (RESULT FAIL, 1 failure, 491.0 s).",
+    "Local run 2 of the lifecycle proof (before the store cleanup) loaded the legacy realm paused at tick 61 and failed only on the chunk store audit: the carrier realm's founding save had written its own 4 chunks of world w1-204-t4-g2-176x176-4947d01a into the shared IndexedDB chunk store.",
     "The old runtime tree 991ca126... rows above are kept as history: the Chromium job passed on 4317f417 and b957980f and failed on 52808d2c, a96fc52c and bce2474d (same tree)."
   ]
 }
