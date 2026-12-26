@@ -47,9 +47,11 @@ rejected it):
   overlay slice (1.4 ms), annual-maintenance land/economy slices (1.4 / 1.2 ms),
   the diagnostic streaming snapshot (420 ms), the minimap refresh (6 s) and the
   HUD rebuild (2.5 s) are throttled on low-end; world-content markers are
-  skipped on moving and thrift frames; carrier `walkableCandidates` (all
-  profiles) builds the villager-occupied tile set once and collects at most
-  twelve ring tiles. Building art
+  skipped on moving and thrift frames; carrier `walkableCandidates` builds the
+  villager-occupied tile set once and caps its list at twelve ring tiles on
+  every profile and every caller (the carrier rejoin path passes
+  `maxEnds: 18` and still receives at most those twelve collected tiles).
+  Building art
   and the gap-strip preview stay drawn on every profile: the pixel-lock proof
   rejects cutting them. The p4 playtest now records `performance.phaseStats` per
   action phase. `tests/browser/p4-player-playtest.mjs` budgets are unchanged

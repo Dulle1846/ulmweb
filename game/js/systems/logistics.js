@@ -113,9 +113,12 @@ function walkableCandidates(x, y, maxRadius = 8, limit = 12) {
                 }
             }
         }
-        // Every caller uses at most the first twelve ring tiles (four route
-        // starts, twelve route ends, or the single nearest tile), and rings
-        // are appended nearest-first, so stop once that list is full.
+        // The twelve-tile cap applies to every profile and to every caller:
+        // route starts read the first four tiles, route ends at most maxEnds
+        // (the carrier rejoin path passes maxEnds: 18 and still receives at
+        // most these twelve collected tiles), and nearestWalkable the first
+        // tile. Rings are appended nearest-first, so stopping once the list
+        // reaches the limit keeps the nearest candidates.
         if (candidates.length >= limit) break;
     }
     if (!candidates.length) candidates.push({ x: centerX + 0.5, y: centerY + 0.5 });

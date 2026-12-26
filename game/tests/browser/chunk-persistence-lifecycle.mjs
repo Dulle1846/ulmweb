@@ -3522,24 +3522,48 @@ try {
     attachPageListeners(page);
     await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
     await page.locator("#start-screen").waitFor({ state: "visible", timeout: 60000 });
-    await page.evaluate(({ profileId, envelope }) => {
-        localStorage.clear();
-        localStorage.setItem("kings-and-cards:profiles:v1", JSON.stringify([{
-            id: profileId, displayName: "Legacy Keeper", createdAt: new Date().toISOString(), kind: "local",
-        }]));
-        localStorage.setItem("kings-and-cards:active-profile:v1", profileId);
+    // The isolated context founds a carrier realm through the visible title
+    // form, pauses it and then loads the legacy save through the visible LOAD
+    // control. A load started from a paused realm keeps the loaded realm
+    // paused through its reveal gate (the load restores the paused state it
+    // captured before the reset), so the migrated realm is read at exactly the
+    // saved tick and no simulation tick can run between the reveal and the
+    // snapshot, whatever the host load is. The title-screen CONTINUE path
+    // always reveals a running realm, which let one production tick slip in
+    // before the pause click on a slow host and changed building inventories.
+    await page.locator("#world-seed-input").fill(String(SEED));
+    if (await page.locator("#world-climate").count()) await page.locator("#world-climate").selectOption(CLIMATE);
+    await page.locator("#player-name-input").fill("Legacy Keeper");
+    await page.locator("#start-new-game-btn").click({ noWaitAfter: true, timeout: 120000 });
+    await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 120000 });
+    await waitStarted();
+    await page.waitForTimeout(600);
+    await clearEvents();
+    await pauseRealm();
+    // The carrier realm keeps its own profile id. The legacy save goes into a
+    // separate profile slot and that profile becomes the active one in the
+    // same task, so a carrier autosave can only ever write the carrier slot
+    // and can never replace the legacy envelope before LOAD reads it.
+    const carrierProfileId = await page.evaluate(() => localStorage.getItem("kings-and-cards:active-profile:v1"));
+    check(typeof carrierProfileId === "string" && carrierProfileId.length > 0 && carrierProfileId !== legacyProfileId,
+        `flow (h): the carrier realm must own a separate local profile before the legacy load, got ${carrierProfileId}`);
+    await page.evaluate(({ profileId, envelope, carrierId }) => {
+        let profiles = [];
+        try { profiles = JSON.parse(localStorage.getItem("kings-and-cards:profiles:v1") || "[]"); } catch { profiles = []; }
+        profiles = (Array.isArray(profiles) ? profiles : []).filter(profile => profile && profile.id !== profileId && profile.id !== carrierId);
+        profiles.push({ id: carrierId, displayName: "Legacy Keeper", createdAt: new Date().toISOString(), kind: "local" });
+        localStorage.setItem("kings-and-cards:profiles:v1", JSON.stringify(profiles));
         localStorage.setItem("kings-and-cards:save:v2:" + profileId, JSON.stringify(envelope));
-    }, { profileId: legacyProfileId, envelope: legacyEnvelope });
-    await page.reload({ waitUntil: "domcontentloaded", timeout: 90000 });
-    await page.locator("#start-screen").waitFor({ state: "visible", timeout: 60000 });
-    await page.waitForFunction(() => {
-        const button = document.querySelector("#continue-game-btn");
-        return button && !button.disabled;
-    }, null, { timeout: 15000 });
-    // Pause before the first simulation tick so a migrated legacy realm is
-    // compared with its saved resources, not one production tick later.
-    const legacyContinue = await continueRealm(0, true);
-    const legacyContinueLabel = legacyContinue.label;
+        localStorage.setItem("kings-and-cards:active-profile:v1", profileId);
+        window.__legacyRealmLoaded = false;
+        window.addEventListener("kac:realm-loaded", () => { window.__legacyRealmLoaded = true; }, { once: true });
+    }, { profileId: legacyProfileId, envelope: legacyEnvelope, carrierId: carrierProfileId });
+    await page.locator("#load-btn").click({ timeout: 15000 });
+    await page.waitForFunction(() => window.__legacyRealmLoaded === true, null, { timeout: 120000 });
+    await page.locator("#start-screen").waitFor({ state: "hidden", timeout: 30000 });
+    const legacyPausedAfterLoad = await page.evaluate(async () => (await import("./js/core/state.js")).state.isPaused === true);
+    check(legacyPausedAfterLoad === true, "flow (h): a load started from a paused realm must keep the migrated realm paused");
+    await waitStarted();
     await pauseRealm();
     const legacyLoaded = await legacyStateSummary();
     const legacyAfterTerrain = await readTerrainFingerprint();
@@ -3729,7 +3753,9 @@ try {
             },
             terrainBefore: legacyBeforeTerrain,
         },
-        continueLabel: legacyContinueLabel,
+        loadPath: "paused-carrier-realm-load-control",
+        profileId: legacyProfileId,
+        pausedAfterLoad: legacyPausedAfterLoad,
         loaded: {
             tickDelta: legacyLoaded.tick - legacyReference.tick, savedSchema: legacyLoaded.savedSchema,
             world: legacyLoaded.world ? { ...legacyLoaded.world, chunkKeys: legacyLoaded.world.chunkKeys.length } : null,

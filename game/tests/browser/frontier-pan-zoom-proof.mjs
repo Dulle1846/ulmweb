@@ -67,6 +67,16 @@ function unprovenMaxFrame(probe) {
         .filter(frame => !coveredByProvenStall(Number(frame.timestamp) || 0, probe.loafAttribution));
     return frames.length ? Math.max(...frames.map(frame => Number(frame.intervalMs) || 0)) : 0;
 }
+
+// One host stall that crosses two vsyncs leaves two scheduler gaps inside the
+// same proven LoAF window. The presented-interval gate already excuses a frame
+// only when a proven stall window covers it; a scheduler gap is covered by the
+// same rule. A gap outside every proven window still fails.
+function uncoveredSchedulerGaps(probe) {
+    const attribution = probe.loafAttribution || [];
+    return (probe.schedulerPoints || [])
+        .filter(point => !coveredByProvenStall(Number(point.at) || 0, attribution));
+}
 function hostSnapshot() {
     let top = [];
     try {
@@ -752,11 +762,24 @@ async function finishProbe() {
             longTasks: longTaskRecords,
             loafFrames,
             // Draw and interval for the frame that owns each LoAF entry. The
-            // Node side joins this to the raw entry and the CDP counter.
+            // Node side joins this to the raw entry and the CDP counter. A
+            // frame's own window runs from its rAF timestamp to the moment its
+            // callback finished (presentedAt). The old test used
+            // timestamp + intervalMs (a presented-to-presented gap on another
+            // time base) and picked the previous, already finished frame, so a
+            // slow frame's LoAF carried a fast frame's draw. Pick the frame
+            // with the largest overlap of the two windows.
             loafFrameDraws: loafFrames.map(entry => {
                 const start = Number(entry.startTime) || 0;
-                const frame = allFrames.find(item => start < Number(item.timestamp) + Number(item.intervalMs)
-                    && start + Number(entry.duration) > Number(item.timestamp)) || null;
+                const end = start + (Number(entry.duration) || 0);
+                let frame = null;
+                let bestOverlap = 0;
+                for (const item of allFrames) {
+                    const frameStart = Number(item.timestamp) || 0;
+                    const frameEnd = Math.max(Number(item.presentedAt) || 0, frameStart);
+                    const overlap = Math.min(end, frameEnd) - Math.max(start, frameStart);
+                    if (overlap > bestOverlap) { bestOverlap = overlap; frame = item; }
+                }
                 return {
                     startTime: Math.round(start * 10) / 10,
                     drawMs: frame ? Math.round(Number(frame.drawMs) * 10) / 10 : null,
@@ -770,6 +793,7 @@ async function finishProbe() {
             schedulerMaxMs: scheduler.length ? Math.max(...scheduler) : null,
             schedulerP95Ms: pct(scheduler, 0.95),
             slowScheduler: scheduler.filter(value => value > 50).slice(0, 8),
+            schedulerPoints: schedulerPoints.slice(0, 24),
             longTaskSupported: Boolean(window.__frontierLongTaskSupported),
             phaseTotals: {
                 chunkBakeMs: Math.round(allFrames.reduce((sum, frame) => sum + (Number(frame.terrainBuildMs) || 0), 0) * 10) / 10,
@@ -988,6 +1012,18 @@ async function panWarmup(key, label = key) {
         };
         for (let step = 0; step < 6; step++) await tap(key);
         for (let step = 0; step < 6; step++) await tap(opposite);
+        // Every key-up arms the 350 ms settle, and the probe setup that follows
+        // (state reads, performance snapshots, the pan evaluate) can take longer
+        // than that on a slow host. The first settled frame after the pan then
+        // landed inside the measured window and paid the settled-only passes
+        // (atmosphere, water motion, hazard marks, rest-sharp promotion). One
+        // held step of the opposite key leaves the moving path armed for the
+        // measured pan; the in-page driver never auto-repeats, so the camera
+        // moves exactly one key step. The next measured keydown re-arms the
+        // same settle timer, so the moving path lasts through the whole pan.
+        window.dispatchEvent(new KeyboardEvent("keydown", {
+            key: opposite, bubbles: true, cancelable: true,
+        }));
         // Pay the first moving-frame raster, cached-ground fallback and any
         // newly exposed chunk here, before the measured window. Two rAFs make
         // sure the warm-up frame was actually presented.
@@ -1624,9 +1660,10 @@ try {
         check(nearProbe.longTasks === 0, "near pan recorded long tasks: " + JSON.stringify(nearProbe.longTaskEntries));
         check(unprovenLoaf.length === 0, "near pan recorded unproven long animation frames: " + JSON.stringify(unprovenLoaf));
         const provenNearStalls = nearProbe.loafAttribution.filter(entry => entry.proven).length;
-        check(nearProbe.schedulerOver50 <= provenNearStalls,
+        const uncoveredNearGaps = uncoveredSchedulerGaps(nearProbe);
+        check(uncoveredNearGaps.length === 0,
             "near pan recorded scheduler intervals above 50 ms without a proven stall: "
-            + JSON.stringify({ scheduler: nearProbe.slowScheduler, provenNearStalls }));
+            + JSON.stringify({ gaps: uncoveredNearGaps, scheduler: nearProbe.slowScheduler, provenNearStalls }));
         const unprovenNearMax = unprovenMaxFrame(nearProbe);
         check(unprovenNearMax <= PROOF_MAX_FRAME_MS,
             "near pan has a " + unprovenNearMax + " ms unproven presented interval, above " + PROOF_MAX_FRAME_MS + " ms");
@@ -1846,9 +1883,10 @@ try {
             + JSON.stringify(unprovenLegLoaf));
         const provenLegStalls = (leg.probe.loafAttribution || [])
             .filter(entry => entry.proven).length;
-        check(leg.probe.schedulerOver50 <= provenLegStalls,
-            `${leg.name} recorded ${leg.probe.schedulerOver50} scheduler intervals above 50 ms `
-            + `without a proven stall: ${JSON.stringify(leg.probe.slowScheduler)}; proven ${provenLegStalls}`);
+        const uncoveredLegGaps = uncoveredSchedulerGaps(leg.probe);
+        check(uncoveredLegGaps.length === 0,
+            `${leg.name} recorded ${uncoveredLegGaps.length} scheduler intervals above 50 ms `
+            + `without a proven stall: ${JSON.stringify({ gaps: uncoveredLegGaps, scheduler: leg.probe.slowScheduler })}; proven ${provenLegStalls}`);
         check(leg.probe.gameLongTasks === LONG_TASK_BUDGET,
             `${leg.name} recorded ${leg.probe.gameLongTasks} long tasks inside a drawn frame, expected none`);
         check(leg.bakes.visible.pending === 0, `${leg.name} left a visible chunk half baked`);
@@ -1929,6 +1967,7 @@ try {
             phaseFrames: leg.probe.phaseFrames,
             schedulerGaps: leg.probe.schedulerGaps,
             schedulerOver50: leg.probe.schedulerOver50,
+            schedulerUncovered: uncoveredSchedulerGaps(leg.probe).length,
             schedulerMaxMs: leg.probe.schedulerMaxMs,
             schedulerP95Ms: leg.probe.schedulerP95Ms,
             slowScheduler: leg.probe.slowScheduler,

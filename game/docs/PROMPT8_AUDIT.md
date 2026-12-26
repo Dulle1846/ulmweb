@@ -289,9 +289,10 @@ strip preview are shipped visual contracts.
   `walkableCandidates` builds the set of villager-occupied tiles once instead
   of scanning every entity per ring tile, and collects at most the 12 nearest
   ring tiles (the old code walked rings up to radius 8 and could scan 288 tiles
-  per route). `nearestWalkable` and the route starts take the first entries,
-  `findCarrierRoute` slices 4 starts and up to `maxEnds` ends; the carrier
-  rejoin passes `maxEnds: 18` but receives at most the 12 collected tiles.
+  per route). The 12-tile cap applies to every profile and every caller:
+  `nearestWalkable` takes the first tile, the route starts take the first four
+  entries, `findCarrierRoute` slices up to `maxEnds` ends; the carrier rejoin
+  path passes `maxEnds: 18` and still receives at most the 12 collected tiles.
 
 The measured numbers for these changes on the deployed runtime tree (p4
 mobile-low and desktop player playtests, chunk-persistence-lifecycle proof) are
