@@ -74,6 +74,10 @@ export function createCouncilState() {
         docket: [],
         history: [],
         counters: { proposals: 0, lobbies: 0, votes: 0, enacted: 0, rejected: 0 },
+        // Bills already on the statute book. Without this list the same bill
+        // could be proposed and enacted again every year, so its effect
+        // stacked without limit; the docket guard alone cannot stop that.
+        enactedBills: [],
         lastProposalYear: 0,
         lastLobbyYear: 0,
         lastVoteYear: 0
@@ -117,6 +121,23 @@ function normalizeHistoryEntry(value) {
     };
 }
 
+// Old saves carry no enactedBills list, so the statute book is rebuilt from the
+// government record and the council history: an enacted entry of a known bill
+// counts once, in proposal order, and the list stays bounded by the bill set.
+function enactedBillIds(source) {
+    const out = [];
+    const push = value => {
+        const id = text(value, 40);
+        if (id && COUNCIL_BILLS[id] && !out.includes(id) && out.length < 40) out.push(id);
+    };
+    if (Array.isArray(source.enactedBills)) source.enactedBills.forEach(push);
+    const history = Array.isArray(source.history) ? source.history : [];
+    history.forEach(entry => { if (entry && entry.stage === "enacted") push(entry.billId); });
+    const record = Array.isArray(state.government?.history) ? state.government.history : [];
+    record.forEach(entry => { if (entry && entry.kind === "council-law" && entry.result === "enacted") push(entry.id); });
+    return out;
+}
+
 export function normalizeCouncilState(value) {
     const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
     const counters = source.counters && typeof source.counters === "object" && !Array.isArray(source.counters) ? source.counters : {};
@@ -135,6 +156,7 @@ export function normalizeCouncilState(value) {
             enacted: integer(counters.enacted, 0, 1000000),
             rejected: integer(counters.rejected, 0, 1000000)
         },
+        enactedBills: enactedBillIds(source),
         lastProposalYear: integer(source.lastProposalYear, 0, 1000000),
         lastLobbyYear: integer(source.lastLobbyYear, 0, 1000000),
         lastVoteYear: integer(source.lastVoteYear, 0, 1000000)
@@ -188,6 +210,7 @@ export function proposeCouncilBill(billId) {
     if (council.lastProposalYear === year) return { ok: false, reason: "one-proposal-per-year" };
     if (council.docket.length >= COUNCIL_DOCKET_LIMIT) return { ok: false, reason: "docket-full" };
     if (council.docket.some(entry => entry.billId === billId)) return { ok: false, reason: "bill-already-on-docket" };
+    if (Array.isArray(council.enactedBills) && council.enactedBills.includes(billId)) return { ok: false, reason: "bill-already-enacted" };
     const founding = foundingSupport(bill);
     const entry = {
         id: "bill-" + year + "-" + (council.counters.proposals + 1),
@@ -241,6 +264,8 @@ function settleBill(entry, council, source) {
         state.government.history = state.government.history.slice(-40);
         state.government.decrees = integer((Number(state.government.decrees) || 0) + 1, 0, 100000);
         council.counters.enacted++;
+        if (!Array.isArray(council.enactedBills)) council.enactedBills = [];
+        if (!council.enactedBills.includes(bill.id) && council.enactedBills.length < 40) council.enactedBills.push(bill.id);
     } else {
         const leadingOpponent = bill.opponents[0];
         applyPoliticalEffects({ legitimacy: -0.4, [leadingOpponent]: -0.8 });
@@ -321,8 +346,10 @@ export function getCouncilSnapshot() {
         opponents: [...bill.opponents],
         affordable: canAfford(bill.cost),
         onDocket: council.docket.some(entry => entry.billId === bill.id),
+        enactedOn: Array.isArray(council.enactedBills) && council.enactedBills.includes(bill.id),
         proposable: !state.hasStarted ? false : council.lastProposalYear !== year &&
-            council.docket.length < COUNCIL_DOCKET_LIMIT && !council.docket.some(entry => entry.billId === bill.id)
+            council.docket.length < COUNCIL_DOCKET_LIMIT && !council.docket.some(entry => entry.billId === bill.id) &&
+            !(Array.isArray(council.enactedBills) && council.enactedBills.includes(bill.id))
     }));
     return {
         ...council,

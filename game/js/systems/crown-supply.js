@@ -66,6 +66,7 @@ export function createCrownSupplyState() {
         lastHousingYear: 0,
         lastGrainBought: 0,
         lastGrainCost: 0,
+        lastGrainReason: "",
         lastWaterworksCost: 0,
         history: []
     };
@@ -102,6 +103,7 @@ export function normalizeCrownSupplyState(input = state.crownSupply) {
         lastHousingYear: integer(source.lastHousingYear, 0),
         lastGrainBought: integer(source.lastGrainBought, 0),
         lastGrainCost: integer(source.lastGrainCost, 0),
+        lastGrainReason: typeof source.lastGrainReason === "string" ? source.lastGrainReason.slice(0, 160) : "",
         lastWaterworksCost: integer(source.lastWaterworksCost, 0),
         history: (Array.isArray(source.history) ? source.history : []).map(normalizeHistoryEntry).filter(Boolean).slice(0, CROWN_SUPPLY_HISTORY_LIMIT)
     };
@@ -349,6 +351,7 @@ export function getCrownSupplySnapshot() {
         housingUpgrades: supply.housingUpgrades,
         lastGrainBought: supply.lastGrainBought,
         lastGrainCost: supply.lastGrainCost,
+        lastGrainReason: supply.lastGrainReason || "",
         lastWaterworksCost: supply.lastWaterworksCost,
         history: supply.history.slice(0, 8)
     };
@@ -361,14 +364,25 @@ function record(entry) {
     return entry;
 }
 
+// Why a contract bought nothing. A signed contract that delivers no grain used
+// to say only "0 FOOD FOR 0 GOLD", which reads as a broken button; the player
+// needs the reason, not a pair of zeros.
+function grainBlockedCopy(result) {
+    if (result.blocked === "payroll-reserve") return "THE PAYROLL RESERVE KEEPS " + result.reserved + " GOLD";
+    if (result.blocked === "route-stock") return "NO OPEN ROUTE HAS GRAIN IN STOCK";
+    if (result.blocked === "treasury") return "THE TREASURY CANNOT PAY FOR ONE CART";
+    return "NO CART COULD BE FILLED";
+}
+
 function buyFoodToTarget(target) {
     let remaining = Math.max(0, Math.ceil(target - (Number(state.resources.food) || 0)));
-    if (remaining <= 0) return { bought: 0, cost: 0 };
+    if (remaining <= 0) return { bought: 0, cost: 0, blocked: "already-filled", reserved: 0, short: 0 };
     const supply = ensureCrownSupply();
     const contract = grainContract(supply.grainLevel);
     const partners = nonWarPartners().sort((a, b) => Number(b.stock.food) - Number(a.stock.food));
     let bought = 0;
     let cost = 0;
+    let blocked = "";
     // Never spend the garrison's payroll on grain. Without this reserve the
     // contract emptied the treasury, soldiers deserted, and the war front
     // turned a food policy into a game-over.
@@ -385,10 +399,10 @@ function buyFoodToTarget(target) {
             if (remaining <= 0) break;
             const stock = Math.max(0, Math.floor(Number(partner.stock.food) || 0));
             const quantity = Math.min(25, remaining, stock);
-            if (quantity <= 0) continue;
+            if (quantity <= 0) { if (!blocked) blocked = "route-stock"; continue; }
             const price = Math.ceil(quantity * contract.price);
-            if (spent + price > budget) break;
-            if ((Number(state.resources.gold) || 0) < price) break;
+            if (spent + price > budget) { if (!blocked) blocked = "payroll-reserve"; break; }
+            if ((Number(state.resources.gold) || 0) < price) { if (!blocked) blocked = "treasury"; break; }
             addResource("gold", -price);
             addResource("food", quantity);
             partner.stock.food = stock - quantity;
@@ -407,7 +421,12 @@ function buyFoodToTarget(target) {
         }
         if (!boughtThisPass) break;
     }
-    return { bought, cost };
+    return {
+        bought, cost,
+        blocked: bought > 0 ? "" : (blocked || "route-stock"),
+        reserved: payrollReserve,
+        short: Math.max(0, Math.ceil(remaining))
+    };
 }
 
 export function setGrainContract(level) {
@@ -427,9 +446,18 @@ export function setGrainContract(level) {
     const result = buyFoodToTarget(getCrownGrainTarget(next));
     supply.lastGrainBought = result.bought;
     supply.lastGrainCost = result.cost;
+    supply.lastGrainReason = result.bought > 0 ? "" : grainBlockedCopy(result) + " · " + result.short + " FOOD STILL SHORT";
     record({ year: currentYear(), tick: currentTick(), grainLevel: next, grainBought: result.bought, grainCost: result.cost, waterworksLevel: supply.waterworksLevel, waterworksCost: 0, housingUpgrades: 0 });
-    addLog("GRAIN CONTRACT " + next + " OPENED · " + result.bought + " FOOD FOR " + result.cost + " GOLD", "#d8c18a", "economy");
-    return { ok: true, message: "Grain contract " + next + " opened", bought: result.bought, cost: result.cost, snapshot: getCrownSupplySnapshot() };
+    addLog(result.bought > 0
+        ? "GRAIN CONTRACT " + next + " OPENED · " + result.bought + " FOOD FOR " + result.cost + " GOLD"
+        : "GRAIN CONTRACT " + next + " OPENED · NO GRAIN BOUGHT · " + supply.lastGrainReason, "#d8c18a", "economy");
+    return {
+        ok: true,
+        message: result.bought > 0
+            ? "Grain contract " + next + " opened"
+            : "Grain contract " + next + " opened, but no grain was bought: " + supply.lastGrainReason,
+        bought: result.bought, cost: result.cost, snapshot: getCrownSupplySnapshot()
+    };
 }
 
 export function setWaterworks(level) {

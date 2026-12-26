@@ -242,3 +242,39 @@ test("the nested DTO survives JSON save normalization without a schema change", 
     assert.equal(restored.counters.votes, 1);
     assert.equal(JSON.parse(JSON.stringify(normalizeGovernment(state.government))).council.counters.votes, 1);
 });
+
+// A bill already on the statute book cannot be enacted again: without this the
+// same bill could be proposed and passed every year and its effect stacked
+// without limit, which the docket guards alone never stopped.
+test("an enacted bill leaves the statute book and cannot be proposed again", () => {
+    startedRealm();
+    const bill = proposeBill("bread-ordinance");
+    lobbyBill("bread-ordinance");
+    state.year = 3;
+    const vote = callCouncilVote(bill.id);
+    assert.equal(vote.ok, true, vote.reason || "the session must resolve");
+    if (!state.government.council.enactedBills.includes("bread-ordinance")) {
+        // A rejected bill stays proposable; rerun the session until it passes.
+        let guard = 0;
+        while (!state.government.council.enactedBills.includes("bread-ordinance") && guard++ < 12) {
+            state.year += 1;
+            const again = proposeCouncilBill("bread-ordinance");
+            if (!again.ok) break;
+            lobbyCouncilBill("bread-ordinance");
+            state.year += 1;
+            callCouncilVote(again.bill.id);
+        }
+    }
+    const council = state.government.council;
+    assert.ok(council.enactedBills.includes("bread-ordinance"), "the statute book must record the enacted bill");
+    state.year += 5;
+    const blocked = proposeCouncilBill("bread-ordinance");
+    assert.equal(blocked.ok, false);
+    assert.equal(blocked.reason, "bill-already-enacted");
+    const snapshot = getCouncilSnapshot();
+    const row = snapshot.bills.find(entry => entry.id === "bread-ordinance");
+    assert.equal(row.enactedOn, true);
+    assert.equal(row.proposable, false);
+    const reloaded = normalizeCouncilState(council);
+    assert.ok(reloaded.enactedBills.includes("bread-ordinance"), "the statute book survives normalization");
+});

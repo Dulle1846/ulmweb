@@ -341,3 +341,22 @@ test("without a grain contract the commissary leaves stores and the save shape a
     assert.equal(getCrownSupplySnapshot().commissary.foodGoods.grain, 20);
     assert.equal(getCrownSupplySnapshot().commissary.foodGoods.bread, 20);
 });
+
+test("a grain contract that cannot buy says why instead of two zeros", () => {
+    fixture();
+    // The crown keeps a payroll reserve of 60 gold plus 8 per soldier, so a
+    // treasury of 90 can sign a contract but cannot pay for one cartload.
+    state.resources.gold = 90;
+    state.resources.food = 10;
+    setGrainContract(1);
+    const snapshot = getCrownSupplySnapshot();
+    assert.equal(snapshot.lastGrainBought, 0, "an unaffordable cart must buy nothing");
+    assert.ok(/PAYROLL RESERVE/.test(snapshot.lastGrainReason),
+        "the reason must name the payroll reserve: " + snapshot.lastGrainReason);
+    assert.ok(/FOOD STILL SHORT/.test(snapshot.lastGrainReason),
+        "the reason must say how much food is still short");
+    const line = state.eventLog.find(entry => /GRAIN CONTRACT 1 OPENED/.test(entry.text));
+    assert.ok(line, "the contract must still be logged");
+    assert.ok(!/0 FOOD FOR 0 GOLD/.test(line.text), "the log must not read 0 FOOD FOR 0 GOLD: " + line.text);
+    assert.ok(/NO GRAIN BOUGHT/.test(line.text), "the log must say no grain was bought");
+});

@@ -337,11 +337,16 @@ function finalizeBiomePanel(atlas, captured) {
     return { atlas, season, regions };
 }
 
+// A realm in its founding moment has no atlas yet, but the panel used to tell
+// that player to start or load a realm, which reads as a broken panel. Say what
+// is actually true in either state: the atlas comes with the realm map.
+const BIOME_ATLAS_PENDING_NOTE = '<p class="command-note">No biome atlas yet. It is drawn with the realm map when a realm is founded or loaded.</p>';
+
 export function renderBiomePanel() {
     const prepared = prepareBiomePanel();
     if (!prepared) {
-        return intro("THE LIVING LAND", "Biome atlas", "The atlas is generated with the realm. Start or load a realm to survey its resources and wildlife.") +
-            '<p class="command-note">No biome data is available in this session.</p>';
+        return intro("THE LIVING LAND", "Biome atlas", "The atlas is generated with the realm. It appears as soon as the realm has its first map, and then it records its resources and wildlife.") +
+            BIOME_ATLAS_PENDING_NOTE;
     }
     const { atlas, season, regions } = prepared;
     return '<div data-biome-header>' + panelHeader(atlas, season) + '</div>' +
@@ -393,8 +398,8 @@ export function renderBiomePanelParts(panel) {
             const data = late.prepared;
             return data
                 ? '<div data-biome-header>' + panelHeader(data.atlas, data.season) + '</div>'
-                : intro("THE LIVING LAND", "Biome atlas", "The atlas is generated with the realm. Start or load a realm to survey its resources and wildlife.") +
-                    '<p class="command-note">No biome data is available in this session.</p>';
+                : intro("THE LIVING LAND", "Biome atlas", "The atlas is generated with the realm. It appears as soon as the realm has its first map, and then it records its resources and wildlife.") +
+                    BIOME_ATLAS_PENDING_NOTE;
         },
         ...Array.from({ length: frontierSummaryStream.count }, (_, index) => () => {
             frontierSummaryStream.step(index);

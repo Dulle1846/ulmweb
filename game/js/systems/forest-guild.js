@@ -532,17 +532,26 @@ export function updateForestGuild() {
     if (!expired.length) return caravanChanged;
     for (const entry of expired) {
         guild.active = guild.active.filter(active => active.id !== entry.id);
+        // A lapse is the only place a player can lose a guild tier without
+        // asking for it, so the line has to say what was lost and what wins it
+        // back; otherwise renown sinks in the log with no way to read why.
+        const tierBeforeLapse = forestGuildTierFor(guild.renown);
         guild.renown = Math.max(0, guild.renown - 3);
+        const tierAfterLapse = forestGuildTierFor(guild.renown);
         guild.expired += 1;
         remember(guild, entry, "expired");
         const def = INDUSTRY_GOODS[entry.good];
         const patron = patronFor(entry.patronId);
         guild.lastEvent = {
             kind: "expired", tick: now, good: entry.good, quantity: entry.quantity,
-            patronId: entry.patronId, tier: forestGuildTierFor(guild.renown).tier,
+            patronId: entry.patronId, tier: tierAfterLapse.tier,
         };
+        const tierLoss = tierAfterLapse.tier < tierBeforeLapse.tier
+            ? " · GUILD RANK DOWN TO " + String(tierAfterLapse.title || "JOURNEYMEN").toUpperCase()
+            : "";
         addLog("FOREST GUILD COMMISSION LAPSED · " + (def?.label || entry.good).toUpperCase() +
-            " FOR THE " + (patron?.name || "FOREST GUILD").toUpperCase() + " · RENOWN -3", "#b78b63", "economy");
+            " FOR THE " + (patron?.name || "FOREST GUILD").toUpperCase() + " · RENOWN -3" + tierLoss +
+            " · A DELIVERED COMMISSION WINS IT BACK", "#b78b63", "economy");
     }
     applyPoliticalEffects({ guilds: -0.4 * expired.length, legitimacy: -0.15 * expired.length });
     fillBoard(guild);

@@ -23,6 +23,18 @@ export function setupInput(){
     const cardContainer=document.getElementById("card-container");
     const dragGhost=document.getElementById("card-drag-ghost");
     const placementStatus=document.getElementById("placement-status");
+    // The placement banner is hidden below 560 px (css/hud-v3.css), so on a
+    // phone the outcome of a road or building tap reached the player only as a
+    // small tile change. Write the banner as before, and repeat the same words
+    // as a toast whenever the banner is not on screen.
+    function announcePlacement(text,valid){
+        if(placementStatus){
+            placementStatus.textContent=text;
+            if(valid===undefined)delete placementStatus.dataset.valid;
+            else placementStatus.dataset.valid=String(Boolean(valid));
+        }
+        if(!placementStatus||placementStatus.offsetParent===null)showToast(text);
+    }
     let isPanning=false,pointerMoved=false,lastX=0,lastY=0,startX=0,startY=0;
     let cardPointerId=null,lastPinchDistance=0,cardPreviewFrame=0,pendingCardPointer=null,lastRoadTileKey=null;
     // Keyboard panning ends after the last key, not on pointerup. One timer
@@ -575,14 +587,14 @@ export function setupInput(){
         if(result.ok){
             const count=document.getElementById("road-count");
             if(count&&!result.upgraded)count.textContent=String(Math.max(0,Number(count.textContent||0)+(type==="remove"?-1:1)));
-            if(placementStatus)placementStatus.textContent=type==="remove"?"ROAD REMOVED · "+x+", "+y:result.structure==="bridge"?"BRIDGE PLACED · "+x+", "+y:type.toUpperCase()+" ROAD PLACED · "+x+", "+y;
+            announcePlacement(type==="remove"?"ROAD REMOVED · "+x+", "+y:result.structure==="bridge"?"BRIDGE PLACED · "+x+", "+y:type.toUpperCase()+" ROAD PLACED · "+x+", "+y);
             renderUI();
             // The road condition block is built with the road category, so it
             // kept saying NO ROADS after the first tile until the panel was
             // reopened. Tell it the network changed.
             window.dispatchEvent(new CustomEvent("kac:roads-changed"));
         }else if(result.reason!=="Road already exists here"){
-            if(placementStatus)placementStatus.textContent=result.reason.toUpperCase();
+            announcePlacement(String(result.reason||"THE ROAD COULD NOT BE LAID THERE").toUpperCase(),false);
         }
     }
     function planRoadRouteAt(tx,ty){
@@ -633,7 +645,7 @@ export function setupInput(){
             // must say why no site opened instead of silently doing nothing.
             if(state.directBuildType){
                 showToast("RESUME THE REALM TO PLACE THE BUILDING");
-                if(placementStatus){placementStatus.textContent="RESUME THE REALM TO PLACE THE BUILDING";delete placementStatus.dataset.valid;}
+                announcePlacement("RESUME THE REALM TO PLACE THE BUILDING");
                 return;
             }
             if(state.currentCard&&window.matchMedia?.("(max-width: 640px), (pointer: coarse)").matches){
@@ -660,12 +672,9 @@ export function setupInput(){
                     }
                 }
             }
-            if(placementStatus){
-                placementStatus.textContent=result.ok
-                    ?(nearby?"SITE TAKEN · BUILT NEARBY · ":"")+constructionStatus(result.entity)+" · SITE AT "+tx+", "+ty+" · CLICK ANOTHER DRY SITE"
-                    :String(result.reason||"SITE REJECTED").toUpperCase();
-                placementStatus.dataset.valid=String(Boolean(result.ok));
-            }
+            announcePlacement(result.ok
+                ?(nearby?"SITE TAKEN · BUILT NEARBY · ":"")+constructionStatus(result.entity)+" · SITE AT "+tx+", "+ty+" · CLICK ANOTHER DRY SITE"
+                :String(result.reason||"SITE REJECTED").toUpperCase(),result.ok);
             if(result.ok){addBuildFeedback(result.entity);renderUI();}
             return;
         }
