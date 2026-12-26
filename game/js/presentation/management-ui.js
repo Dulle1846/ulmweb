@@ -2889,7 +2889,25 @@ $("command-panel-content")?.addEventListener("click",e=>{
  $("command-panel-content")?.addEventListener("input",e=>{
   if(e.target.id==="building-search"){
    const query=e.target.value.trim().toLowerCase();
-   document.querySelectorAll(".building-record").forEach(record=>record.classList.toggle("is-filtered",query&&!record.dataset.buildingName.includes(query)));
+   let shown=0;
+   document.querySelectorAll(".building-record").forEach(record=>{
+    const hidden=Boolean(query)&&!record.dataset.buildingName.includes(query);
+    record.classList.toggle("is-filtered",hidden);
+    if(!hidden)shown++;
+   });
+   // A filter that matches nothing left a blank register with no word about
+   // why, which reads as a broken panel. Say so once, under the register.
+   const register=document.querySelector(".building-register");
+   if(register){
+    let empty=register.nextElementSibling?.classList?.contains("building-filter-empty")?register.nextElementSibling:null;
+    if(!empty){
+     empty=document.createElement("p");
+     empty.className="command-note building-filter-empty";
+     empty.textContent="No structure matches this filter. Clear the box to see every structure again.";
+     register.insertAdjacentElement("afterend",empty);
+    }
+    empty.hidden=shown>0;
+   }
   }
   if(e.target.id==="timeline-year-range"){
    const previousYear=getTimelineView().year;

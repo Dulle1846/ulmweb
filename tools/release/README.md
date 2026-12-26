@@ -10,9 +10,10 @@ Current state (26 December 2026): the roles below describe the last closed
 the branch merged `3b12bc25` (ageing-year household repair and the 44 px notice
 close) with `fa60eca2`, re-anchored the spec audit at `2c3bbb7b` and staged the
 live-capture gate at `d3ec3fa4`. The staging marker is now scoped: it names
-`stagedCommit` `995c0714` and `stagedRuntimeHash`
-`8c252b6fc938dd01481453cd597b101f9eca2cdf46f91d07f2f4eb00aa306ef0`, the runtime
-tree that also holds the save-format commits `8449271b` and `995c0714`. Staging
+`stagedCommit` `65bf1a6d` and `stagedRuntimeHash`
+`433fe459f57b9db56d54c0220663a9e9e5ad336762f75061a888230aa1a0742c`, the runtime
+tree that also holds the save-format commits `8449271b` and `995c0714`, the save
+chip grace window `65bf1a6d` and the building-filter empty state recorded with it. Staging
 stays on only while the current source runtime matches that hash, so any later
 commit that changes a shipped runtime file turns the strict gate back on until a
 closing register is written for the new tree. The live captures for the staged
