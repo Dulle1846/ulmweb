@@ -15,9 +15,11 @@ New tests added by this pass:
   interleaved and abandoned builders, the chunk ID cache bound, far-region
   provinces, the 48-province cap, the 8,192-chunk cap after a live reveal, the
   512-region exploration atlas and the collision bucket key.
-- `tests/world/prompt8-stress.test.js` (3 tests): the 32 → 64 → 128 → 256 chunk
+- `tests/world/prompt8-stress.test.js` (4 tests): the 32 → 64 → 128 → 256 chunk
   ladder across four cardinal arms and two diagonal arms with a reverse-order
-  checksum pass, 10,000 scattered chunk IDs, and 600 persisted changed chunks
+  checksum pass, 10,000 scattered chunk IDs, all 14 climates × 2 seeds
+  (14 of 14 distinct chunk checksums, dominant biomes steppe, taiga, tundra,
+  snow, desert, meadow and forest), and 600 persisted changed chunks
   with two hydrations and a one-chunk incremental rewrite.
 
 ## Defects found and fixed
@@ -113,6 +115,34 @@ New tests added by this pass:
 - 600 changed chunks (two entities, a road tile and tree data each): persist,
   two hydrations with identical checksums, a duplicate save is skipped
   (`reused 600`), a one-chunk change rewrites exactly 1 record and reuses 599.
+
+## Live runs and measurements (shared 4-CPU VM, headless Chromium)
+
+All runs below loaded `https://kings-and-cards.pages.dev` through the real
+player UI (`tests/browser/p4-player-playtest.mjs`,
+`tests/browser/p4-chunk-streaming-proof.mjs`). Artifacts live under
+`artifacts/p8-audit/`.
+
+| Run | Served commit | Profile | Result |
+|---|---|---|---|
+| `play-desktop/desktop.json` | `b2060dbd` | 1440 × 900, DPR 1, CPU 1×, budget 55 ms / 100 | **ok** — frame p50 16.7 ms, p95 50 ms, draw p95 6.7 ms, 41 long tasks (40 pan, 1 minimap); legs east 289, north 222, west 511, south 444 tiles; 328 chunks generated, 321 unloaded, 321 durable writes, 29 durable hits; home button and key return to the keep; 32 flicker samples, 0 black or white cells; 0 page errors, 0 console errors; 7 screenshots |
+| `play-mobile-low/mobile-low.json` | `b2060dbd` | 600 × 900, DPR 2, CPU 4×, render scale 70, software canvas, budget 55 ms / 50 | **functional part ok, budget failed on this VM** — p50 33.3 ms (30 Hz base cadence), p95 83.3 ms, 125 long tasks (pan 79, settle 24, minimap 22), draw p95 17.8 ms; legs 295 / 227 / 522 / 454 tiles; 248 generated, 231 unloaded, 231 durable writes, 19 durable hits; 0 page or console errors; 9 screenshots. The same throttled profile passed on this VM in earlier sessions (p95 ≤ 50 ms) when the host was idle; the 30 Hz base cadence is host CPU contention, not draw cost (draw p95 17.8 ms < 33.3 ms frame period). |
+| `stream-canonical/proof.json` | `b2060dbd` | 600 × 900, DPR 2, CPU 4×, software canvas | **functional part ok, budget failed on this VM** — 4 legs settled (east 15,364 ms, then 5,445 / 4,211 / 1,229 ms), all lifecycle states seen; p50 33.3 ms, p95 100 ms, 217 long tasks; 6 screenshots |
+
+The authoritative low-end proof is the repository's CI guard
+(`.github/workflows/game-browser-e2e.yml`, job "Low-end frame and long-task
+guard"): it completed **success** on `32542b78` (check run 160581372963,
+2026-12-26 11:02 UTC), the runtime tree described here. Its JSON numbers are
+not public without GitHub admin rights; the local numbers above are what this
+VM measured.
+
+A `npm test` run on `32542b78` failed one test:
+`tests/spec/spec-audit.test.js` (generated `sourceHash 6eeacf27…` vs live
+`580588ba…`) because the audit in `32542b78` was generated on the clean
+`af147849` tree and the documentation edits of `32542b78` were made after that
+run. The audit is regenerated on the release tree in the next commit
+(`working-tree-on-base`, evidence commit `32542b78`); the normalised runtime
+hash stays `66490e829e67d0ce44e1df1bf4511aa5805163cb6e4e6c304002919559a1918d`.
 
 ## Audit notes (not changed)
 

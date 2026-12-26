@@ -20,7 +20,7 @@ import {
 import {
     createChunkPersistence, createMemoryChunkDriver,
 } from "../../js/world/chunk-persistence.js";
-import { resolveWorldDimensions } from "../../js/world/terrain-model.js";
+import { CLIMATES, normalizeWorldOptions, resolveWorldDimensions, seaLevelFor } from "../../js/world/terrain-model.js";
 
 function seedWorld(seed = 424242) {
     resetState();
@@ -115,6 +115,37 @@ test("10,000 scattered chunk IDs are unique, canonical and reversible", () => {
         if (index % 97 === 0) assert.deepEqual(parseChunkId(id), { cx, cy });
     }
     assert.equal(ids.size, 10_000);
+});
+
+test("every climate and seed generates its own deterministic chunk", (t) => {
+    const climates = CLIMATES.map(entry => entry.id);
+    assert.equal(climates.length, 14);
+    const checksums = new Map();
+    const biomes = new Set();
+    for (const climate of climates) {
+        for (const seed of [424242, 31337]) {
+            seedWorld(seed);
+            state.worldOptions = normalizeWorldOptions({
+                size: "standard", shape: "continent", climate,
+                landmass: 50, ruggedness: 55, forests: 52, water: 48, fertility: 55, resources: 50,
+                mountains: 55, rivers: 50, lakes: 50, coastline: 50, snow: 50, wetlands: 50, aridity: 50,
+            });
+            state.seaLevel = seaLevelFor(state.worldOptions);
+            const chunk = generateFrontierChunk(37, -41);
+            checksums.set(climate + ":" + seed, chunk.checksum);
+            if (seed === 424242) biomes.add(climate + ":" + chunk.summary.dominantBiome);
+        }
+    }
+    for (const climate of climates) {
+        assert.notEqual(checksums.get(climate + ":424242"), checksums.get(climate + ":31337"), climate + " ignored the seed");
+    }
+    const firstSeed = climates.map(climate => checksums.get(climate + ":424242"));
+    const distinct = new Set(firstSeed).size;
+    t.diagnostic(`climates: ${climates.length}, distinct chunk checksums: ${distinct}, dominant biomes: ${[...new Set([...biomes].map(row => row.split(":")[1]))].join(", ")}`);
+    assert.equal(distinct, climates.length, "each of the 14 climates must shape the sampled chunk differently");
+    // A second seed of the same climate repeats its own payload exactly.
+    const first = generateFrontierChunk(37, -41).checksum;
+    assert.equal(first, checksums.get(climates[climates.length - 1] + ":31337"));
 });
 
 // ── durable chunk storage at 600 changed chunks ───────────────────────────
