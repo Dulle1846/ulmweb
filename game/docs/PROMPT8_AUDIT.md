@@ -1,0 +1,147 @@
+# Prompt 8 — Infinite World Audit
+
+Independent audit of the Infinite-World implementation after Prompts 1–7. This
+pass did not trust the earlier proofs: every contract below was re-derived from
+the shipped modules by a probe or by a test that runs in `npm test`.
+
+Baseline on the audited tree (`b2060dbd`): `npm test` = 2,357 tests, 2,356
+pass, 1 skipped (the live-capture register test), 0 fail.
+
+New tests added by this pass:
+
+- `tests/world/prompt8-audit.test.js` (10 tests): IDs over 14,641 chunk
+  coordinates and the guard edges, seed and generator-version payloads, seam
+  continuity of height, water, rivers, lakes and biomes across 13 chunk borders,
+  interleaved and abandoned builders, the chunk ID cache bound, far-region
+  provinces, the 48-province cap, the 8,192-chunk cap after a live reveal, the
+  512-region exploration atlas and the collision bucket key.
+- `tests/world/prompt8-stress.test.js` (3 tests): the 32 → 64 → 128 → 256 chunk
+  ladder across four cardinal arms and two diagonal arms with a reverse-order
+  checksum pass, 10,000 scattered chunk IDs, and 600 persisted changed chunks
+  with two hydrations and a one-chunk incremental rewrite.
+
+## Defects found and fixed
+
+1. **A far frontier province was returned but never saved.**
+   `normalizeFrontierProvinces` dropped every region beyond ±128 regions
+   (tile 33,024), while the chunk guard allows ±31,250 chunks (±1,000,000
+   tiles). `discoverFrontierPolities` counted the province as added and
+   `ensureFrontierProvinceForChunk` returned the freshly built province even
+   though the list had just dropped it, so the court, its materialised seat and
+   its diplomacy record vanished on reload. Probe before the fix: region
+   `fr:200:0` gave `added 1, stored 0`, and the direct court request returned
+   `fr:200:0` with `persisted? false`. Fixed with
+   `MAX_FRONTIER_REGION = Math.ceil(MAX_CHUNK_COORD / REGION_CHUNKS)` (3,907)
+   in `js/systems/frontier-polities.js`; a key outside the chunk guard
+   (`fr:99999:0`) is still refused by the normaliser. Tests: "a frontier
+   province in a far region persists through normalise, validate and reload"
+   and "the 48-province cap stops new frontier kingdoms at the limit and keeps
+   the first 48".
+
+2. **Collision buckets aliased at far coordinates.**
+   `js/world/entities.js` keyed the building collision grid with
+   `(gx + 2048) * 4096 + (gy + 2048)` and no range guard. Beyond ±2,048 cells
+   (±8,192 tiles) every far cell folded into a shared bucket, so overlap
+   queries at the far frontier scanned every building on aliased cells (results
+   stayed correct only because the AABB test runs on every bucket entry).
+   Fixed with `collisionCellKey(gx, gy)`: offset 260,000, stride 520,000, which
+   stays a safe integer and is injective over the ±250,007 cells a scaled
+   footprint at the world guard can reach. Test: "collision buckets stay unique
+   across the whole coordinate guard" (dense block at cell 249,900–250,007,
+   108 × 108 distinct keys).
+
+## The 21 required test areas
+
+| Area | Where it is proven |
+|---|---|
+| Coordinate conversion | `tests/world/coordinates.test.js`; `prompt8-audit.test.js` "chunk and tile IDs stay unique..." (origin + local = tile, bit order) |
+| Negative chunk coordinates | `coordinates.test.js`; `geography-generation.test.js`; `prompt8-audit.test.js` IDs test (tiles ±40, chunk ±60) |
+| Unique chunk IDs | `prompt8-audit.test.js` (14,641 plus guard edges, round trip); `prompt8-stress.test.js` (10,000 scattered IDs) |
+| Deterministic generation | `chunk-builder.test.js`; `geography-generation.test.js`; `prompt8-audit.test.js` "full chunk payloads change with the seed..." |
+| Same generation in another load order | `geography-generation.test.js`; `prompt8-audit.test.js` interleaved builders; `prompt8-stress.test.js` reverse pass over 256 chunks |
+| Seed differences | `prompt8-audit.test.js` (three seeds, three chunks, full checksums); `geography-generation.test.js`; `geology.test.js` |
+| Generator versions | `geography-generation.test.js`; `prompt8-audit.test.js` (version 1 and 2 payloads differ; version stamped on the chunk) |
+| Seamless chunk boundaries | `geography-generation.test.js` (height, moisture, temperature); `prompt8-audit.test.js` seam test (five fields across 13 borders) |
+| Water continuity | `prompt8-audit.test.js` seam test: water flips on borders 3 vs 3 sixteen tiles inside; each coast flip within 0.0004 of sea level |
+| River continuity | `prompt8-audit.test.js` seam test: border jump never exceeds the in-chunk jump (river 0.041 vs 0.136; lake 0.005 vs 0.490) |
+| Biome continuity | `prompt8-audit.test.js` seam test (biome flips 3 vs 3 inside); `transition-biomes.test.js`; `world-content.test.js` |
+| Chunk lifecycle | `chunk-streamer.test.js`; `chunk-streamer-audit.test.js` a–g; `chunk-streamer-recovery.test.js` |
+| Parallel generation requests | `chunk-streamer.test.js` (no duplicate jobs); `prompt8-audit.test.js` (four builders advanced round-robin in 0.2 ms slices match the sync generator); `chunk-persistence.test.js` (parallel save requests serialised) |
+| Abort and resume | `prompt8-audit.test.js` (a builder abandoned after one 0.2 ms slice leaves no shared state; the next build is exact); `chunk-streamer-recovery.test.js` (worker crash, worker error, pool teardown); `chunk-persistence.test.js` (transaction abort and crash rollback) |
+| Memory consistency | `chunk-streamer-audit.test.js` audit c (bounded records, durable limit); `prompt8-audit.test.js` (chunk ID cache past its 4,096-entry bound) |
+| Save migration | `persistence.test.js`; `tests/core/save-infinite.test.js`; `world-envelope.test.js`; `frontier.test.js` (schema 16 → 17) |
+| Data corruption | `chunk-persistence.test.js` (quarantine, missing neighbours, crash rollback); `persistence.test.js` (backup fallback); `save-infinite.test.js` |
+| Entity identity | `entity-identity.test.js`; `frontier-materialization.test.js`; `entity-capacity.test.js` |
+| Pathfinding | `tests/simulation/pathfinding.test.js`; `living-frontier.test.js` (global router, cross-border villagers, bridges) |
+| Simulation of unloaded chunks | `regional-simulation.test.js` (yearly slices, skip loaded chunks, wildlife, round trip); `frontier-materialization.test.js`; `living-frontier.test.js` |
+| Resource changes | `regional-simulation.test.js`; `world-envelope.test.js`; `frontier-materialization.test.js`; `chunk-persistence.test.js` |
+| Long-term stability | `long-simulation.test.js`; `long-campaign.test.js` (25 years); `tests/core/save-size-budget.test.js`; `scripts/endurance-60y.mjs`; `scripts/biome-frontiers-soak.mjs` |
+
+## Real limits (measured and enforced)
+
+| Limit | Value | Enforcement and player-visible result |
+|---|---|---|
+| World coordinate guard | ±1,000,000 tiles, chunks ±31,250 | `js/world/coordinates.js`; camera clamps there; IDs refuse anything outside |
+| Saved explored chunks | 8,192 (8.4 million tiles) | `js/world/frontier.js`; the live reveal keeps adding, then the save refuses with `FrontierSaveLimitError` code `FRONTIER_SAVE_LIMIT` ("a save holds at most 8192") in the dock status chip; nothing is truncated. Test: 8,192 chunks save and restore, the next live reveal makes the save refuse |
+| Frontier provinces | 48 per realm (one per discovered 8 × 8 chunk region, 256 × 256 tiles) | `FRONTIER_PROVINCE_LIMIT` in `js/systems/frontier-polities.js`; the World Map shows "FRONTIER CROWNS & PROVINCES n / 48 DISCOVERED"; a 49th direct court request returns `null`. A straight walk reaches 48 regions after about 12,288 tiles |
+| Province region key | ±3,907 regions (= chunk guard ÷ 8) | `MAX_FRONTIER_REGION`; anything outside is dropped by the normaliser |
+| Exploration atlas | 512 regions (64 × 64 tiles) and 768 sites | `MAX_REGIONS`, `MAX_SITES` in `js/systems/exploration.js`; the 513th charter expedition returns `{ ok: false, reason: "atlas-full" }` and no region record is created |
+| Regional simulation ledger | 4,096 chunks | `REGIONAL_CHUNK_LIMIT` in `js/systems/regional-simulation.js`; later chunks get no regional record and stay on the pure generator |
+| Global chunk router | 6,000 A* nodes per attempt; coarse grid ≤ 250,000 cells; adaptive step 8–128 tiles | `js/simulation/chunk-navigation.js`; deep water returns `NO_ROUTE`; a probe route 2,000 tiles diagonal on land took 1,030 nodes and 217 ms; a 2,000,001-tile target is refused by the coordinate guard |
+| Streamer caches | device-profile limits (records, data cache, durable cache, queue) | `js/world/chunk-streamer.js`; `chunk-streamer-audit.test.js` audit c proves eviction persists first and stays within the record limit |
+| Legacy heartland | the old `worldW` × `worldH` rectangle keeps its baked land | `js/world/frontier.js`; the frontier blends over 32 tiles beyond it, then runs on the open generator |
+
+## Observed behaviour of the fixed limits
+
+- A save at 8,192 explored chunks round-trips every explored bit and
+  the 8,193rd live reveal turns the next save into a named error (test above).
+- `discoverFrontierPolities` adds at most 48 provinces from 60 explored
+  regions (223 ms in the probe for 48 provinces on the shared runner);
+  `normalizeFrontierProvinces` keeps all 48 and `validateFrontierProvincesSnapshot`
+  accepts them.
+- The exploration atlas accepted 512 `chart` expeditions and refused the 513th
+  with `atlas-full`; the 513th region is not in the ledger and the serialised
+  ledger still validates.
+
+## Stress ladder results (shared 4-CPU runner, seeded 424242)
+
+- 32 chunks: 1,422 ms; 64: 1,885 ms; 128: 3,380 ms; 256: 7,368 ms (28.8 ms per
+  chunk); reverse-order regeneration of all 256: 6,256 ms, 0 checksum
+  differences, more than 200 distinct checksums.
+- 10,000 scattered chunk IDs between −30,000 and 30,000: all unique, canonical
+  and reversible.
+- 600 changed chunks (two entities, a road tile and tree data each): persist,
+  two hydrations with identical checksums, a duplicate save is skipped
+  (`reused 600`), a one-chunk change rewrites exactly 1 record and reuses 599.
+
+## Audit notes (not changed)
+
+- Two expedition ledgers exist: the legacy `state.expeditions` (finite-box
+  sites in `js/systems/expeditions.js`) and the frontier
+  `state.exploration.expeditions` (`js/systems/exploration.js`). Both are
+  saved and validated; the legacy panel cannot target frontier sites. Merging
+  them would touch the save schema and the panel contracts, so it is left as a
+  follow-up.
+- `frontierRiverPathsForChunk` (`js/world/frontier.js`, commented "for future
+  worker transport") has no caller in `js/`. Several `chunk-persistence.js`
+  exports (`chunkPersistenceSnapshot`, `takeDirtyChunkKeys`,
+  `dirtyChunkCount`, `getLastChunkPersist`, `getLastChunkRestore`) are read
+  only by tests and diagnostics. They are kept: deleting a public surface to
+  tidy an audit is a separate change.
+- Determinism probe: no `Math.random` or `Date.now` in the world, chunk or
+  regional generation path. `Math.random` appears only for a fresh random
+  world seed (`js/world/world.js`), a profile id (`persistence.js`), the grove
+  generator without a seed, and ambience audio.
+- The world-name/exploration landscape rule is a 64-tile region
+  (`REGION_CHUNKS = 2` in `js/world/world-content-data.js`); the polity region
+  is 256 tiles (`REGION_CHUNKS = 8` in `js/systems/regional-simulation.js`).
+  The two are different grids on purpose and do not share a record.
+
+## Commands
+
+```bash
+cd game
+node --test tests/world/prompt8-audit.test.js tests/world/prompt8-stress.test.js
+npm test
+npm run spec:audit
+```

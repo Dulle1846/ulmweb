@@ -277,7 +277,9 @@ actions use visible buttons in the command deck
 normalize, restore and validation live in `js/systems/exploration.js` and are
 wired through `js/core/save-runtime.js` and `js/core/save-validation.js`.
 Malformed, oversized or unsupported ledgers are rejected before restore; valid
-ledgers are capped and sanitised on load. Older saves without the field open
+ledgers are capped at 512 regions and 768 sites (`MAX_REGIONS`, `MAX_SITES` in
+`js/systems/exploration.js`) and sanitised on load. A charter expedition to a
+region past the cap is refused with reason `atlas-full` and creates no record. Older saves without the field open
 with an empty ledger that recounts on the next pass. A save charted under an
 older landscape rule keeps its sites, routes, names, cultures and progress:
 `restoreExplorationState` refreshes only the derived `landscapeId`,

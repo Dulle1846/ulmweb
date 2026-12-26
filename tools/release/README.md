@@ -9,15 +9,18 @@ Current state (26 December 2026): the roles below describe the last closed
 3.131.0 register (evidence `caca2e82`, closing `4ea77579`). After that register
 the branch merged `3b12bc25` (ageing-year household repair and the 44 px notice
 close) with `fa60eca2`, re-anchored the spec audit at `2c3bbb7b` and staged the
-live-capture gate at `d3ec3fa4`. The staging marker is now scoped: it names
-`stagedCommit` `65bf1a6d` and `stagedRuntimeHash`
-`433fe459f57b9db56d54c0220663a9e9e5ad336762f75061a888230aa1a0742c`, the runtime
-tree that also holds the save-format commits `8449271b` and `995c0714`, the save
-chip grace window `65bf1a6d` and the building-filter empty state recorded with it. Staging
-stays on only while the current source runtime matches that hash, so any later
-commit that changes a shipped runtime file turns the strict gate back on until a
-closing register is written for the new tree. The live captures for the staged
-tree are still pending.
+live-capture gate at `d3ec3fa4`. On top of that sit the save-format commits
+`8449271b` and `995c0714`, the save chip grace window `65bf1a6d` with the building
+filter empty state recorded at `c1a70a7b`, the committed-tree audit `b2060dbd`,
+and the Prompt 8 audit commit `af147849` (far frontier provinces persist, the
+collision bucket key is unique to the world edge). The staging marker is scoped:
+it names `stagedCommit` `af147849` and `stagedRuntimeHash`
+`66490e829e67d0ce44e1df1bf4511aa5805163cb6e4e6c304002919559a1918d`, the runtime
+tree described in `game/docs/PROMPT8_AUDIT.md`. Staging stays on only while the
+current source runtime matches that hash, so any later commit that changes a
+shipped runtime file turns the strict gate back on until a closing register is
+written for the new tree. The live captures for the staged tree are still
+pending.
 
 - **source-fix commit**: `c5e8ea5a97e1fa90e1a69bff700669dffcdd6f95`, the Prompt 7
   marker-layout, landscape-ground and proof-still fixes. The canvas painter and

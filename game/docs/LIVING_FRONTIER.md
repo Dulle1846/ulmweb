@@ -81,7 +81,11 @@ places. No second engine or parallel political state was added.
   the same diplomacy ledger, missions list, trade routes and world-map history
   as the heartland provinces. The World Map panel shows frontier crowns,
   provinces, control, specialized resources and power centres beside a compact
-  living-land summary from the regional ledger.
+  living-land summary from the regional ledger. A realm holds at most 48
+  frontier provinces (`FRONTIER_PROVINCE_LIMIT`): one per discovered 8 × 8
+  chunk region (256 × 256 tiles). Region keys cover the full chunk coordinate
+  guard (`MAX_FRONTIER_REGION`, 3,907 regions); the World Map card shows
+  "n / 48 DISCOVERED" and a 49th court request returns `null`.
 
 ## Materialised frontier places (3.131.0)
 
