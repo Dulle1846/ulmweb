@@ -16,7 +16,10 @@ the Prompt 8 audit commit `af147849`, the climate stress test and audit
 regeneration `a6abf34b`, the committed-tree audit `ded9f7a8` and the Prompt 8
 live-run record `eb2e2711`.
 
-On top of `eb2e2711` sits the Prompt 8 follow-up commit `a56e8930`:
+On top of `eb2e2711` sits the Prompt 8 follow-up commit `a56e8930` and its
+pixel-lock fix `fec2909f` (building art and the gap-strip preview stay drawn
+during a low-end pan; the first pass cut both and the phone pixel-lock proof
+rejected it):
 
 - **Single expedition ledger (save schema 20, migration 19).** The legacy
   top-level `state.expeditions` block is folded into `state.exploration.royal`
@@ -52,10 +55,10 @@ On top of `eb2e2711` sits the Prompt 8 follow-up commit `a56e8930`:
   (55 ms p95; 50 long tasks on `mobile-low`, 100 on `desktop`).
 
 The runtime tree is 600 files with runtime hash
-`58a9f05447104b60e52f5348e33f8a49794c0fa64ac1e5c0c29d4219d9b49c6c`. The
-committed-tree spec audit generated at `a56e8930` (source hash `d65a80f9…`)
+`991ca126f89eec4d2728f4264e2b1bcf50b92e1f2a10f28fb4a7919ca86aa813`. The
+committed-tree spec audit generated at `fec2909f` (source hash `899b7788…`)
 reports 1916 of 1916 points implemented. The scoped live-capture marker names
-`stagedCommit` `a56e8930` and that runtime hash, so staging stays on only while
+`stagedCommit` `fec2909f` and that runtime hash, so staging stays on only while
 the current source runtime matches the hash. The live captures for this tree
 are recorded in the evidence commit, and the measured numbers are in
 `game/docs/PROMPT8_AUDIT.md` ("Follow-up measurements").
