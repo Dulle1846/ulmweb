@@ -1,115 +1,5 @@
 [
   {
-    "capturedAt": "2026-12-12T19:36:39.506Z",
-    "appCommit": "a7890f2c3c63ebb2c5a0fbce67f2b36e7ddc94ac",
-    "viewport": {
-      "width": 600,
-      "height": 900
-    },
-    "dpr": 2,
-    "cpuThrottle": 4,
-    "detail": {
-      "renderScale": 0.5,
-      "frameLimit": 60,
-      "forestPerformance": true
-    },
-    "budget": {
-      "frameP95Ms": 55,
-      "longTasks": 50,
-      "proofP95Ms": 45,
-      "proofP95WorkMs": 40,
-      "proofMaxFrameMs": 50,
-      "proofLongTasks": 0
-    },
-    "zoomLevels": [
-      0.95,
-      0.3,
-      0.18
-    ],
-    "tiers": [
-      "near",
-      "far"
-    ],
-    "chunkBorders": {
-      "horizontal": 9,
-      "vertical": 15,
-      "diagonalX": 15,
-      "diagonalY": 15
-    },
-    "totals": {
-      "frames": 960,
-      "longTasks": 4,
-      "maxLongTaskMs": 172,
-      "worstP95Ms": 76.3,
-      "worstDrawP95Ms": 8.8
-    },
-    "legs": [
-      {
-        "name": "near-0.95-east",
-        "p95Ms": 29.4,
-        "maxMs": 77.2,
-        "p95WorkMs": 4.5,
-        "maxWorkMs": 23.3,
-        "longTasks": 0,
-        "gameLongTasks": 0,
-        "maxLongTaskMs": 0,
-        "loafFrames": 2,
-        "schedulerOver50": 2,
-        "schedulerMaxMs": 66.6,
-        "schedulerP95Ms": 16.8,
-        "visiblePending": 0
-      },
-      {
-        "name": "district-0.3-north",
-        "p95Ms": 39.7,
-        "maxMs": 142.6,
-        "p95WorkMs": 7.6,
-        "maxWorkMs": 59,
-        "longTasks": 1,
-        "gameLongTasks": 1,
-        "maxLongTaskMs": 59,
-        "loafFrames": 9,
-        "schedulerOver50": 5,
-        "schedulerMaxMs": 150.1,
-        "schedulerP95Ms": 33.4,
-        "visiblePending": 0
-      },
-      {
-        "name": "landscape-0.18-diagonal",
-        "p95Ms": 76.3,
-        "maxMs": 176.6,
-        "p95WorkMs": 6.6,
-        "maxWorkMs": 29.6,
-        "longTasks": 2,
-        "gameLongTasks": 2,
-        "maxLongTaskMs": 172,
-        "loafFrames": 12,
-        "schedulerOver50": 13,
-        "schedulerMaxMs": 166.6,
-        "schedulerP95Ms": 66.7,
-        "visiblePending": 0
-      },
-      {
-        "name": "near-rebake",
-        "p95Ms": 65.8,
-        "maxMs": 171.8,
-        "p95WorkMs": 8.8,
-        "maxWorkMs": 14.1,
-        "longTasks": 1,
-        "gameLongTasks": 1,
-        "maxLongTaskMs": 64,
-        "loafFrames": 8,
-        "schedulerOver50": 8,
-        "schedulerMaxMs": 166.8,
-        "schedulerP95Ms": 66.7,
-        "visiblePending": 0
-      }
-    ],
-    "worldIdentical": true,
-    "pageErrors": [],
-    "consoleErrors": []
-  },
-  {
     "capturedAt": "2026-12-12T19:47:21.709Z",
     "appCommit": "a7890f2c3c63ebb2c5a0fbce67f2b36e7ddc94ac",
     "viewport": {
@@ -1312,6 +1202,116 @@
         "schedulerOver50": 3,
         "schedulerMaxMs": 100,
         "schedulerP95Ms": 33.4,
+        "visiblePending": 0
+      }
+    ],
+    "worldIdentical": true,
+    "pageErrors": [],
+    "consoleErrors": []
+  },
+  {
+    "capturedAt": "2026-12-26T19:12:48.288Z",
+    "appCommit": "bce2474db9168e27e80a5be3da7b0ed2b661de35",
+    "viewport": {
+      "width": 600,
+      "height": 900
+    },
+    "dpr": 2,
+    "cpuThrottle": 4,
+    "detail": {
+      "renderScale": 0.5,
+      "frameLimit": 60,
+      "forestPerformance": true
+    },
+    "budget": {
+      "frameP95Ms": 55,
+      "longTasks": 50,
+      "proofP95Ms": 45,
+      "proofP95WorkMs": 40,
+      "proofMaxFrameMs": 50,
+      "proofLongTasks": 0
+    },
+    "zoomLevels": [
+      0.95,
+      0.3,
+      0.18
+    ],
+    "tiers": [
+      "near",
+      "far"
+    ],
+    "chunkBorders": {
+      "horizontal": 9,
+      "vertical": 15,
+      "diagonalX": 15,
+      "diagonalY": 15
+    },
+    "totals": {
+      "frames": 1078,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "worstP95Ms": 29.5,
+      "worstDrawP95Ms": 9.5
+    },
+    "legs": [
+      {
+        "name": "near-0.95-east",
+        "p95Ms": 25.8,
+        "maxMs": 65.9,
+        "p95WorkMs": 6.8,
+        "maxWorkMs": 36.4,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "loafFrames": 1,
+        "schedulerOver50": 0,
+        "schedulerMaxMs": 50,
+        "schedulerP95Ms": 16.8,
+        "visiblePending": 0
+      },
+      {
+        "name": "district-0.3-north",
+        "p95Ms": 26.7,
+        "maxMs": 45.7,
+        "p95WorkMs": 7,
+        "maxWorkMs": 15.3,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "loafFrames": 0,
+        "schedulerOver50": 0,
+        "schedulerMaxMs": 33.4,
+        "schedulerP95Ms": 16.8,
+        "visiblePending": 0
+      },
+      {
+        "name": "landscape-0.18-diagonal",
+        "p95Ms": 29.5,
+        "maxMs": 50.2,
+        "p95WorkMs": 9.5,
+        "maxWorkMs": 31.9,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "loafFrames": 0,
+        "schedulerOver50": 0,
+        "schedulerMaxMs": 33.4,
+        "schedulerP95Ms": 16.8,
+        "visiblePending": 0
+      },
+      {
+        "name": "near-rebake",
+        "p95Ms": 22,
+        "maxMs": 26.1,
+        "p95WorkMs": 5.3,
+        "maxWorkMs": 7.9,
+        "longTasks": 0,
+        "gameLongTasks": 0,
+        "maxLongTaskMs": 0,
+        "loafFrames": 0,
+        "schedulerOver50": 0,
+        "schedulerMaxMs": 16.8,
+        "schedulerP95Ms": 16.7,
         "visiblePending": 0
       }
     ],

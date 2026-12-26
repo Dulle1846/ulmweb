@@ -357,9 +357,20 @@ proof" succeeded and "Chromium gameplay and Grove Atelier proof" failed again
 deploy was skipped although "Test and build runtime package" passed (run
 51990859157). All Chromium gameplay failures so far are on an unchanged
 runtime tree (`991ca126…`, the tree whose matrix passed on `4317f417` and
-`b957980f`); the record in `artifacts/p8-audit/evidence-ci.json` is updated
-with each evidence push, and each update (a change under `artifacts/**`)
-makes the matrix required at the new SHA again.
+`b957980f`). `bce2474d` repeated the run (E2E run 51994195881: "Low-end frame
+and long-task guard" 19:11:38 and "Drawn river, bank and tile-repetition
+proof" 19:28:10 success, "Chromium gameplay and Grove Atelier proof" failed at
+19:37:08 after 25.4 min; deploy run 51994195955: full suite success, gate
+failed, deploy skipped). The browser E2E log of the failing job is 19.3 KB
+against 16.8-16.9 KB in the passing runs, the size of the slow-frame detail
+lines that the frontier pan/zoom guard prints on failure; a local rerun of the
+same tree on the shared VM under load (loadavg 1.5-2.6) failed exactly that
+guard (an unproven 65.9 ms presented interval) and the chunk-persistence
+lifecycle flow (h) ("entity inventories changed during migration: a tick
+between Continue and pause"), while both passed on `4317f417` in CI. The record
+in `artifacts/p8-audit/evidence-ci.json` is updated with each evidence push,
+and each update (a change under `artifacts/**`) makes the matrix required at
+the new SHA again.
 
 ### Frame budgets on the live build: mobile-low passes, desktop stays above 55 ms
 

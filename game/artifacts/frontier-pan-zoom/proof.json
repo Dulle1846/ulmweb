@@ -1,39 +1,34 @@
 {
   "schemaVersion": 1,
-  "capturedAt": "2026-12-12T23:37:42.937Z",
+  "capturedAt": "2026-12-26T19:12:48.288Z",
   "hostLoad": {
-    "at": "2026-12-12T23:37:42.956Z",
+    "at": "2026-12-26T19:12:48.303Z",
     "loadavg": [
-      1.86,
-      1.84,
-      1.57
+      1.46,
+      1.33,
+      0.74
     ],
-    "uptimeSec": 229991,
+    "uptimeSec": 32246,
     "cpus": 4,
     "top": [
-      "121  4.5 headless_shell",
-      "100  0.0 ps",
-      "38.0  1.2 headless_shell",
-      "4.4  0.6 headless_shell",
-      "3.0  1.2 MainThread"
+      "116  3.0 headless_shell",
+      "21.4  0.7 headless_shell",
+      "2.5  0.3 headless_shell",
+      "1.8  0.6 MainThread",
+      "1.5  0.7 headless_shell"
     ]
   },
   "loafCalibration": {
     "supported": true,
     "entries": [
       {
-        "duration": 55,
-        "startTime": 70339.90000000596,
-        "scripts": 2
-      },
-      {
-        "duration": 83.2999999821186,
-        "startTime": 70399.90000000596,
+        "duration": 83.20000000298023,
+        "startTime": 53290.599999997765,
         "scripts": 1
       }
     ]
   },
-  "appCommit": "a7890f2c3c63ebb2c5a0fbce67f2b36e7ddc94ac",
+  "appCommit": "bce2474db9168e27e80a5be3da7b0ed2b661de35",
   "host": "local-browser-proof",
   "detail": {
     "renderScale": 0.5,
@@ -74,202 +69,62 @@
     {
       "name": "near-0.95-east",
       "zoom": 0.95,
-      "stateZoom": 0.475,
+      "stateZoom": 1.9,
       "tier": "near",
       "start": {
-        "tx": 88,
-        "ty": 88,
+        "tx": 89,
+        "ty": 100,
         "chunkX": 2,
-        "chunkY": 2,
+        "chunkY": 3,
         "zoom": 0.475,
         "renderScale": 0.5,
         "effectiveZoom": 0.95
       },
       "end": {
-        "tx": 357,
-        "ty": 88,
+        "tx": 359,
+        "ty": 114,
         "chunkX": 11,
-        "chunkY": 2,
-        "zoom": 0.475,
-        "renderScale": 0.5,
+        "chunkY": 3,
+        "zoom": 1.9,
+        "renderScale": 2,
         "effectiveZoom": 0.95
       },
-      "frames": 413,
-      "heapStartBytes": 38611492,
-      "heapEndBytes": 38756512,
+      "frames": 508,
+      "heapStartBytes": 64092180,
+      "heapEndBytes": 62517260,
       "heapDuringPan": {
-        "heapBefore": 38611492,
-        "heapAfter": 38756512,
-        "heapDelta": 145020,
-        "taskMs": 3546.5,
-        "scriptMs": 2065.3,
+        "heapBefore": 64092180,
+        "heapAfter": 62517260,
+        "heapDelta": -1574920,
+        "taskMs": 3357.4,
+        "scriptMs": 2633.9,
         "cdpSnapshot": "before-ledger-and-after-stop",
-        "pageHeapBefore": 68000000,
-        "pageHeapAfter": 68000000,
+        "pageHeapBefore": 97400000,
+        "pageHeapAfter": 97400000,
         "pageHeapDelta": 0
       },
       "setup": {
         "label": "near-settle",
         "frozen": true,
-        "heapBefore": 65157116,
-        "heapAfter": 49862700,
-        "taskMs": 1091.8
+        "heapBefore": 70190052,
+        "heapAfter": 52563144,
+        "taskMs": 695.1
       },
-      "p95Ms": 61.3,
-      "p99Ms": 138.1,
+      "p95Ms": 25.8,
+      "p99Ms": 34.8,
       "slowFrames": [
         {
-          "timestamp": 103121.9,
-          "presentedAt": 103331.8,
-          "intervalMs": 205.2,
-          "rafIntervalMs": 100,
-          "drawMs": 0.3,
-          "worldDrawMs": 0.3,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "terrainBuildMs": 0,
-          "tick": 95,
-          "day": 95,
-          "season": 0,
-          "zoom": 0.475,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 106255.1,
-          "presentedAt": 106270.8,
-          "intervalMs": 197.5,
-          "rafIntervalMs": 216.7,
-          "drawMs": 0.3,
-          "worldDrawMs": 0.3,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "terrainBuildMs": 0,
-          "tick": 95,
-          "day": 95,
-          "season": 0,
-          "zoom": 0.475,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 98555.5,
-          "presentedAt": 98757.7,
-          "intervalMs": 196.2,
-          "rafIntervalMs": 16.8,
-          "drawMs": 176.4,
-          "worldDrawMs": 176.4,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "terrainBuildMs": 0,
-          "tick": 95,
-          "day": 95,
-          "season": 0,
-          "zoom": 0.475,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 105921.8,
-          "presentedAt": 105940.7,
-          "intervalMs": 171.2,
-          "rafIntervalMs": 166.6,
-          "drawMs": 0.4,
-          "worldDrawMs": 0.4,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "terrainBuildMs": 0,
-          "tick": 95,
-          "day": 95,
-          "season": 0,
-          "zoom": 0.475,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 100172.1,
-          "presentedAt": 100313.6,
-          "intervalMs": 138.1,
-          "rafIntervalMs": 66.8,
-          "drawMs": 10.1,
-          "worldDrawMs": 10.1,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "terrainBuildMs": 0,
-          "tick": 95,
-          "day": 95,
-          "season": 0,
-          "zoom": 0.475,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 100572,
-          "presentedAt": 100673,
-          "intervalMs": 108.4,
-          "rafIntervalMs": 33.3,
-          "drawMs": 27.6,
-          "worldDrawMs": 27.6,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "terrainBuildMs": 0,
-          "tick": 95,
-          "day": 95,
-          "season": 0,
-          "zoom": 0.475,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 103021.9,
-          "presentedAt": 103126.6,
-          "intervalMs": 102,
-          "rafIntervalMs": 16.7,
-          "drawMs": 1.2,
-          "worldDrawMs": 1.2,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "terrainBuildMs": 0,
-          "tick": 95,
-          "day": 95,
-          "season": 0,
-          "zoom": 0.475,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 99422,
-          "presentedAt": 99517.6,
-          "intervalMs": 100.4,
+          "timestamp": 71763.4,
+          "presentedAt": 71820.8,
+          "intervalMs": 65.9,
           "rafIntervalMs": 16.6,
-          "drawMs": 2.9,
-          "worldDrawMs": 2.9,
+          "drawMs": 36.4,
+          "worldDrawMs": 36.4,
           "simMs": 0,
-          "uiMs": 0.1,
+          "uiMs": 0,
           "terrainBuildMs": 0,
-          "tick": 95,
-          "day": 95,
+          "tick": 87,
+          "day": 87,
           "season": 0,
           "zoom": 0.475,
           "modalOpen": false,
@@ -279,1290 +134,77 @@
           "saveBakeMs": 0
         }
       ],
-      "maxMs": 205.2,
-      "averageMs": 25.2,
-      "p95WorldDrawMs": 10.1,
-      "maxWorldDrawMs": 176.4,
-      "p95WorkMs": 10.1,
-      "maxWorkMs": 176.4,
+      "maxMs": 65.9,
+      "averageMs": 17,
+      "p95WorldDrawMs": 6.8,
+      "maxWorldDrawMs": 36.4,
+      "p95WorkMs": 6.8,
+      "maxWorkMs": 36.4,
       "phases": {
         "max": {
-          "preDraw": 1.6,
-          "hazardRefresh": 4.7,
-          "optical": 80.8,
-          "terrain": 95.2,
-          "tabletop": 11.7,
-          "roads": 3.5,
-          "fields": 1,
-          "mapLayer": 5.6,
-          "stewardship": 12.9,
-          "hazards": 0.1,
-          "logistics": 4,
-          "waterMotion": 1.9,
-          "entityFilter": 4.7,
-          "entityDraw": 62.8,
-          "construction": 0.7,
-          "carriers": 0.1,
-          "entities": 3.6,
-          "tide": 6.1,
-          "rareLabels": 8.6,
-          "particles": 11,
-          "forestVisibility": 11.9,
-          "atmosphere": 32.2
+          "preDraw": 0.8,
+          "hazardRefresh": 2.3,
+          "optical": 9.5,
+          "terrain": 35.6,
+          "tabletop": 5.3,
+          "roads": 4,
+          "fields": 0.6,
+          "mapLayer": 2.1,
+          "stewardship": 2.2,
+          "hazards": 3,
+          "logistics": 0.9,
+          "waterMotion": 1.4,
+          "entityFilter": 0.6,
+          "entityDraw": 7.2,
+          "entities": 9.9,
+          "tide": 1,
+          "rareLabels": 8.5,
+          "particles": 2.6,
+          "forestVisibility": 0.7,
+          "atmosphere": 6.4
         },
-        "slow": [
-          {
-            "total": 72.6,
-            "phases": {
-              "preDraw": 0,
-              "hazardRefresh": 0,
-              "optical": 0,
-              "terrain": 0.3,
-              "tabletop": 0,
-              "roads": 0,
-              "fields": 0.1,
-              "mapLayer": 0,
-              "stewardship": 0,
-              "hazards": 0,
-              "logistics": 0,
-              "waterMotion": 0,
-              "entityFilter": 0,
-              "entityDraw": 62.8,
-              "construction": 0.5,
-              "carriers": 0,
-              "entities": 0,
-              "tide": 0,
-              "rareLabels": 0,
-              "particles": 8.7,
-              "forestVisibility": 0,
-              "atmosphere": 0.2
-            }
-          },
-          {
-            "total": 176.2,
-            "phases": {
-              "preDraw": 0,
-              "hazardRefresh": 0,
-              "optical": 80.8,
-              "terrain": 95.2,
-              "tabletop": 0,
-              "roads": 0,
-              "fields": 0,
-              "mapLayer": 0,
-              "stewardship": 0.1,
-              "hazards": 0,
-              "logistics": 0,
-              "waterMotion": 0,
-              "entityFilter": 0,
-              "entities": 0,
-              "tide": 0,
-              "rareLabels": 0,
-              "particles": 0,
-              "forestVisibility": 0,
-              "atmosphere": 0.1
-            }
-          },
-          {
-            "total": 65.1,
-            "phases": {
-              "preDraw": 0,
-              "hazardRefresh": 0,
-              "optical": 0,
-              "terrain": 64.3,
-              "tabletop": 0.6,
-              "roads": 0,
-              "fields": 0,
-              "mapLayer": 0,
-              "stewardship": 0,
-              "hazards": 0,
-              "logistics": 0.1,
-              "waterMotion": 0,
-              "entityFilter": 0,
-              "entities": 0,
-              "tide": 0.1,
-              "rareLabels": 0,
-              "particles": 0,
-              "forestVisibility": 0,
-              "atmosphere": 0
-            }
-          }
-        ]
+        "slow": []
       },
       "loafAttribution": [
         {
-          "startTime": 96255.4,
-          "duration": 62.7,
-          "blockingDuration": 1,
-          "drawMs": 8.5,
-          "frameIntervalMs": 34.4,
-          "renderDelay": 16,
-          "scriptMs": 46,
+          "startTime": 71756.9,
+          "duration": 64.2,
+          "blockingDuration": 14,
+          "drawMs": 2.1,
+          "frameIntervalMs": 21.6,
+          "renderDelay": 18,
+          "scriptMs": 45,
           "scripts": [
             {
               "name": "gameLoop",
               "url": "game-loop.js",
-              "ms": 46
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 97559,
-          "duration": 67,
-          "blockingDuration": 0,
-          "drawMs": 0.3,
-          "frameIntervalMs": 67.1,
-          "renderDelay": 67,
-          "scriptMs": 37,
-          "scripts": [
-            {
-              "name": "script",
-              "url": "soundtrack.js",
-              "ms": 37
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 97642.2,
-          "duration": 93.3,
-          "blockingDuration": 43,
-          "drawMs": 0.4,
-          "frameIntervalMs": 16.1,
-          "renderDelay": 90,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 98392.1,
-          "duration": 60.5,
-          "blockingDuration": 0,
-          "drawMs": 5.4,
-          "frameIntervalMs": 60.4,
-          "renderDelay": 55,
-          "scriptMs": 5,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 5
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 98565.5,
-          "duration": 192.3,
-          "blockingDuration": 127,
-          "drawMs": 3.4,
-          "frameIntervalMs": 37.4,
-          "renderDelay": 16,
-          "scriptMs": 176,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 176
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 98803.3,
-          "duration": 80.5,
-          "blockingDuration": 0,
-          "drawMs": 2.6,
-          "frameIntervalMs": 80.6,
-          "renderDelay": 78,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 99305.9,
-          "duration": 64.7,
-          "blockingDuration": 0,
-          "drawMs": 1.3,
-          "frameIntervalMs": 61.3,
-          "renderDelay": 60,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 99418,
-          "duration": 99.6,
-          "blockingDuration": 0,
-          "drawMs": 4.5,
-          "frameIntervalMs": 35.7,
-          "renderDelay": 96,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 99840.2,
-          "duration": 63.2,
-          "blockingDuration": 13,
-          "drawMs": 0.4,
-          "frameIntervalMs": 37.1,
-          "renderDelay": 48,
-          "scriptMs": 11,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 11
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 99903.5,
-          "duration": 77.3,
-          "blockingDuration": 0,
-          "drawMs": 0.6,
-          "frameIntervalMs": 82.6,
-          "renderDelay": 77,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 99981,
-          "duration": 57.1,
-          "blockingDuration": 0,
-          "drawMs": 0.6,
-          "frameIntervalMs": 82.6,
-          "renderDelay": 56,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 100577.3,
-          "duration": 98.7,
-          "blockingDuration": 44,
-          "drawMs": 27.6,
-          "frameIntervalMs": 108.4,
-          "renderDelay": 9,
-          "scriptMs": 87,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 87
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 100858.1,
-          "duration": 67.6,
-          "blockingDuration": 0,
-          "drawMs": 11.3,
-          "frameIntervalMs": 37,
-          "renderDelay": 67,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 100950.2,
-          "duration": 61.2,
-          "blockingDuration": 0,
-          "drawMs": 0.2,
-          "frameIntervalMs": 17.8,
-          "renderDelay": 28,
-          "scriptMs": 32,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 32
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 101261.5,
-          "duration": 76.1,
-          "blockingDuration": 0,
-          "drawMs": 0.6,
-          "frameIntervalMs": 41.8,
-          "renderDelay": 74,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 101337.6,
-          "duration": 55.4,
-          "blockingDuration": 5,
-          "drawMs": 1.5,
-          "frameIntervalMs": 76.1,
-          "renderDelay": 53,
-          "scriptMs": 21,
-          "scripts": [
-            {
-              "name": "script",
-              "url": null,
-              "ms": 21
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 101438,
-          "duration": 55.4,
-          "blockingDuration": 0,
-          "drawMs": 0.3,
-          "frameIntervalMs": 59.2,
-          "renderDelay": 55,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 101552.2,
-          "duration": 56.2,
-          "blockingDuration": 0,
-          "drawMs": 7.1,
-          "frameIntervalMs": 41.1,
-          "renderDelay": 19,
-          "scriptMs": 34,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 34
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 101729.7,
-          "duration": 98.4,
-          "blockingDuration": 48,
-          "drawMs": 65.8,
-          "frameIntervalMs": 98.4,
-          "renderDelay": 32,
-          "scriptMs": 65,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 65
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 102890.4,
-          "duration": 67.4,
-          "blockingDuration": 0,
-          "drawMs": 0.8,
-          "frameIntervalMs": 15,
-          "renderDelay": 67,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 103024.7,
-          "duration": 102,
-          "blockingDuration": 0,
-          "drawMs": 0.3,
-          "frameIntervalMs": 19.8,
-          "renderDelay": 101,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 103126.8,
-          "duration": 208.2,
-          "blockingDuration": 0,
-          "drawMs": 0.3,
-          "frameIntervalMs": 205.2,
-          "renderDelay": 205,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 103574.5,
-          "duration": 61.3,
-          "blockingDuration": 0,
-          "drawMs": 2.8,
-          "frameIntervalMs": 61.5,
-          "renderDelay": 57,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 103949.4,
-          "duration": 50.7,
-          "blockingDuration": 0,
-          "drawMs": 1.9,
-          "frameIntervalMs": 11.1,
-          "renderDelay": 38,
-          "scriptMs": 12,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 12
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 104376,
-          "duration": 72.1,
-          "blockingDuration": 0,
-          "drawMs": 1.7,
-          "frameIntervalMs": 17.1,
-          "renderDelay": 67,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 104877.1,
-          "duration": 56.6,
-          "blockingDuration": 0,
-          "drawMs": 1.3,
-          "frameIntervalMs": 12.2,
-          "renderDelay": 50,
-          "scriptMs": 7,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 7
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 105431.9,
-          "duration": 70.4,
-          "blockingDuration": 0,
-          "drawMs": 0.4,
-          "frameIntervalMs": 23.6,
-          "renderDelay": 53,
-          "scriptMs": 16,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 16
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 105769.6,
-          "duration": 171.2,
-          "blockingDuration": 0,
-          "drawMs": 0.4,
-          "frameIntervalMs": 43.8,
-          "renderDelay": 166,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 105940.9,
-          "duration": 75.2,
-          "blockingDuration": 0,
-          "drawMs": 0.4,
-          "frameIntervalMs": 171.2,
-          "renderDelay": 37,
-          "scriptMs": 32,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 32
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 106073.4,
-          "duration": 197.5,
-          "blockingDuration": 0,
-          "drawMs": 0.4,
-          "frameIntervalMs": 171.2,
-          "renderDelay": 197,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 106286.1,
-          "duration": 58.1,
-          "blockingDuration": 0,
-          "drawMs": 0.3,
-          "frameIntervalMs": 197.5,
-          "renderDelay": 54,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 2
-        },
-        {
-          "startTime": 106346,
-          "duration": 51.3,
-          "blockingDuration": 0,
-          "drawMs": 0.3,
-          "frameIntervalMs": 197.5,
-          "renderDelay": 30,
-          "scriptMs": 21,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 21
+              "ms": 45
             }
           ],
           "proven": false,
           "cdpCallsDuringWindow": 2
         }
       ],
-      "gameLongTasks": 4,
-      "longTasks": 4,
-      "maxLongTaskMs": 176,
-      "longTaskEntries": [
-        {
-          "start": 98581.09999999404,
-          "duration": 176,
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerId": "",
-              "containerName": ""
-            }
-          ],
-          "phase": "frame-draw",
-          "frameAt": 98555.5,
-          "drawMs": 176.4,
-          "renderDelayMs": 16,
-          "loafMs": 192.30000001192093,
-          "loafScript": "game-script",
-          "loafScripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 176
-            }
-          ],
-          "cdpCallsDuringWindow": 2,
-          "blockingDuration": 0,
-          "scriptLabel": null
-        },
-        {
-          "start": 100582.09999999404,
-          "duration": 94,
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerId": "",
-              "containerName": ""
-            }
-          ],
-          "phase": "frame-draw",
-          "frameAt": 100572,
-          "drawMs": 27.6,
-          "renderDelayMs": 9,
-          "loafMs": 98.69999998807907,
-          "loafScript": "game-script",
-          "loafScripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 87
-            }
-          ],
-          "cdpCallsDuringWindow": 2,
-          "blockingDuration": 0,
-          "scriptLabel": null
-        },
-        {
-          "start": 101337.59999999404,
-          "duration": 52,
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerId": "",
-              "containerName": ""
-            }
-          ],
-          "phase": "game-script-unattributed",
-          "frameAt": 101321.9,
-          "drawMs": 1.5,
-          "renderDelayMs": 74,
-          "loafMs": 76.09999999403954,
-          "loafScript": "game-script",
-          "loafScripts": [
-            {
-              "name": "script",
-              "url": null,
-              "ms": 21
-            }
-          ],
-          "cdpCallsDuringWindow": 2,
-          "blockingDuration": 0,
-          "scriptLabel": null
-        },
-        {
-          "start": 101762.09999999404,
-          "duration": 73,
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerId": "",
-              "containerName": ""
-            }
-          ],
-          "phase": "frame-draw",
-          "frameAt": 101722,
-          "drawMs": 65.8,
-          "renderDelayMs": 32,
-          "loafMs": 98.40000000596046,
-          "loafScript": "game-script",
-          "loafScripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 65
-            }
-          ],
-          "cdpCallsDuringWindow": 2,
-          "blockingDuration": 0,
-          "scriptLabel": null
-        }
-      ],
+      "gameLongTasks": 0,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
       "loafFrames": [
         {
-          "startTime": 96255.40000000596,
-          "duration": 62.69999998807907,
-          "blockingDuration": 1.214,
-          "renderStart": 96271.40000000596,
-          "styleAndLayoutStart": 96318,
-          "firstUIEventTimestamp": 0,
+          "startTime": 71756.89999999851,
+          "duration": 64.19999999925494,
+          "blockingDuration": 14.186,
+          "renderStart": 71774.69999999925,
+          "styleAndLayoutStart": 71821.09999999776,
+          "firstUIEventTimestamp": 71773.39999999851,
           "scripts": [
             {
               "name": "script",
               "entryType": "script",
-              "startTime": 96271.40000000596,
-              "duration": 46,
+              "startTime": 71775.59999999776,
+              "duration": 45,
               "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 97559,
-          "duration": 67,
-          "blockingDuration": 0,
-          "renderStart": 97625.59999999404,
-          "styleAndLayoutStart": 97626,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 97587.69999998808,
-              "duration": 37,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/core/soundtrack.js",
-              "sourceFunctionName": "",
-              "invoker": "AudioNode.onended"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 97642.19999998808,
-          "duration": 93.30000001192093,
-          "blockingDuration": 43.361,
-          "renderStart": 97731.69999998808,
-          "styleAndLayoutStart": 97735.40000000596,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 98392.09999999404,
-          "duration": 60.5,
-          "blockingDuration": 0,
-          "renderStart": 98446.80000001192,
-          "styleAndLayoutStart": 98452.5,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 98446.80000001192,
-              "duration": 5,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 98565.5,
-          "duration": 192.30000001192093,
-          "blockingDuration": 126.615,
-          "renderStart": 98581.09999999404,
-          "styleAndLayoutStart": 98757.80000001192,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 98581.19999998808,
-              "duration": 176,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 98803.30000001192,
-          "duration": 80.5,
-          "blockingDuration": 0,
-          "renderStart": 98881.19999998808,
-          "styleAndLayoutStart": 98883.80000001192,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 99305.90000000596,
-          "duration": 64.69999998807907,
-          "blockingDuration": 0,
-          "renderStart": 99365.69999998808,
-          "styleAndLayoutStart": 99370.59999999404,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 99418,
-          "duration": 99.59999999403954,
-          "blockingDuration": 0,
-          "renderStart": 99513.59999999404,
-          "styleAndLayoutStart": 99517.59999999404,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 99840.19999998808,
-          "duration": 63.20000001788139,
-          "blockingDuration": 13.106,
-          "renderStart": 99887.90000000596,
-          "styleAndLayoutStart": 99903.40000000596,
-          "firstUIEventTimestamp": 99887.59999999404,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 99888,
-              "duration": 11,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 99903.5,
-          "duration": 77.30000001192093,
-          "blockingDuration": 0,
-          "renderStart": 99980,
-          "styleAndLayoutStart": 99980.80000001192,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 99981,
-          "duration": 57.099999994039536,
-          "blockingDuration": 0,
-          "renderStart": 100037.40000000596,
-          "styleAndLayoutStart": 100038.09999999404,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 100577.30000001192,
-          "duration": 98.69999998807907,
-          "blockingDuration": 43.924,
-          "renderStart": 100586.40000000596,
-          "styleAndLayoutStart": 100674.59999999404,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 100586.5,
-              "duration": 87,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 100858.09999999404,
-          "duration": 67.59999999403954,
-          "blockingDuration": 0,
-          "renderStart": 100925.09999999404,
-          "styleAndLayoutStart": 100925.59999999404,
-          "firstUIEventTimestamp": 100924.80000001192,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 100950.19999998808,
-          "duration": 61.20000001788139,
-          "blockingDuration": 0,
-          "renderStart": 100978.30000001192,
-          "styleAndLayoutStart": 101011.30000001192,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 100978.40000000596,
-              "duration": 32,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 101261.5,
-          "duration": 76.09999999403954,
-          "blockingDuration": 0,
-          "renderStart": 101335.30000001192,
-          "styleAndLayoutStart": 101337.5,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 101337.59999999404,
-          "duration": 55.400000005960464,
-          "blockingDuration": 4.575,
-          "renderStart": 101390.5,
-          "styleAndLayoutStart": 101392.90000000596,
-          "firstUIEventTimestamp": 101368,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 101367.90000000596,
-              "duration": 21,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "",
-              "sourceFunctionName": "",
-              "invoker": "TimerHandler:setTimeout"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 101438,
-          "duration": 55.400000005960464,
-          "blockingDuration": 0,
-          "renderStart": 101493.09999999404,
-          "styleAndLayoutStart": 101493.40000000596,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 101552.19999998808,
-          "duration": 56.20000001788139,
-          "blockingDuration": 0,
-          "renderStart": 101571.40000000596,
-          "styleAndLayoutStart": 101608.40000000596,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 101571.40000000596,
-              "duration": 34,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 101729.69999998808,
-          "duration": 98.40000000596046,
-          "blockingDuration": 48.344,
-          "renderStart": 101762.09999999404,
-          "styleAndLayoutStart": 101828.09999999404,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 101762.09999999404,
-              "duration": 65,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 102890.40000000596,
-          "duration": 67.40000000596046,
-          "blockingDuration": 0,
-          "renderStart": 102957.30000001192,
-          "styleAndLayoutStart": 102957.80000001192,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 103024.69999998808,
-          "duration": 102,
-          "blockingDuration": 0,
-          "renderStart": 103125.30000001192,
-          "styleAndLayoutStart": 103126.59999999404,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 103126.80000001192,
-          "duration": 208.19999998807907,
-          "blockingDuration": 0,
-          "renderStart": 103331.30000001192,
-          "styleAndLayoutStart": 103331.80000001192,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 103574.5,
-          "duration": 61.30000001192093,
-          "blockingDuration": 0,
-          "renderStart": 103631.80000001192,
-          "styleAndLayoutStart": 103635.80000001192,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 103949.40000000596,
-          "duration": 50.69999998807907,
-          "blockingDuration": 0,
-          "renderStart": 103987.09999999404,
-          "styleAndLayoutStart": 104000.09999999404,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 103987.09999999404,
-              "duration": 12,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 104376,
-          "duration": 72.09999999403954,
-          "blockingDuration": 0,
-          "renderStart": 104443.40000000596,
-          "styleAndLayoutStart": 104447.90000000596,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 104877.09999999404,
-          "duration": 56.599999994039536,
-          "blockingDuration": 0,
-          "renderStart": 104926.59999999404,
-          "styleAndLayoutStart": 104933.69999998808,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 104926.59999999404,
-              "duration": 7,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 105431.90000000596,
-          "duration": 70.40000000596046,
-          "blockingDuration": 0,
-          "renderStart": 105485.30000001192,
-          "styleAndLayoutStart": 105502.19999998808,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 105485.30000001192,
-              "duration": 16,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 105769.59999999404,
-          "duration": 171.2000000178814,
-          "blockingDuration": 0,
-          "renderStart": 105935.19999998808,
-          "styleAndLayoutStart": 105940.69999998808,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 105940.90000000596,
-          "duration": 75.19999998807907,
-          "blockingDuration": 0,
-          "renderStart": 105977.5,
-          "styleAndLayoutStart": 106016.09999999404,
-          "firstUIEventTimestamp": 105977.30000001192,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 105983.09999999404,
-              "duration": 32,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 106073.40000000596,
-          "duration": 197.5,
-          "blockingDuration": 0,
-          "renderStart": 106270.30000001192,
-          "styleAndLayoutStart": 106270.80000001192,
-          "firstUIEventTimestamp": 106249.40000000596,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 106286.09999999404,
-          "duration": 58.099999994039536,
-          "blockingDuration": 0,
-          "renderStart": 106339.59999999404,
-          "styleAndLayoutStart": 106344.19999998808,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 106346,
-          "duration": 51.30000001192093,
-          "blockingDuration": 0,
-          "renderStart": 106375.59999999404,
-          "styleAndLayoutStart": 106397.30000001192,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 106375.59999999404,
-              "duration": 21,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
+              "sourceURL": "http://127.0.0.1:45657/js/app/game-loop.js",
               "sourceFunctionName": "gameLoop",
               "invoker": "FrameRequestCallback"
             }
@@ -1574,845 +216,25 @@
       "longTaskSupported": true,
       "attribution": [
         {
-          "at": 97572.2,
-          "phase": "game-script-unattributed",
-          "intervalMs": 67.1,
-          "drawMs": 0.3,
-          "worldDrawMs": 0.3,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 67,
-          "loafScript": "script",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/core/soundtrack.js",
-          "renderDelayMs": 67,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 97705.4,
-          "phase": "compositor-render-start",
-          "intervalMs": 92.6,
-          "drawMs": 2.2,
-          "worldDrawMs": 2.2,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 93.30000001192093,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 90,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 98388.7,
+          "at": 71763.4,
           "phase": "frame-draw",
-          "intervalMs": 60.4,
-          "drawMs": 5.4,
-          "worldDrawMs": 5.4,
+          "intervalMs": 65.9,
+          "drawMs": 36.4,
+          "worldDrawMs": 36.4,
           "terrainBuildMs": 0,
           "simMs": 0,
-          "uiMs": 0.1,
+          "uiMs": 0,
           "chunkPruneMs": 0,
           "saveBakeMs": 0,
           "panning": true,
-          "loafMs": 60.5,
+          "loafMs": 64.19999999925494,
           "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 55,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 98555.5,
-          "phase": "frame-draw",
-          "intervalMs": 196.2,
-          "drawMs": 176.4,
-          "worldDrawMs": 176.4,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 192.30000001192093,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 16,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 98872.1,
-          "phase": "compositor-render-start",
-          "intervalMs": 80.6,
-          "drawMs": 2.6,
-          "worldDrawMs": 2.6,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 80.5,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 78,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 99355.3,
-          "phase": "compositor-render-start",
-          "intervalMs": 61.3,
-          "drawMs": 1.3,
-          "worldDrawMs": 1.3,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 64.69999998807907,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 60,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 99422,
-          "phase": "compositor-render-start",
-          "intervalMs": 100.4,
-          "drawMs": 2.9,
-          "worldDrawMs": 2.9,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 99.59999999403954,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 96,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 99838.7,
-          "phase": "frame-draw",
-          "intervalMs": 58,
-          "drawMs": 10.1,
-          "worldDrawMs": 10.1,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 63.20000001788139,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 48,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 99955.3,
-          "phase": "compositor-render-start",
-          "intervalMs": 82.6,
-          "drawMs": 0.6,
-          "worldDrawMs": 0.6,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 77.30000001192093,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 77,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 100005.4,
-          "phase": "compositor-render-start",
-          "intervalMs": 57.3,
-          "drawMs": 0.5,
-          "worldDrawMs": 0.5,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 57.099999994039536,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 56,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 100022,
-          "phase": "compositor-render-start",
-          "intervalMs": 66.8,
-          "drawMs": 0.4,
-          "worldDrawMs": 0.4,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 57.099999994039536,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 56,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 100105.3,
-          "phase": "frame-request-suspended",
-          "intervalMs": 57.1,
-          "drawMs": 0.5,
-          "worldDrawMs": 0.5,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 0,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 0,
-          "loafClass": "no-loaf"
-        },
-        {
-          "at": 100172.1,
-          "phase": "frame-draw",
-          "intervalMs": 138.1,
-          "drawMs": 10.1,
-          "worldDrawMs": 10.1,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 0,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 0,
-          "loafClass": "no-loaf"
-        },
-        {
-          "at": 100572,
-          "phase": "frame-draw",
-          "intervalMs": 108.4,
-          "drawMs": 27.6,
-          "worldDrawMs": 27.6,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 98.69999998807907,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 9,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 100838.6,
-          "phase": "compositor-render-start",
-          "intervalMs": 67.7,
-          "drawMs": 0.4,
-          "worldDrawMs": 0.4,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 67.59999999403954,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 67,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 100955.4,
-          "phase": "frame-draw",
-          "intervalMs": 61.3,
-          "drawMs": 32.9,
-          "worldDrawMs": 32.9,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 61.20000001788139,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 28,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 101321.9,
-          "phase": "game-script-unattributed",
-          "intervalMs": 76.1,
-          "drawMs": 1.5,
-          "worldDrawMs": 1.5,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 76.09999999403954,
-          "loafScript": "script",
-          "loafScriptUrl": null,
-          "renderDelayMs": 74,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 101355.3,
-          "phase": "game-script-unattributed",
-          "intervalMs": 54.6,
-          "drawMs": 1.2,
-          "worldDrawMs": 1.2,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 55.400000005960464,
-          "loafScript": "script",
-          "loafScriptUrl": null,
-          "renderDelayMs": 53,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 101471.9,
-          "phase": "compositor-render-start",
-          "intervalMs": 59.2,
-          "drawMs": 0.3,
-          "worldDrawMs": 0.3,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 55.400000005960464,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 55,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 101555.3,
-          "phase": "frame-draw",
-          "intervalMs": 55.6,
-          "drawMs": 28,
-          "worldDrawMs": 28,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 56.20000001788139,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 19,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 101722,
-          "phase": "frame-draw",
-          "intervalMs": 98.4,
-          "drawMs": 65.8,
-          "worldDrawMs": 65.8,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 98.40000000596046,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 32,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 102938.6,
-          "phase": "compositor-render-start",
-          "intervalMs": 67.5,
-          "drawMs": 0.4,
-          "worldDrawMs": 0.4,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 67.40000000596046,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 67,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 103021.9,
-          "phase": "compositor-render-start",
-          "intervalMs": 102,
-          "drawMs": 1.2,
-          "worldDrawMs": 1.2,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 102,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 101,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 103121.9,
-          "phase": "compositor-render-start",
-          "intervalMs": 205.2,
-          "drawMs": 0.3,
-          "worldDrawMs": 0.3,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 208.19999998807907,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 205,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 103571.9,
-          "phase": "compositor-render-start",
-          "intervalMs": 61.5,
-          "drawMs": 2.8,
-          "worldDrawMs": 2.8,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 61.30000001192093,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 57,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 103655.2,
-          "phase": "frame-draw",
-          "intervalMs": 51.4,
-          "drawMs": 3.6,
-          "worldDrawMs": 3.6,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 0,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 0,
-          "loafClass": "no-loaf"
-        },
-        {
-          "at": 103955.2,
-          "phase": "frame-draw",
-          "intervalMs": 54.5,
-          "drawMs": 6.7,
-          "worldDrawMs": 6.7,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 50.69999998807907,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 38,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 104205.2,
-          "phase": "frame-draw",
-          "intervalMs": 59.8,
-          "drawMs": 3.1,
-          "worldDrawMs": 3.1,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 0,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 0,
-          "loafClass": "no-loaf"
-        },
-        {
-          "at": 104388.5,
-          "phase": "compositor-render-start",
-          "intervalMs": 71.8,
-          "drawMs": 3,
-          "worldDrawMs": 3,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 72.09999999403954,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 67,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 104888.5,
-          "phase": "frame-draw",
-          "intervalMs": 57.4,
-          "drawMs": 7,
-          "worldDrawMs": 7,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 56.599999994039536,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 50,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 105455.2,
-          "phase": "game-script-unattributed",
-          "intervalMs": 56.6,
-          "drawMs": 2.6,
-          "worldDrawMs": 2.6,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 70.40000000596046,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 53,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 105921.8,
-          "phase": "game-script-unattributed",
-          "intervalMs": 171.2,
-          "drawMs": 0.4,
-          "worldDrawMs": 0.4,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 197.5,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 197,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 105955.2,
-          "phase": "frame-draw",
-          "intervalMs": 75.3,
-          "drawMs": 29.7,
-          "worldDrawMs": 29.7,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 75.19999998807907,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 37,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 106255.1,
-          "phase": "game-script-unattributed",
-          "intervalMs": 197.5,
-          "drawMs": 0.3,
-          "worldDrawMs": 0.3,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 197.5,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 197,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 106321.8,
-          "phase": "frame-draw",
-          "intervalMs": 57.5,
-          "drawMs": 3.8,
-          "worldDrawMs": 3.8,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 58.099999994039536,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 54,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 106355.1,
-          "phase": "frame-draw",
-          "intervalMs": 51.3,
-          "drawMs": 21.5,
-          "worldDrawMs": 21.5,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0.1,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 51.30000001192093,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 30,
+          "loafScriptUrl": "http://127.0.0.1:45657/js/app/game-loop.js",
+          "renderDelayMs": 18,
           "loafClass": "game-script"
         }
       ],
-      "schedulerAttribution": [
-        {
-          "at": 96305.5,
-          "gapMs": 66.6,
-          "phase": "game-script-unattributed",
-          "frameAt": 97572.2,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 97638.8,
-          "gapMs": 66.6,
-          "phase": "game-script-unattributed",
-          "frameAt": 97572.2,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 97705.4,
-          "gapMs": 66.6,
-          "phase": "compositor-render-start",
-          "frameAt": 97705.4,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 97855.5,
-          "gapMs": 50.1,
-          "phase": "compositor-render-start",
-          "frameAt": 97705.4,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 98438.8,
-          "gapMs": 50.1,
-          "phase": "frame-draw",
-          "frameAt": 98388.7,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 98755.4,
-          "gapMs": 199.9,
-          "phase": "frame-draw",
-          "frameAt": 98555.5,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 98872.1,
-          "gapMs": 83.4,
-          "phase": "compositor-render-start",
-          "frameAt": 98872.1,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 99355.3,
-          "gapMs": 66.6,
-          "phase": "compositor-render-start",
-          "frameAt": 99355.3,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 99505.4,
-          "gapMs": 83.4,
-          "phase": "compositor-render-start",
-          "frameAt": 99422,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 99572.1,
-          "gapMs": 66.7,
-          "phase": "compositor-render-start",
-          "frameAt": 99422,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 99955.3,
-          "gapMs": 116.6,
-          "phase": "compositor-render-start",
-          "frameAt": 99955.3,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 100005.4,
-          "gapMs": 50.1,
-          "phase": "compositor-render-start",
-          "frameAt": 100005.4,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 100088.7,
-          "gapMs": 66.7,
-          "phase": "compositor-render-start",
-          "frameAt": 100022,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 100172.1,
-          "gapMs": 66.8,
-          "phase": "frame-draw",
-          "frameAt": 100172.1,
-          "loafClass": "no-loaf"
-        },
-        {
-          "at": 100305.4,
-          "gapMs": 133.3,
-          "phase": "frame-draw",
-          "frameAt": 100172.1,
-          "loafClass": "no-loaf"
-        },
-        {
-          "at": 100672,
-          "gapMs": 100,
-          "phase": "frame-draw",
-          "frameAt": 100572,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 100922,
-          "gapMs": 83.4,
-          "phase": "compositor-render-start",
-          "frameAt": 100838.6,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 101321.9,
-          "gapMs": 66.6,
-          "phase": "game-script-unattributed",
-          "frameAt": 101321.9,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 101838.6,
-          "gapMs": 116.6,
-          "phase": "frame-draw",
-          "frameAt": 101722,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 103121.9,
-          "gapMs": 100,
-          "phase": "compositor-render-start",
-          "frameAt": 103121.9,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 103321.9,
-          "gapMs": 200,
-          "phase": "compositor-render-start",
-          "frameAt": 103121.9,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 103721.8,
-          "gapMs": 66.6,
-          "phase": "frame-draw",
-          "frameAt": 103655.2,
-          "loafClass": "no-loaf"
-        },
-        {
-          "at": 104438.6,
-          "gapMs": 50.1,
-          "phase": "compositor-render-start",
-          "frameAt": 104388.5,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 105921.8,
-          "gapMs": 166.6,
-          "phase": "game-script-unattributed",
-          "frameAt": 105921.8,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 106255.1,
-          "gapMs": 216.7,
-          "phase": "game-script-unattributed",
-          "frameAt": 106255.1,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 106321.8,
-          "gapMs": 50.1,
-          "phase": "frame-draw",
-          "frameAt": 106321.8,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 106605.1,
-          "gapMs": 66.7,
-          "phase": "frame-draw",
-          "frameAt": 106355.1,
-          "loafClass": "game-script"
-        }
-      ],
+      "schedulerAttribution": [],
       "harness": {
         "cdpSnapshot": "before-ledger-and-after-stop",
         "cdpCallsDuringWindow": 2,
@@ -2441,1161 +263,130 @@
       },
       "phaseTotals": {
         "chunkBakeMs": 0,
-        "chunkPruneMs": 0.5,
+        "chunkPruneMs": 3.9,
         "saveBakeMs": 0,
-        "frameDrawMs": 1327.2,
-        "simMs": 26.2,
-        "hudMs": 41.3
+        "frameDrawMs": 1358.4,
+        "simMs": 0,
+        "hudMs": 0
       },
       "phaseFrames": {
         "chunkPrune": 0,
         "saveBake": 0
       },
-      "schedulerGaps": 412,
-      "schedulerOver50": 27,
-      "schedulerMaxMs": 216.7,
-      "schedulerP95Ms": 66.6,
-      "slowScheduler": [
-        66.6,
-        66.6,
-        66.6,
-        50.1,
-        50.1,
-        199.9,
-        83.4,
-        66.6
-      ],
-      "maxLoafMs": 208.19999998807907,
+      "schedulerGaps": 507,
+      "schedulerOver50": 0,
+      "schedulerMaxMs": 50,
+      "schedulerP95Ms": 16.8,
+      "slowScheduler": [],
+      "maxLoafMs": 64.19999999925494,
       "bakes": {
         "visible": {
-          "visible": 2,
-          "total": 2,
-          "pending": 0
+          "visible": 1,
+          "total": 1,
+          "pending": 0,
+          "fogPending": 0
         },
         "all": {
-          "near": 2,
+          "near": 7,
           "far": 0,
-          "total": 2,
-          "peak": 2,
-          "bakes": 2,
+          "total": 7,
+          "peak": 7,
+          "bakes": 7,
           "evictions": 0,
-          "lastBakeMs": 6265,
-          "averageBakeMs": 7139.1,
-          "lastDrawMs": 0
+          "lastBakeMs": 185.7,
+          "averageBakeMs": 26.5,
+          "lastDrawMs": 0.4
         }
       }
     },
     {
       "name": "district-0.3-north",
       "zoom": 0.3,
-      "stateZoom": 0.15,
+      "stateZoom": 0.6,
       "tier": "far",
       "start": {
-        "tx": 357,
-        "ty": 88,
+        "tx": 359,
+        "ty": 114,
         "chunkX": 11,
-        "chunkY": 2,
+        "chunkY": 3,
         "zoom": 0.15,
         "renderScale": 0.5,
         "effectiveZoom": 0.3
       },
       "end": {
-        "tx": 357,
-        "ty": -393,
+        "tx": 359,
+        "ty": -366,
         "chunkX": 11,
-        "chunkY": -13,
-        "zoom": 0.15,
-        "renderScale": 0.5,
+        "chunkY": -12,
+        "zoom": 0.6,
+        "renderScale": 2,
         "effectiveZoom": 0.3
       },
-      "frames": 240,
-      "heapStartBytes": 43309040,
-      "heapEndBytes": 45040276,
+      "frames": 280,
+      "heapStartBytes": 76421204,
+      "heapEndBytes": 71783212,
       "heapDuringPan": {
-        "heapBefore": 43309040,
-        "heapAfter": 45040276,
-        "heapDelta": 1731236,
-        "taskMs": 1620.9,
-        "scriptMs": 962.9,
+        "heapBefore": 76421204,
+        "heapAfter": 71783212,
+        "heapDelta": -4637992,
+        "taskMs": 1714,
+        "scriptMs": 1265,
         "cdpSnapshot": "before-ledger-and-after-stop",
-        "pageHeapBefore": 68000000,
-        "pageHeapAfter": 68000000,
+        "pageHeapBefore": 97400000,
+        "pageHeapAfter": 97400000,
         "pageHeapDelta": 0
       },
       "setup": {
         "label": "district-settle",
         "frozen": true,
-        "heapBefore": 43562652,
-        "heapAfter": 42060264,
-        "taskMs": 775.3
+        "heapBefore": 88414748,
+        "heapAfter": 70362120,
+        "taskMs": 799
       },
-      "p95Ms": 57.1,
-      "p99Ms": 93.4,
-      "slowFrames": [
-        {
-          "timestamp": 156503.1,
-          "presentedAt": 156525.2,
-          "intervalMs": 157.9,
-          "rafIntervalMs": 150,
-          "drawMs": 0.7,
-          "worldDrawMs": 0.7,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 128,
-          "day": 128,
-          "season": 1,
-          "zoom": 0.15,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 158053.1,
-          "presentedAt": 158112.1,
-          "intervalMs": 102.6,
-          "rafIntervalMs": 66.7,
-          "drawMs": 0.3,
-          "worldDrawMs": 0.3,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 128,
-          "day": 128,
-          "season": 1,
-          "zoom": 0.15,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 159586.4,
-          "presentedAt": 159670.4,
-          "intervalMs": 93.4,
-          "rafIntervalMs": 16.7,
-          "drawMs": 0.3,
-          "worldDrawMs": 0.3,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 128,
-          "day": 128,
-          "season": 1,
-          "zoom": 0.15,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 157869.7,
-          "presentedAt": 157900.1,
-          "intervalMs": 77.8,
-          "rafIntervalMs": 50,
-          "drawMs": 15.7,
-          "worldDrawMs": 15.7,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 128,
-          "day": 128,
-          "season": 1,
-          "zoom": 0.15,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 157003.1,
-          "presentedAt": 157085.1,
-          "intervalMs": 73.8,
-          "rafIntervalMs": 16.7,
-          "drawMs": 26.4,
-          "worldDrawMs": 26.4,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 128,
-          "day": 128,
-          "season": 1,
-          "zoom": 0.15,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 158386.4,
-          "presentedAt": 158435.6,
-          "intervalMs": 71.3,
-          "rafIntervalMs": 33.4,
-          "drawMs": 41.9,
-          "worldDrawMs": 41.9,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 128,
-          "day": 128,
-          "season": 1,
-          "zoom": 0.15,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 156853.1,
-          "presentedAt": 156897.3,
-          "intervalMs": 70.4,
-          "rafIntervalMs": 33.4,
-          "drawMs": 22.9,
-          "worldDrawMs": 22.9,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 128,
-          "day": 128,
-          "season": 1,
-          "zoom": 0.15,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 158619.7,
-          "presentedAt": 158654.2,
-          "intervalMs": 67.1,
-          "rafIntervalMs": 33.3,
-          "drawMs": 0.3,
-          "worldDrawMs": 0.3,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 128,
-          "day": 128,
-          "season": 1,
-          "zoom": 0.15,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        }
-      ],
-      "maxMs": 157.9,
-      "averageMs": 21.4,
-      "p95WorldDrawMs": 13,
-      "maxWorldDrawMs": 41.9,
-      "p95WorkMs": 13,
-      "maxWorkMs": 41.9,
+      "p95Ms": 26.7,
+      "p99Ms": 34.9,
+      "slowFrames": [],
+      "maxMs": 45.7,
+      "averageMs": 16.8,
+      "p95WorldDrawMs": 7,
+      "maxWorldDrawMs": 15.3,
+      "p95WorkMs": 7,
+      "maxWorkMs": 15.3,
       "phases": {
         "max": {
-          "preDraw": 0.5,
-          "hazardRefresh": 0.2,
-          "optical": 13.6,
-          "terrain": 22.6,
-          "tabletop": 4.9,
-          "roads": 3.1,
-          "fields": 0.2,
-          "mapLayer": 1.4,
-          "stewardship": 14.1,
+          "preDraw": 0.1,
+          "hazardRefresh": 0.9,
+          "optical": 9,
+          "terrain": 14.5,
+          "tabletop": 5.3,
+          "roads": 6.2,
+          "fields": 0.7,
+          "mapLayer": 0.7,
+          "stewardship": 5.4,
           "hazards": 0.1,
-          "logistics": 0.1,
-          "waterMotion": 0.4,
-          "entityFilter": 0.9,
-          "entities": 3.1,
-          "tide": 8.2,
-          "rareLabels": 7.4,
-          "particles": 1.5,
-          "forestVisibility": 0.3,
-          "atmosphere": 40.9
+          "logistics": 1.1,
+          "waterMotion": 0.8,
+          "entityFilter": 0.4,
+          "entityDraw": 2.5,
+          "entities": 0.1,
+          "tide": 0.9,
+          "rareLabels": 2.3,
+          "particles": 5.9,
+          "forestVisibility": 0.4,
+          "atmosphere": 1.3
         },
         "slow": []
       },
-      "loafAttribution": [
-        {
-          "startTime": 155034.7,
-          "duration": 93.1,
-          "blockingDuration": 1,
-          "drawMs": 21.5,
-          "frameIntervalMs": 0,
-          "renderDelay": 71,
-          "scriptMs": 21,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 21
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 4
-        },
-        {
-          "startTime": 155331.4,
-          "duration": 61.9,
-          "blockingDuration": 0,
-          "drawMs": 4.5,
-          "frameIntervalMs": 24.8,
-          "renderDelay": 54,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 4
-        },
-        {
-          "startTime": 156758.3,
-          "duration": 54.4,
-          "blockingDuration": 0,
-          "drawMs": 0.4,
-          "frameIntervalMs": 23.4,
-          "renderDelay": 53,
-          "scriptMs": 23,
-          "scripts": [
-            {
-              "name": "script",
-              "url": null,
-              "ms": 23
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 4
-        },
-        {
-          "startTime": 156827.2,
-          "duration": 70.1,
-          "blockingDuration": 0,
-          "drawMs": 1.1,
-          "frameIntervalMs": 54.5,
-          "renderDelay": 47,
-          "scriptMs": 23,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 23
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 4
-        },
-        {
-          "startTime": 156916.4,
-          "duration": 50.4,
-          "blockingDuration": 0,
-          "drawMs": 22.9,
-          "frameIntervalMs": 70.4,
-          "renderDelay": 35,
-          "scriptMs": 15,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 15
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 4
-        },
-        {
-          "startTime": 157011.4,
-          "duration": 90.2,
-          "blockingDuration": 0,
-          "drawMs": 26.4,
-          "frameIntervalMs": 73.8,
-          "renderDelay": 47,
-          "scriptMs": 42,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 42
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 4
-        },
-        {
-          "startTime": 157564.4,
-          "duration": 58.1,
-          "blockingDuration": 0,
-          "drawMs": 0.2,
-          "frameIntervalMs": 25.2,
-          "renderDelay": 54,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 4
-        },
-        {
-          "startTime": 157822.6,
-          "duration": 77.6,
-          "blockingDuration": 0,
-          "drawMs": 1.4,
-          "frameIntervalMs": 9,
-          "renderDelay": 60,
-          "scriptMs": 17,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 17
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 4
-        },
-        {
-          "startTime": 158022.4,
-          "duration": 90,
-          "blockingDuration": 0,
-          "drawMs": 3.7,
-          "frameIntervalMs": 60.3,
-          "renderDelay": 89,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 4
-        },
-        {
-          "startTime": 158139,
-          "duration": 57.1,
-          "blockingDuration": 0,
-          "drawMs": 0.3,
-          "frameIntervalMs": 102.6,
-          "renderDelay": 37,
-          "scriptMs": 20,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 20
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 4
-        },
-        {
-          "startTime": 158364.3,
-          "duration": 71.4,
-          "blockingDuration": 0,
-          "drawMs": 0.3,
-          "frameIntervalMs": 17.7,
-          "renderDelay": 29,
-          "scriptMs": 42,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 42
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 4
-        },
-        {
-          "startTime": 158587.2,
-          "duration": 67,
-          "blockingDuration": 0,
-          "drawMs": 0.2,
-          "frameIntervalMs": 14.9,
-          "renderDelay": 66,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 4
-        },
-        {
-          "startTime": 159577.1,
-          "duration": 140.1,
-          "blockingDuration": 31,
-          "drawMs": 0.3,
-          "frameIntervalMs": 18.9,
-          "renderDelay": 93,
-          "scriptMs": 47,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 47
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 4
-        }
-      ],
-      "gameLongTasks": 3,
-      "longTasks": 3,
-      "maxLongTaskMs": 153,
-      "longTaskEntries": [
-        {
-          "start": 156362.69999998808,
-          "duration": 153,
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerId": "",
-              "containerName": ""
-            }
-          ],
-          "phase": "no-game-script-presentation",
-          "frameAt": 156353.1,
-          "drawMs": 1.4,
-          "renderDelayMs": 0,
-          "loafMs": 0,
-          "loafScript": null,
-          "loafScripts": [],
-          "cdpCallsDuringWindow": 4,
-          "blockingDuration": 0,
-          "scriptLabel": "no script"
-        },
-        {
-          "start": 157656.80000001192,
-          "duration": 56,
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerId": "",
-              "containerName": ""
-            }
-          ],
-          "phase": "compositor-render-start",
-          "frameAt": 157603.1,
-          "drawMs": 4.1,
-          "renderDelayMs": 54,
-          "loafMs": 58.099999994039536,
-          "loafScript": null,
-          "loafScripts": [],
-          "cdpCallsDuringWindow": 4,
-          "blockingDuration": 0,
-          "scriptLabel": "no script"
-        },
-        {
-          "start": 159636.30000001192,
-          "duration": 81,
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerId": "",
-              "containerName": ""
-            }
-          ],
-          "phase": "game-script-unattributed",
-          "frameAt": 159586.4,
-          "drawMs": 0.3,
-          "renderDelayMs": 93,
-          "loafMs": 140.09999999403954,
-          "loafScript": "game-script",
-          "loafScripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 47
-            }
-          ],
-          "cdpCallsDuringWindow": 4,
-          "blockingDuration": 0,
-          "scriptLabel": null
-        }
-      ],
-      "loafFrames": [
-        {
-          "startTime": 155034.69999998808,
-          "duration": 93.10000002384186,
-          "blockingDuration": 0.676,
-          "renderStart": 155106.09999999404,
-          "styleAndLayoutStart": 155127.80000001192,
-          "firstUIEventTimestamp": 155064.90000000596,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 155106.19999998808,
-              "duration": 21,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 155331.40000000596,
-          "duration": 61.900000005960464,
-          "blockingDuration": 0,
-          "renderStart": 155385.40000000596,
-          "styleAndLayoutStart": 155393,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 156758.30000001192,
-          "duration": 54.39999997615814,
-          "blockingDuration": 0,
-          "renderStart": 156811.40000000596,
-          "styleAndLayoutStart": 156812.69999998808,
-          "firstUIEventTimestamp": 156778.30000001192,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 156778.19999998808,
-              "duration": 23,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "",
-              "sourceFunctionName": "",
-              "invoker": "TimerHandler:setTimeout"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 156827.19999998808,
-          "duration": 70.10000002384186,
-          "blockingDuration": 0,
-          "renderStart": 156873.80000001192,
-          "styleAndLayoutStart": 156897.30000001192,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 156873.80000001192,
-              "duration": 23,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 156916.40000000596,
-          "duration": 50.400000005960464,
-          "blockingDuration": 0,
-          "renderStart": 156951.19999998808,
-          "styleAndLayoutStart": 156966.69999998808,
-          "firstUIEventTimestamp": 156929.69999998808,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 156951.19999998808,
-              "duration": 15,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 157011.40000000596,
-          "duration": 90.19999998807907,
-          "blockingDuration": 0,
-          "renderStart": 157058.69999998808,
-          "styleAndLayoutStart": 157101.5,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 157058.69999998808,
-              "duration": 42,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 157564.40000000596,
-          "duration": 58.099999994039536,
-          "blockingDuration": 0,
-          "renderStart": 157618.09999999404,
-          "styleAndLayoutStart": 157622.5,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 157822.59999999404,
-          "duration": 77.59999999403954,
-          "blockingDuration": 0,
-          "renderStart": 157882.59999999404,
-          "styleAndLayoutStart": 157900.19999998808,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 157882.59999999404,
-              "duration": 17,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 158022.40000000596,
-          "duration": 90,
-          "blockingDuration": 0,
-          "renderStart": 158111.69999998808,
-          "styleAndLayoutStart": 158112.40000000596,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 158139,
-          "duration": 57.099999994039536,
-          "blockingDuration": 0,
-          "renderStart": 158175.90000000596,
-          "styleAndLayoutStart": 158196.09999999404,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 158175.90000000596,
-              "duration": 20,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 158364.30000001192,
-          "duration": 71.39999997615814,
-          "blockingDuration": 0,
-          "renderStart": 158393.59999999404,
-          "styleAndLayoutStart": 158435.69999998808,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 158393.59999999404,
-              "duration": 42,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 158587.19999998808,
-          "duration": 67,
-          "blockingDuration": 0,
-          "renderStart": 158653.09999999404,
-          "styleAndLayoutStart": 158654.19999998808,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 159577.09999999404,
-          "duration": 140.09999999403954,
-          "blockingDuration": 30.887,
-          "renderStart": 159670,
-          "styleAndLayoutStart": 159717.19999998808,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 159670,
-              "duration": 47,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        }
-      ],
+      "loafAttribution": [],
+      "gameLongTasks": 0,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "loafFrames": [],
       "loafSupported": true,
       "longTaskSupported": true,
-      "attribution": [
-        {
-          "at": 155336.5,
-          "phase": "compositor-render-start",
-          "intervalMs": 61.7,
-          "drawMs": 3.5,
-          "worldDrawMs": 3.5,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0.9,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 61.900000005960464,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 54,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 156503.1,
-          "phase": "frame-request-suspended",
-          "intervalMs": 157.9,
-          "drawMs": 0.7,
-          "worldDrawMs": 0.7,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 0,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 0,
-          "loafClass": "no-loaf"
-        },
-        {
-          "at": 156803.1,
-          "phase": "game-script-unattributed",
-          "intervalMs": 54.5,
-          "drawMs": 1.1,
-          "worldDrawMs": 1.1,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 70.10000002384186,
-          "loafScript": "script",
-          "loafScriptUrl": null,
-          "renderDelayMs": 53,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 156853.1,
-          "phase": "frame-draw",
-          "intervalMs": 70.4,
-          "drawMs": 22.9,
-          "worldDrawMs": 22.9,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 70.10000002384186,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 47,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 156936.5,
-          "phase": "frame-draw",
-          "intervalMs": 50.4,
-          "drawMs": 15.5,
-          "worldDrawMs": 15.4,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 50.400000005960464,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 35,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 157003.1,
-          "phase": "frame-draw",
-          "intervalMs": 73.8,
-          "drawMs": 26.4,
-          "worldDrawMs": 26.4,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 90.19999998807907,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 47,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 157603.1,
-          "phase": "compositor-render-start",
-          "intervalMs": 58.2,
-          "drawMs": 4.1,
-          "worldDrawMs": 4.1,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 58.099999994039536,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 54,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 157653.1,
-          "phase": "frame-request-suspended",
-          "intervalMs": 57,
-          "drawMs": 0.9,
-          "worldDrawMs": 0.9,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 0,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 0,
-          "loafClass": "no-loaf"
-        },
-        {
-          "at": 157869.7,
-          "phase": "frame-draw",
-          "intervalMs": 77.8,
-          "drawMs": 15.7,
-          "worldDrawMs": 15.7,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 77.59999999403954,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 60,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 157986.4,
-          "phase": "compositor-render-start",
-          "intervalMs": 60.3,
-          "drawMs": 3.7,
-          "worldDrawMs": 3.7,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 90,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 89,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 158053.1,
-          "phase": "game-script-unattributed",
-          "intervalMs": 102.6,
-          "drawMs": 0.3,
-          "worldDrawMs": 0.3,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 90,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 89,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 158153.1,
-          "phase": "frame-draw",
-          "intervalMs": 57.1,
-          "drawMs": 19.5,
-          "worldDrawMs": 19.5,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 57.099999994039536,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 37,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 158386.4,
-          "phase": "frame-draw",
-          "intervalMs": 71.3,
-          "drawMs": 41.9,
-          "worldDrawMs": 41.9,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 71.39999997615814,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 29,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 158619.7,
-          "phase": "compositor-render-start",
-          "intervalMs": 67.1,
-          "drawMs": 0.3,
-          "worldDrawMs": 0.3,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 67,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 66,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 159586.4,
-          "phase": "game-script-unattributed",
-          "intervalMs": 93.4,
-          "drawMs": 0.3,
-          "worldDrawMs": 0.3,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 140.09999999403954,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 93,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 159719.7,
-          "phase": "frame-request-suspended",
-          "intervalMs": 56.7,
-          "drawMs": 0.4,
-          "worldDrawMs": 0.4,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 0,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 0,
-          "loafClass": "no-loaf"
-        }
-      ],
-      "schedulerAttribution": [
-        {
-          "at": 156503.1,
-          "gapMs": 150,
-          "phase": "frame-request-suspended",
-          "frameAt": 156503.1,
-          "loafClass": "no-loaf"
-        },
-        {
-          "at": 157103.1,
-          "gapMs": 100,
-          "phase": "frame-draw",
-          "frameAt": 157003.1,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 157986.4,
-          "gapMs": 66.7,
-          "phase": "compositor-render-start",
-          "frameAt": 157986.4,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 158053.1,
-          "gapMs": 66.7,
-          "phase": "game-script-unattributed",
-          "frameAt": 158053.1,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 159719.7,
-          "gapMs": 133.3,
-          "phase": "frame-request-suspended",
-          "frameAt": 159719.7,
-          "loafClass": "no-loaf"
-        }
-      ],
+      "attribution": [],
+      "schedulerAttribution": [],
       "harness": {
         "cdpSnapshot": "before-ledger-and-after-stop",
         "cdpCallsDuringWindow": 4,
@@ -3626,9 +417,9 @@
       },
       "phaseTotals": {
         "chunkBakeMs": 0,
-        "chunkPruneMs": 4.2,
+        "chunkPruneMs": 2.5,
         "saveBakeMs": 0,
-        "frameDrawMs": 634.2,
+        "frameDrawMs": 678,
         "simMs": 0,
         "hudMs": 0
       },
@@ -3636,156 +427,91 @@
         "chunkPrune": 0,
         "saveBake": 0
       },
-      "schedulerGaps": 239,
-      "schedulerOver50": 5,
-      "schedulerMaxMs": 150,
-      "schedulerP95Ms": 49.9,
-      "slowScheduler": [
-        150,
-        100,
-        66.7,
-        66.7,
-        133.3
-      ],
-      "maxLoafMs": 140.09999999403954,
+      "schedulerGaps": 279,
+      "schedulerOver50": 0,
+      "schedulerMaxMs": 33.4,
+      "schedulerP95Ms": 16.8,
+      "slowScheduler": [],
+      "maxLoafMs": 0,
       "bakes": {
         "visible": {
           "visible": 4,
           "total": 4,
-          "pending": 0
+          "pending": 0,
+          "fogPending": 0
         },
         "all": {
-          "near": 3,
-          "far": 5,
-          "total": 8,
-          "peak": 8,
-          "bakes": 10,
-          "evictions": 0,
-          "lastBakeMs": 1222.9,
-          "averageBakeMs": 3619.9,
-          "lastDrawMs": 0.7
+          "near": 0,
+          "far": 19,
+          "total": 19,
+          "peak": 24,
+          "bakes": 37,
+          "evictions": 18,
+          "lastBakeMs": 27.6,
+          "averageBakeMs": 15.5,
+          "lastDrawMs": 0.1
         }
       }
     },
     {
       "name": "landscape-0.18-diagonal",
       "zoom": 0.18,
-      "stateZoom": 0.09,
+      "stateZoom": 0.36,
       "tier": "far",
       "start": {
-        "tx": 357,
-        "ty": -393,
+        "tx": 359,
+        "ty": -366,
         "chunkX": 11,
-        "chunkY": -13,
+        "chunkY": -12,
         "zoom": 0.09,
         "renderScale": 0.5,
         "effectiveZoom": 0.18
       },
       "end": {
-        "tx": 846,
-        "ty": -881,
+        "tx": 848,
+        "ty": -855,
         "chunkX": 26,
-        "chunkY": -28,
-        "zoom": 0.09,
-        "renderScale": 0.5,
+        "chunkY": -27,
+        "zoom": 0.36,
+        "renderScale": 2,
         "effectiveZoom": 0.18
       },
-      "frames": 158,
-      "heapStartBytes": 41033796,
-      "heapEndBytes": 42040424,
+      "frames": 167,
+      "heapStartBytes": 46721408,
+      "heapEndBytes": 47171400,
       "heapDuringPan": {
-        "heapBefore": 41033796,
-        "heapAfter": 42040424,
-        "heapDelta": 1006628,
-        "taskMs": 875.1,
-        "scriptMs": 533.9,
+        "heapBefore": 46721408,
+        "heapAfter": 47171400,
+        "heapDelta": 449992,
+        "taskMs": 1174,
+        "scriptMs": 898.8,
         "cdpSnapshot": "before-ledger-and-after-stop",
-        "pageHeapBefore": 68000000,
-        "pageHeapAfter": 68000000,
+        "pageHeapBefore": 97400000,
+        "pageHeapAfter": 97400000,
         "pageHeapDelta": 0
       },
       "setup": {
         "label": "landscape-settle",
         "frozen": true,
-        "heapBefore": 45411884,
-        "heapAfter": 45880744,
-        "taskMs": 578.4
+        "heapBefore": 52816284,
+        "heapAfter": 50982248,
+        "taskMs": 830.2
       },
-      "p95Ms": 43.2,
-      "p99Ms": 64.4,
+      "p95Ms": 29.5,
+      "p99Ms": 42.9,
       "slowFrames": [
         {
-          "timestamp": 194951.6,
-          "presentedAt": 194984.7,
-          "intervalMs": 111.5,
-          "rafIntervalMs": 83.3,
-          "drawMs": 6.4,
-          "worldDrawMs": 6.4,
+          "timestamp": 151643.5,
+          "presentedAt": 151680.6,
+          "intervalMs": 50.2,
+          "rafIntervalMs": 16.6,
+          "drawMs": 31.9,
+          "worldDrawMs": 31.9,
           "simMs": 0,
-          "uiMs": 4.2,
+          "uiMs": 0,
           "terrainBuildMs": 0,
-          "tick": 154,
-          "day": 154,
-          "season": 1,
-          "zoom": 0.09,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 196651.5,
-          "presentedAt": 196728.9,
-          "intervalMs": 64.4,
-          "rafIntervalMs": 16.7,
-          "drawMs": 1,
-          "worldDrawMs": 1,
-          "simMs": 0,
-          "uiMs": 4.2,
-          "terrainBuildMs": 0,
-          "tick": 154,
-          "day": 154,
-          "season": 1,
-          "zoom": 0.09,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 195368.3,
-          "presentedAt": 195437.3,
-          "intervalMs": 58.7,
-          "rafIntervalMs": 33.4,
-          "drawMs": 21,
-          "worldDrawMs": 21,
-          "simMs": 0,
-          "uiMs": 4.2,
-          "terrainBuildMs": 0,
-          "tick": 154,
-          "day": 154,
-          "season": 1,
-          "zoom": 0.09,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0.1,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 195668.2,
-          "presentedAt": 195708.4,
-          "intervalMs": 57.8,
-          "rafIntervalMs": 33.4,
-          "drawMs": 1,
-          "worldDrawMs": 1,
-          "simMs": 0,
-          "uiMs": 4.2,
-          "terrainBuildMs": 0,
-          "tick": 154,
-          "day": 154,
+          "tick": 115,
+          "day": 115,
           "season": 1,
           "zoom": 0.09,
           "modalOpen": false,
@@ -3795,257 +521,55 @@
           "saveBakeMs": 0
         }
       ],
-      "maxMs": 111.5,
-      "averageMs": 19.3,
-      "p95WorldDrawMs": 9.3,
-      "maxWorldDrawMs": 21.4,
-      "p95WorkMs": 9.3,
-      "maxWorkMs": 21.4,
+      "maxMs": 50.2,
+      "averageMs": 16.9,
+      "p95WorldDrawMs": 9.5,
+      "maxWorldDrawMs": 31.9,
+      "p95WorkMs": 9.5,
+      "maxWorkMs": 31.9,
       "phases": {
         "max": {
-          "preDraw": 0,
-          "hazardRefresh": 0.4,
-          "optical": 4.5,
-          "terrain": 19.6,
-          "tabletop": 4.5,
-          "roads": 20.7,
-          "fields": 1.2,
+          "preDraw": 0.1,
+          "hazardRefresh": 0.1,
+          "optical": 1.1,
+          "terrain": 27.7,
+          "tabletop": 0.8,
+          "roads": 0.9,
+          "fields": 0.5,
           "mapLayer": 0.7,
-          "stewardship": 1.4,
+          "stewardship": 3.4,
           "hazards": 0.8,
-          "logistics": 2.1,
-          "waterMotion": 0.1,
-          "entityFilter": 0,
-          "entities": 0.7,
-          "tide": 15.1,
-          "rareLabels": 2,
-          "particles": 1.3,
+          "logistics": 1.3,
+          "waterMotion": 0.7,
+          "entityFilter": 0.6,
+          "entityDraw": 1.5,
+          "entities": 0.6,
+          "tide": 0.7,
+          "rareLabels": 3.4,
+          "particles": 2.1,
           "forestVisibility": 0.6,
-          "atmosphere": 2
+          "atmosphere": 2.1
         },
         "slow": []
       },
-      "loafAttribution": [
-        {
-          "startTime": 194873.5,
-          "duration": 111.4,
-          "blockingDuration": 0,
-          "drawMs": 1.4,
-          "frameIntervalMs": 14.9,
-          "renderDelay": 105,
-          "scriptMs": 27,
-          "scripts": [
-            {
-              "name": "script",
-              "url": null,
-              "ms": 21
-            },
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 6
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 5
-        },
-        {
-          "startTime": 195378.7,
-          "duration": 58.7,
-          "blockingDuration": 0,
-          "drawMs": 21,
-          "frameIntervalMs": 58.7,
-          "renderDelay": 38,
-          "scriptMs": 21,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 21
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 5
-        },
-        {
-          "startTime": 195977.4,
-          "duration": 52.5,
-          "blockingDuration": 0,
-          "drawMs": 2.4,
-          "frameIntervalMs": 21.8,
-          "renderDelay": 34,
-          "scriptMs": 35,
-          "scripts": [
-            {
-              "name": "script",
-              "url": null,
-              "ms": 29
-            },
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 6
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 5
-        }
-      ],
+      "loafAttribution": [],
       "gameLongTasks": 0,
       "longTasks": 0,
       "maxLongTaskMs": 0,
       "longTaskEntries": [],
-      "loafFrames": [
-        {
-          "startTime": 194873.5,
-          "duration": 111.40000000596046,
-          "blockingDuration": 0,
-          "renderStart": 194978.30000001192,
-          "styleAndLayoutStart": 194984.90000000596,
-          "firstUIEventTimestamp": 194957.30000001192,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 194957.19999998808,
-              "duration": 21,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "",
-              "sourceFunctionName": "",
-              "invoker": "TimerHandler:setTimeout"
-            },
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 194978.30000001192,
-              "duration": 6,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 195378.69999998808,
-          "duration": 58.70000001788139,
-          "blockingDuration": 0,
-          "renderStart": 195416.19999998808,
-          "styleAndLayoutStart": 195437.30000001192,
-          "firstUIEventTimestamp": 195414.40000000596,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 195416.30000001192,
-              "duration": 21,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 195977.40000000596,
-          "duration": 52.5,
-          "blockingDuration": 0,
-          "renderStart": 196011.59999999404,
-          "styleAndLayoutStart": 196029.90000000596,
-          "firstUIEventTimestamp": 195981.90000000596,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 195981.80000001192,
-              "duration": 29,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "",
-              "sourceFunctionName": "",
-              "invoker": "TimerHandler:setTimeout"
-            },
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 196011.59999999404,
-              "duration": 6,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        }
-      ],
+      "loafFrames": [],
       "loafSupported": true,
       "longTaskSupported": true,
       "attribution": [
         {
-          "at": 194951.6,
+          "at": 151643.5,
           "phase": "frame-draw",
-          "intervalMs": 111.5,
-          "drawMs": 6.4,
-          "worldDrawMs": 6.4,
+          "intervalMs": 50.2,
+          "drawMs": 31.9,
+          "worldDrawMs": 31.9,
           "terrainBuildMs": 0,
           "simMs": 0,
-          "uiMs": 4.2,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 111.40000000596046,
-          "loafScript": "script",
-          "loafScriptUrl": null,
-          "renderDelayMs": 105,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 195368.3,
-          "phase": "frame-draw",
-          "intervalMs": 58.7,
-          "drawMs": 21,
-          "worldDrawMs": 21,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 4.2,
-          "chunkPruneMs": 0.1,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 58.70000001788139,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 38,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 195668.2,
-          "phase": "hud-log-update",
-          "intervalMs": 57.8,
-          "drawMs": 1,
-          "worldDrawMs": 1,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 4.2,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 0,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 0,
-          "loafClass": "no-loaf"
-        },
-        {
-          "at": 196651.5,
-          "phase": "hud-log-update",
-          "intervalMs": 64.4,
-          "drawMs": 1,
-          "worldDrawMs": 1,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 4.2,
+          "uiMs": 0,
           "chunkPruneMs": 0,
           "saveBakeMs": 0,
           "panning": true,
@@ -4056,29 +580,7 @@
           "loafClass": "no-loaf"
         }
       ],
-      "schedulerAttribution": [
-        {
-          "at": 194951.6,
-          "gapMs": 83.3,
-          "phase": "frame-draw",
-          "frameAt": 194951.6,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 195534.9,
-          "gapMs": 66.7,
-          "phase": "frame-draw",
-          "frameAt": 195368.3,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 196718.2,
-          "gapMs": 66.7,
-          "phase": "hud-log-update",
-          "frameAt": 196651.5,
-          "loafClass": "no-loaf"
-        }
-      ],
+      "schedulerAttribution": [],
       "harness": {
         "cdpSnapshot": "before-ledger-and-after-stop",
         "cdpCallsDuringWindow": 5,
@@ -4110,41 +612,38 @@
       },
       "phaseTotals": {
         "chunkBakeMs": 0,
-        "chunkPruneMs": 0.7,
+        "chunkPruneMs": 0.1,
         "saveBakeMs": 0,
-        "frameDrawMs": 359.7,
+        "frameDrawMs": 449.6,
         "simMs": 0,
-        "hudMs": 663.6
+        "hudMs": 0
       },
       "phaseFrames": {
         "chunkPrune": 0,
         "saveBake": 0
       },
-      "schedulerGaps": 157,
-      "schedulerOver50": 3,
-      "schedulerMaxMs": 83.3,
-      "schedulerP95Ms": 33.4,
-      "slowScheduler": [
-        83.3,
-        66.7,
-        66.7
-      ],
-      "maxLoafMs": 111.40000000596046,
+      "schedulerGaps": 166,
+      "schedulerOver50": 0,
+      "schedulerMaxMs": 33.4,
+      "schedulerP95Ms": 16.8,
+      "slowScheduler": [],
+      "maxLoafMs": 0,
       "bakes": {
         "visible": {
-          "visible": 9,
-          "total": 9,
-          "pending": 0
+          "visible": 8,
+          "total": 8,
+          "pending": 0,
+          "fogPending": 0
         },
         "all": {
-          "near": 3,
-          "far": 19,
-          "total": 22,
-          "peak": 22,
-          "bakes": 29,
-          "evictions": 0,
-          "lastBakeMs": 1166.8,
-          "averageBakeMs": 2181.6,
+          "near": 0,
+          "far": 18,
+          "total": 18,
+          "peak": 28,
+          "bakes": 99,
+          "evictions": 81,
+          "lastBakeMs": 36.9,
+          "averageBakeMs": 9.5,
           "lastDrawMs": 0.1
         }
       }
@@ -4152,561 +651,91 @@
     {
       "name": "near-rebake",
       "zoom": 0.95,
-      "stateZoom": 0.475,
+      "stateZoom": 1.9,
       "tier": "near",
       "start": {
-        "tx": 846,
-        "ty": -881,
+        "tx": 848,
+        "ty": -855,
         "chunkX": 26,
-        "chunkY": -28,
+        "chunkY": -27,
         "zoom": 0.475,
         "renderScale": 0.5,
         "effectiveZoom": 0.95
       },
       "end": {
-        "tx": 913,
-        "ty": -881,
+        "tx": 915,
+        "ty": -855,
         "chunkX": 28,
-        "chunkY": -28,
-        "zoom": 0.475,
-        "renderScale": 0.5,
+        "chunkY": -27,
+        "zoom": 1.9,
+        "renderScale": 2,
         "effectiveZoom": 0.95
       },
-      "frames": 104,
-      "heapStartBytes": 43867100,
-      "heapEndBytes": 44539172,
+      "frames": 123,
+      "heapStartBytes": 59058020,
+      "heapEndBytes": 57092376,
       "heapDuringPan": {
-        "heapBefore": 43867100,
-        "heapAfter": 44539172,
-        "heapDelta": 672072,
-        "taskMs": 649.9,
-        "scriptMs": 442.9,
+        "heapBefore": 59058020,
+        "heapAfter": 57092376,
+        "heapDelta": -1965644,
+        "taskMs": 616,
+        "scriptMs": 465,
         "cdpSnapshot": "before-ledger-and-after-stop",
-        "pageHeapBefore": 68000000,
-        "pageHeapAfter": 68000000,
+        "pageHeapBefore": 97400000,
+        "pageHeapAfter": 97400000,
         "pageHeapDelta": 0
       },
       "setup": {
         "label": "rebake-settle",
         "frozen": true,
-        "heapBefore": 43849244,
-        "heapAfter": 43255780,
-        "taskMs": 812.1
+        "heapBefore": 55052320,
+        "heapAfter": 61255216,
+        "taskMs": 932.3
       },
-      "p95Ms": 50,
-      "p99Ms": 106.9,
-      "slowFrames": [
-        {
-          "timestamp": 241549.7,
-          "presentedAt": 241656,
-          "intervalMs": 116.8,
-          "rafIntervalMs": 16.7,
-          "drawMs": 100.1,
-          "worldDrawMs": 100.1,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 188,
-          "day": 188,
-          "season": 1,
-          "zoom": 0.475,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 240366.4,
-          "presentedAt": 240477.7,
-          "intervalMs": 106.9,
-          "rafIntervalMs": 33.3,
-          "drawMs": 2.9,
-          "worldDrawMs": 2.9,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 188,
-          "day": 188,
-          "season": 1,
-          "zoom": 0.475,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 240616.4,
-          "presentedAt": 240694.8,
-          "intervalMs": 71.2,
-          "rafIntervalMs": 16.7,
-          "drawMs": 6.1,
-          "worldDrawMs": 6.1,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 188,
-          "day": 188,
-          "season": 1,
-          "zoom": 0.475,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 239749.7,
-          "presentedAt": 239792.8,
-          "intervalMs": 70.1,
-          "rafIntervalMs": 33.2,
-          "drawMs": 5.1,
-          "worldDrawMs": 5.1,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 188,
-          "day": 188,
-          "season": 1,
-          "zoom": 0.475,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        },
-        {
-          "timestamp": 240016.5,
-          "presentedAt": 240057.1,
-          "intervalMs": 67.8,
-          "rafIntervalMs": 33.4,
-          "drawMs": 3.5,
-          "worldDrawMs": 3.5,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 188,
-          "day": 188,
-          "season": 1,
-          "zoom": 0.475,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        }
-      ],
-      "maxMs": 116.8,
-      "averageMs": 21.2,
-      "p95WorldDrawMs": 6.4,
-      "maxWorldDrawMs": 100.1,
-      "p95WorkMs": 6.4,
-      "maxWorkMs": 100.1,
+      "p95Ms": 22,
+      "p99Ms": 23,
+      "slowFrames": [],
+      "maxMs": 26.1,
+      "averageMs": 16.7,
+      "p95WorldDrawMs": 5.3,
+      "maxWorldDrawMs": 7.9,
+      "p95WorkMs": 5.3,
+      "maxWorkMs": 7.9,
       "phases": {
         "max": {
-          "preDraw": 0.1,
-          "hazardRefresh": 13,
-          "optical": 5.9,
-          "terrain": 15,
-          "tabletop": 2.1,
-          "roads": 0.4,
-          "fields": 0.1,
-          "mapLayer": 1.9,
-          "stewardship": 9.8,
-          "hazards": 0.1,
-          "logistics": 0.1,
+          "preDraw": 0.7,
+          "hazardRefresh": 0.7,
+          "optical": 5.7,
+          "terrain": 7,
+          "tabletop": 0.9,
+          "roads": 0.7,
+          "fields": 0.7,
+          "mapLayer": 0.1,
+          "stewardship": 0.9,
+          "hazards": 0.8,
+          "logistics": 1.2,
           "waterMotion": 0.1,
-          "entityFilter": 0.1,
-          "entities": 0,
-          "tide": 3.1,
-          "rareLabels": 5.9,
-          "particles": 49.8,
-          "forestVisibility": 0.8,
-          "atmosphere": 5.5
+          "entityFilter": 0.7,
+          "entityDraw": 3.2,
+          "entities": 0.7,
+          "tide": 0.5,
+          "rareLabels": 0.6,
+          "particles": 4.5,
+          "forestVisibility": 0.4,
+          "atmosphere": 2.2
         },
-        "slow": [
-          {
-            "total": 51,
-            "phases": {
-              "preDraw": 0,
-              "hazardRefresh": 0,
-              "optical": 0,
-              "terrain": 1,
-              "tabletop": 0,
-              "roads": 0,
-              "fields": 0,
-              "mapLayer": 0,
-              "stewardship": 0,
-              "hazards": 0,
-              "logistics": 0,
-              "waterMotion": 0,
-              "entityFilter": 0,
-              "entities": 0,
-              "tide": 0,
-              "rareLabels": 0.1,
-              "particles": 49.8,
-              "forestVisibility": 0,
-              "atmosphere": 0.1
-            }
-          }
-        ]
+        "slow": []
       },
-      "loafAttribution": [
-        {
-          "startTime": 239725.4,
-          "duration": 67.5,
-          "blockingDuration": 0,
-          "drawMs": 0.9,
-          "frameIntervalMs": 16.7,
-          "renderDelay": 62,
-          "scriptMs": 5,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 5
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 7
-        },
-        {
-          "startTime": 239989.7,
-          "duration": 67.4,
-          "blockingDuration": 0,
-          "drawMs": 0.3,
-          "frameIntervalMs": 34,
-          "renderDelay": 63,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 7
-        },
-        {
-          "startTime": 240131.7,
-          "duration": 50,
-          "blockingDuration": 0,
-          "drawMs": 0.3,
-          "frameIntervalMs": 21.6,
-          "renderDelay": 49,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 7
-        },
-        {
-          "startTime": 240370.9,
-          "duration": 106.8,
-          "blockingDuration": 0,
-          "drawMs": 2.9,
-          "frameIntervalMs": 106.9,
-          "renderDelay": 104,
-          "scriptMs": 0,
-          "scripts": [
-            {
-              "name": "none",
-              "url": null,
-              "ms": 0
-            }
-          ],
-          "proven": true,
-          "cdpCallsDuringWindow": 7
-        },
-        {
-          "startTime": 240626.4,
-          "duration": 68.5,
-          "blockingDuration": 0,
-          "drawMs": 6.1,
-          "frameIntervalMs": 71.2,
-          "renderDelay": 62,
-          "scriptMs": 6,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 6
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 7
-        },
-        {
-          "startTime": 241539.3,
-          "duration": 117.4,
-          "blockingDuration": 51,
-          "drawMs": 0.2,
-          "frameIntervalMs": 10.6,
-          "renderDelay": 16,
-          "scriptMs": 100,
-          "scripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 100
-            }
-          ],
-          "proven": false,
-          "cdpCallsDuringWindow": 7
-        }
-      ],
-      "gameLongTasks": 1,
-      "longTasks": 1,
-      "maxLongTaskMs": 103,
-      "longTaskEntries": [
-        {
-          "start": 241555.30000001192,
-          "duration": 103,
-          "attribution": [
-            {
-              "name": "unknown",
-              "containerType": "window",
-              "containerId": "",
-              "containerName": ""
-            }
-          ],
-          "phase": "frame-draw",
-          "frameAt": 241549.7,
-          "drawMs": 100.1,
-          "renderDelayMs": 16,
-          "loafMs": 117.39999997615814,
-          "loafScript": "game-script",
-          "loafScripts": [
-            {
-              "name": "gameLoop",
-              "url": "game-loop.js",
-              "ms": 100
-            }
-          ],
-          "cdpCallsDuringWindow": 7,
-          "blockingDuration": 0,
-          "scriptLabel": null
-        }
-      ],
-      "loafFrames": [
-        {
-          "startTime": 239725.40000000596,
-          "duration": 67.5,
-          "blockingDuration": 0,
-          "renderStart": 239787.59999999404,
-          "styleAndLayoutStart": 239792.80000001192,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 239787.59999999404,
-              "duration": 5,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 239989.69999998808,
-          "duration": 67.40000000596046,
-          "blockingDuration": 0,
-          "renderStart": 240052.80000001192,
-          "styleAndLayoutStart": 240057.09999999404,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 240131.69999998808,
-          "duration": 50,
-          "blockingDuration": 0,
-          "renderStart": 240181.09999999404,
-          "styleAndLayoutStart": 240181.69999998808,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 240370.90000000596,
-          "duration": 106.7999999821186,
-          "blockingDuration": 0,
-          "renderStart": 240474.69999998808,
-          "styleAndLayoutStart": 240477.69999998808,
-          "firstUIEventTimestamp": 0,
-          "scripts": [],
-          "sources": []
-        },
-        {
-          "startTime": 240626.40000000596,
-          "duration": 68.5,
-          "blockingDuration": 0,
-          "renderStart": 240688.69999998808,
-          "styleAndLayoutStart": 240694.80000001192,
-          "firstUIEventTimestamp": 0,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 240688.69999998808,
-              "duration": 6,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        },
-        {
-          "startTime": 241539.30000001192,
-          "duration": 117.39999997615814,
-          "blockingDuration": 51.491,
-          "renderStart": 241555.40000000596,
-          "styleAndLayoutStart": 241656.69999998808,
-          "firstUIEventTimestamp": 241541.09999999404,
-          "scripts": [
-            {
-              "name": "script",
-              "entryType": "script",
-              "startTime": 241555.80000001192,
-              "duration": 100,
-              "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:37985/js/app/game-loop.js",
-              "sourceFunctionName": "gameLoop",
-              "invoker": "FrameRequestCallback"
-            }
-          ],
-          "sources": []
-        }
-      ],
+      "loafAttribution": [],
+      "gameLongTasks": 0,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "loafFrames": [],
       "loafSupported": true,
       "longTaskSupported": true,
-      "attribution": [
-        {
-          "at": 239749.7,
-          "phase": "frame-draw",
-          "intervalMs": 70.1,
-          "drawMs": 5.1,
-          "worldDrawMs": 5.1,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 67.5,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 62,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 240016.5,
-          "phase": "compositor-render-start",
-          "intervalMs": 67.8,
-          "drawMs": 3.5,
-          "worldDrawMs": 3.5,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 67.40000000596046,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 63,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 240366.4,
-          "phase": "compositor-render-start",
-          "intervalMs": 106.9,
-          "drawMs": 2.9,
-          "worldDrawMs": 2.9,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 106.7999999821186,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 104,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 240616.4,
-          "phase": "frame-draw",
-          "intervalMs": 71.2,
-          "drawMs": 6.1,
-          "worldDrawMs": 6.1,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 68.5,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 62,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 241549.7,
-          "phase": "frame-draw",
-          "intervalMs": 116.8,
-          "drawMs": 100.1,
-          "worldDrawMs": 100.1,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 117.39999997615814,
-          "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:37985/js/app/game-loop.js",
-          "renderDelayMs": 16,
-          "loafClass": "game-script"
-        }
-      ],
-      "schedulerAttribution": [
-        {
-          "at": 240466.4,
-          "gapMs": 100,
-          "phase": "compositor-render-start",
-          "frameAt": 240366.4,
-          "loafClass": "render-start-after-idle"
-        },
-        {
-          "at": 240683.1,
-          "gapMs": 66.7,
-          "phase": "frame-draw",
-          "frameAt": 240616.4,
-          "loafClass": "game-script"
-        },
-        {
-          "at": 241649.7,
-          "gapMs": 100,
-          "phase": "frame-draw",
-          "frameAt": 241549.7,
-          "loafClass": "game-script"
-        }
-      ],
+      "attribution": [],
+      "schedulerAttribution": [],
       "harness": {
         "cdpSnapshot": "before-ledger-and-after-stop",
         "cdpCallsDuringWindow": 7,
@@ -4740,9 +769,9 @@
       },
       "phaseTotals": {
         "chunkBakeMs": 0,
-        "chunkPruneMs": 0.2,
+        "chunkPruneMs": 0.8,
         "saveBakeMs": 0,
-        "frameDrawMs": 334.7,
+        "frameDrawMs": 280,
         "simMs": 0,
         "hudMs": 0
       },
@@ -4750,54 +779,51 @@
         "chunkPrune": 0,
         "saveBake": 0
       },
-      "schedulerGaps": 103,
-      "schedulerOver50": 3,
-      "schedulerMaxMs": 100,
-      "schedulerP95Ms": 33.4,
-      "slowScheduler": [
-        100,
-        66.7,
-        100
-      ],
-      "maxLoafMs": 117.39999997615814,
+      "schedulerGaps": 122,
+      "schedulerOver50": 0,
+      "schedulerMaxMs": 16.8,
+      "schedulerP95Ms": 16.7,
+      "slowScheduler": [],
+      "maxLoafMs": 0,
       "bakes": {
         "visible": {
           "visible": 1,
           "total": 1,
-          "pending": 0
+          "pending": 0,
+          "fogPending": 0
         },
         "all": {
-          "near": 5,
-          "far": 18,
-          "total": 23,
-          "peak": 23,
-          "bakes": 31,
-          "evictions": 0,
-          "lastBakeMs": 4577.9,
-          "averageBakeMs": 2311.9,
+          "near": 4,
+          "far": 12,
+          "total": 16,
+          "peak": 28,
+          "bakes": 105,
+          "evictions": 84,
+          "lastBakeMs": 127.2,
+          "averageBakeMs": 15.4,
           "lastDrawMs": 0
         }
       }
     }
   ],
   "totals": {
-    "frames": 915,
-    "longTasks": 8,
-    "maxLongTaskMs": 176,
-    "worstP95Ms": 61.3,
-    "worstDrawP95Ms": 13
+    "frames": 1078,
+    "longTasks": 0,
+    "maxLongTaskMs": 0,
+    "worstP95Ms": 29.5,
+    "worstDrawP95Ms": 9.5
   },
   "worldIdentical": true,
   "saveBakeProbe": {
-    "wallMs": 223.1,
-    "measuredMs": 222.2,
-    "bytes": 1810585
+    "wallMs": 693.8,
+    "measuredMs": 693.7,
+    "bytes": 2833878
   },
   "detailBudget": {
-    "rebuilds": 15,
-    "paintedFrames": 246,
-    "totalBuildMs": 3.4,
-    "buildMsMax": 2.9,
+    "rebuilds": 0,
+    "paintedFrames": 0,
+    "totalBuildMs": 0,
+    "buildMsMax": 0,
     "maxRebuilds": 120,
     "maxTotalBuildMs": 600
   },
@@ -4815,13 +841,13 @@
     "ty": 88,
     "chunkX": 2,
     "chunkY": 2,
-    "zoom": 0.5,
+    "zoom": 1,
     "renderScale": 0.5,
-    "effectiveZoom": 1
+    "effectiveZoom": 2
   },
   "returnedCamera": {
-    "tx": 92,
-    "ty": 87,
+    "tx": 90,
+    "ty": 84,
     "chunkX": 2,
     "chunkY": 2,
     "zoom": 0.475,
@@ -5260,8 +1286,8 @@
         "renderScale": 0.5,
         "effectiveZoom": 0.95,
         "camera": {
-          "x": 1867.0666666666657,
-          "y": 1856.2333333333336
+          "x": 1909.002738916341,
+          "y": 1781.598298707486
         },
         "paused": false,
         "mapPanning": false,
@@ -5276,8 +1302,8 @@
         "renderScale": 0.5,
         "effectiveZoom": 0.95,
         "camera": {
-          "x": 1963.0666666666657,
-          "y": 1952.2333333333336
+          "x": 2005.002738916341,
+          "y": 1877.598298707486
         },
         "paused": false,
         "mapPanning": true,
@@ -5288,8 +1314,8 @@
         "tier": "far"
       },
       "centerBefore": {
-        "tx": 88,
-        "ty": 87,
+        "tx": 90,
+        "ty": 84,
         "chunkX": 2,
         "chunkY": 2,
         "zoom": 0.475,
@@ -5297,8 +1323,8 @@
         "effectiveZoom": 0.95
       },
       "centerAfter": {
-        "tx": 92,
-        "ty": 91,
+        "tx": 94,
+        "ty": 88,
         "chunkX": 2,
         "chunkY": 2,
         "zoom": 0.475,
@@ -5309,55 +1335,64 @@
     "frames": [
       {
         "camera": {
-          "x": 1963.0666666666657,
-          "y": 1952.2333333333336
+          "x": 1909.002738916341,
+          "y": 1877.598298707486
         },
-        "panning": false,
+        "panning": true,
         "identity": 1,
-        "anchorsOnScreen": 0,
-        "onScreenIds": [],
+        "anchorsOnScreen": 1,
+        "onScreenIds": [
+          "biome-21"
+        ],
         "pixels": {
           "sampled": 600,
-          "nonEmpty": 0.183,
-          "green": 0.003,
-          "meanLuma": 36.5,
-          "variance": 1465.3
+          "nonEmpty": 1,
+          "green": 0.882,
+          "colored": 1,
+          "meanLuma": 107.4,
+          "variance": 504.3
         },
         "file": "landmark-pan-district-1.png"
       },
       {
         "camera": {
-          "x": 2059.0666666666657,
-          "y": 1952.2333333333336
+          "x": 1813.002738916341,
+          "y": 1877.598298707486
         },
         "panning": true,
-        "identity": 0,
-        "anchorsOnScreen": 0,
-        "onScreenIds": [],
+        "identity": 1,
+        "anchorsOnScreen": 1,
+        "onScreenIds": [
+          "biome-21"
+        ],
         "pixels": {
           "sampled": 600,
-          "nonEmpty": 0.003,
-          "green": 0.877,
-          "meanLuma": 20,
-          "variance": 5.7
+          "nonEmpty": 1,
+          "green": 0.883,
+          "colored": 1,
+          "meanLuma": 115.8,
+          "variance": 484.1
         },
         "file": "landmark-pan-district-2.png"
       },
       {
         "camera": {
-          "x": 2059.0666666666657,
-          "y": 2048.2333333333336
+          "x": 1813.002738916341,
+          "y": 1781.598298707486
         },
         "panning": true,
-        "identity": 0,
-        "anchorsOnScreen": 0,
-        "onScreenIds": [],
+        "identity": 1,
+        "anchorsOnScreen": 1,
+        "onScreenIds": [
+          "biome-21"
+        ],
         "pixels": {
           "sampled": 600,
-          "nonEmpty": 0.003,
+          "nonEmpty": 1,
           "green": 0.877,
-          "meanLuma": 20,
-          "variance": 4.4
+          "colored": 1,
+          "meanLuma": 112.3,
+          "variance": 519.4
         },
         "file": "landmark-pan-district-3.png"
       }

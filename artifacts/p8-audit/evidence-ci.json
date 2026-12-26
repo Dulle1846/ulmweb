@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T19:04:00Z",
+  "generatedAt": "2026-12-26T19:52:00Z",
   "purpose": "CI and deploy runs of the Prompt 8 follow-up evidence commits on ulmweb-branch (docs and artifacts only; runtime tree unchanged)",
   "runtime": {
     "runtimeCommit": "4317f4174072171e0635a6b3751065703a6002e5",
@@ -76,7 +76,36 @@
         "conclusion": "failure",
         "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped"
       }
+    },
+    {
+      "commit": "bce2474db9168e27e80a5be3da7b0ed2b661de35",
+      "title": "Record the failed a96fc52c matrix run and repeat the browser gate",
+      "e2e": {
+        "run": 51994195881,
+        "conclusion": "failure",
+        "jobs": {
+          "Low-end frame and long-task guard": "success",
+          "Drawn river, bank and tile-repetition proof": "success",
+          "Chromium gameplay and Grove Atelier proof": "failure"
+        },
+        "chromiumJob": {
+          "id": 160762100902,
+          "startedAt": "2026-12-26T19:11:41Z",
+          "completedAt": "2026-12-26T19:37:08Z"
+        },
+        "e2eLogBytes": 19327
+      },
+      "deploy": {
+        "run": 51994195955,
+        "conclusion": "failure",
+        "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped"
+      }
     }
   ],
-  "next": "Every evidence push that touches artifacts/** makes the matrix required at its own SHA; each failure on the unchanged runtime tree is followed by an updated record and a fresh matrix run."
+  "next": "Every evidence push that touches artifacts/** makes the matrix required at its own SHA; each failure on the unchanged runtime tree is followed by an updated record and a fresh matrix run.",
+  "notes": [
+    "Runtime tree is 991ca126... (commit fec2909f) for every commit listed; only docs and artifacts changed.",
+    "Chromium gameplay job: pass on 4317f417 (51975043538) and b957980f (51984530206); fail on 52808d2c, a96fc52c, bce2474d (same runtime tree).",
+    "Local run on the same tree under shared-VM load (loadavg 1.5-2.6) failed two proofs: frontier pan/zoom (unproven 65.9 ms presented interval) and chunk-persistence-lifecycle flow (h) (entity inventories changed during migration, a tick between Continue and pause)."
+  ]
 }
