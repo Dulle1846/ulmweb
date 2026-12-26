@@ -1,0 +1,72 @@
+[desktop 41.9s] realm started {"center":{"x":87.99999999999999,"y":87.99999999999999},"zoom":0.18,"renderScale":1,"device":"low","settled":true}
+[desktop 46.0s] zoom focus {"driftIn":0.01,"driftOut":0,"zoomIn":0.2469931969936895}
+[desktop 52.2s] zoom lod {"start":0.18071601247122884,"peak":0.29100470431610015,"blankIn":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":52.1},"blankOut":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":46.5}}
+[desktop 68.5s] leg east {"center":{"x":376.88888888888886,"y":87.99999999999997},"moved":289,"settled":true,"settleMs":5013,"durable":28,"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":55.6},"midBlank":[{"press":7,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":49.4},{"press":14,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.8},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.4},{"press":26,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.1}]}
+[desktop 81.7s] leg north {"center":{"x":376.88888888888886,"y":-134.22222222222226},"moved":222,"settled":true,"settleMs":2239,"durable":32,"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":51.7},"midBlank":[{"press":6,"cells":256,"transparent":34,"opaque":222,"black":0,"white":0,"meanLuma":13},{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13},{"press":17,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13},{"press":20,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13}]}
+[desktop 96.6s] leg west {"center":{"x":-134.22222222222226,"y":-134.22222222222226},"moved":511,"settled":true,"settleMs":2471,"durable":32,"blank":{"cells":256,"transparent":110,"opaque":146,"black":0,"white":0,"meanLuma":57.9},"midBlank":[{"press":12,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.9},{"press":24,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.8},{"press":37,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17},{"press":46,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.8}]}
+[desktop 113.4s] leg south {"center":{"x":-134.22222222222226,"y":310.2222222222222},"moved":444,"settled":true,"settleMs":3010,"durable":32,"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":45.5},"midBlank":[{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13},{"press":33,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13},{"press":40,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13.6}]}
+[desktop 117.7s] retrace {"before":{"x":-134.22222222222226,"y":310.2222222222222},"after":{"x":-134.22222222222226,"y":199.11111111111106},"movedTiles":111.11111111111111,"durableHitsBefore":0,"durableHitsAfter":16,"settled":true,"midBlank":[{"press":5,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":36.4},{"press":10,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":19.6}],"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":48}}
+RESULT {
+  "ok": false,
+  "scenario": "desktop",
+  "failures": [
+    "frame p95 must be <= 55 ms, got 66.70000000001164"
+  ],
+  "frames": 3304,
+  "frameP95": 66.70000000001164,
+  "frameMax": 583.2999999999956,
+  "longTasks": 64,
+  "zoomIn": 0.013,
+  "zoomOut": 0,
+  "zoomLodFrames": 42,
+  "legs": [
+    {
+      "name": "east",
+      "movedTiles": 289,
+      "center": {
+        "x": 376.88888888888886,
+        "y": 87.99999999999997
+      }
+    },
+    {
+      "name": "north",
+      "movedTiles": 222,
+      "center": {
+        "x": 376.88888888888886,
+        "y": -134.22222222222226
+      }
+    },
+    {
+      "name": "west",
+      "movedTiles": 511,
+      "center": {
+        "x": -134.22222222222226,
+        "y": -134.22222222222226
+      }
+    },
+    {
+      "name": "south",
+      "movedTiles": 444,
+      "center": {
+        "x": -134.22222222222226,
+        "y": 310.2222222222222
+      }
+    }
+  ],
+  "flicker": {
+    "samples": 32,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 21
+  },
+  "failure": null,
+  "metrics": {
+    "generated": 331,
+    "unloaded": 324,
+    "durableWrites": 324,
+    "durableHits": 29
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+EXIT=1

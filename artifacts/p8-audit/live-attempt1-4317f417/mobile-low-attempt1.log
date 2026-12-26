@@ -1,0 +1,79 @@
+[mobile-low 85.5s] realm started {"center":{"x":88,"y":88.00778155706729},"zoom":0.17639999999999997,"renderScale":0.9799999999999999,"device":"low","settled":true}
+[mobile-low 89.3s] zoom focus {"driftIn":0.02,"driftOut":0,"zoomIn":0.20545643958168203}
+[mobile-low 100.3s] zoom lod {"start":0.1764,"peak":0.2238474811768745,"blankIn":{"cells":256,"transparent":8,"opaque":248,"black":0,"white":0,"meanLuma":60.5},"blankOut":{"cells":256,"transparent":3,"opaque":253,"black":0,"white":0,"meanLuma":60.4}}
+[mobile-low 117.7s] settle wait east 9520ms visibleBakes 6/6 pending=1 fogPending=0, queue=6, localGenerating=true, queued=6, generating=1, loading=1 {"counts":{"not-generated":0,"queued":6,"generating":1,"generated":0,"loading":1,"loaded":0,"active-simulated":15,"partial-simulated":20,"unloading":0,"saved":0,"durable":4,"failed-recoverable":0},"metrics":{"generated":40,"updates":390,"requests":47,"durableHits":0},"bakes":{"visible":6,"total":6,"pending":1,"fogPending":0},"workersDisabled":false}
+[mobile-low 124.6s] settle wait east 16426ms queue=4, localGenerating=true, queued=4, generating=1 {"counts":{"not-generated":0,"queued":4,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":16,"partial-simulated":20,"unloading":0,"saved":0,"durable":6,"failed-recoverable":0},"metrics":{"generated":42,"updates":427,"requests":47,"durableHits":0},"bakes":{"visible":6,"total":6,"pending":0,"fogPending":0},"workersDisabled":false}
+[mobile-low 132.2s] settle wait east 24011ms queue=3, localGenerating=true, queued=3, generating=1 {"counts":{"not-generated":0,"queued":3,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":16,"partial-simulated":20,"unloading":0,"saved":0,"durable":7,"failed-recoverable":0},"metrics":{"generated":43,"updates":463,"requests":47,"durableHits":0},"bakes":{"visible":6,"total":6,"pending":0,"fogPending":0},"workersDisabled":false}
+[mobile-low 141.1s] settle wait east 32920ms localGenerating=true, generating=1 {"counts":{"not-generated":0,"queued":0,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":16,"partial-simulated":20,"unloading":0,"saved":0,"durable":10,"failed-recoverable":0},"metrics":{"generated":46,"updates":515,"requests":47,"durableHits":0},"bakes":{"visible":6,"total":6,"pending":0,"fogPending":0},"workersDisabled":false}
+[mobile-low 144.4s] leg east {"center":{"x":379.76338294867634,"y":89.63073891873957},"moved":295,"settled":true,"settleMs":33895,"durable":11,"blank":{"cells":256,"transparent":32,"opaque":224,"black":0,"white":0,"meanLuma":61.9},"midBlank":[{"press":7,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":87.4},{"press":14,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":23.5},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":23.6},{"press":26,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":23.7}]}
+[mobile-low 158.0s] settle wait north 8113ms loading=2 {"counts":{"not-generated":0,"queued":0,"generating":0,"generated":0,"loading":2,"loaded":0,"active-simulated":14,"partial-simulated":22,"unloading":0,"saved":0,"durable":40,"failed-recoverable":0},"metrics":{"generated":78,"updates":615,"requests":78,"durableHits":0},"bakes":{"visible":4,"total":4,"pending":0,"fogPending":0},"workersDisabled":false}
+[mobile-low 169.8s] leg north {"center":{"x":379.76338294867634,"y":-137.12663069577295},"moved":227,"settled":true,"settleMs":15039,"durable":32,"blank":{"cells":256,"transparent":60,"opaque":196,"black":0,"white":0,"meanLuma":68.8},"midBlank":[{"press":6,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":17,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":20,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7}]}
+[mobile-low 188.5s] leg west {"center":{"x":-141.77856716470248,"y":-137.12663069577295},"moved":522,"settled":true,"settleMs":5395,"durable":32,"blank":{"cells":256,"transparent":88,"opaque":168,"black":0,"white":0,"meanLuma":63.3},"midBlank":[{"press":12,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":24,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":37,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":46,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8}]}
+[mobile-low 197.0s] leg south {"center":{"x":-141.77856716470248,"y":316.38810853325214},"moved":454,"settled":true,"settleMs":1703,"durable":32,"blank":{"cells":256,"transparent":144,"opaque":112,"black":0,"white":0,"meanLuma":61.9},"midBlank":[{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":33,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":40,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13.3}]}
+[mobile-low 201.1s] retrace {"before":{"x":-141.77856716470248,"y":316.38810853325214},"after":{"x":-141.77856716470248,"y":203.00942372599584},"movedTiles":113.37868480725629,"durableHitsBefore":0,"durableHitsAfter":2,"settled":true,"midBlank":[{"press":5,"cells":256,"transparent":18,"opaque":238,"black":0,"white":0,"meanLuma":41.1},{"press":10,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":18.1}],"blank":{"cells":256,"transparent":144,"opaque":112,"black":0,"white":0,"meanLuma":72.7}}
+[mobile-low 222.7s] settle wait after-local-jump 8008ms localGenerating=true, generating=1 {"counts":{"not-generated":0,"queued":0,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":2,"partial-simulated":34,"unloading":0,"saved":0,"durable":123,"failed-recoverable":0},"metrics":{"generated":209,"updates":1046,"requests":212,"durableHits":2},"bakes":{"visible":2,"total":2,"pending":0,"fogPending":0},"workersDisabled":false}
+RESULT {
+  "ok": false,
+  "scenario": "mobile-low",
+  "failures": [
+    "frame p95 must be <= 55 ms, got 133.39999999999418",
+    "long tasks must be <= 50 on mobile-low, got 380"
+  ],
+  "frames": 3535,
+  "frameP95": 133.39999999999418,
+  "frameMax": 1950,
+  "longTasks": 380,
+  "zoomIn": 0.017,
+  "zoomOut": 0,
+  "zoomLodFrames": 25,
+  "legs": [
+    {
+      "name": "east",
+      "movedTiles": 295,
+      "center": {
+        "x": 379.76338294867634,
+        "y": 89.63073891873957
+      }
+    },
+    {
+      "name": "north",
+      "movedTiles": 227,
+      "center": {
+        "x": 379.76338294867634,
+        "y": -137.12663069577295
+      }
+    },
+    {
+      "name": "west",
+      "movedTiles": 522,
+      "center": {
+        "x": -141.77856716470248,
+        "y": -137.12663069577295
+      }
+    },
+    {
+      "name": "south",
+      "movedTiles": 454,
+      "center": {
+        "x": -141.77856716470248,
+        "y": 316.38810853325214
+      }
+    }
+  ],
+  "flicker": {
+    "samples": 32,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 87
+  },
+  "failure": null,
+  "metrics": {
+    "generated": 248,
+    "unloaded": 230,
+    "durableWrites": 230,
+    "durableHits": 18
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+EXIT=1

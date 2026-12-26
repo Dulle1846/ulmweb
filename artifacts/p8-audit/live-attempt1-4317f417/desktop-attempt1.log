@@ -1,0 +1,74 @@
+[desktop 42.6s] realm started {"center":{"x":87.99999999999999,"y":87.99999999999999},"zoom":0.18,"renderScale":1,"device":"low","settled":true}
+[desktop 46.8s] zoom focus {"driftIn":0.01,"driftOut":0,"zoomIn":0.24720656263993082}
+[desktop 52.2s] zoom lod {"start":0.1806320185550935,"peak":0.2912876218366269,"blankIn":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":51.7},"blankOut":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":45.5}}
+[desktop 76.6s] leg east {"center":{"x":376.88888888888886,"y":87.99999999999997},"moved":289,"settled":true,"settleMs":6984,"durable":28,"blank":{"cells":256,"transparent":107,"opaque":149,"black":0,"white":0,"meanLuma":66},"midBlank":[{"press":7,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":49.2},{"press":14,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.9},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.3},{"press":26,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17}]}
+[desktop 91.1s] leg north {"center":{"x":376.88888888888886,"y":-134.22222222222226},"moved":222,"settled":true,"settleMs":2827,"durable":32,"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":51.8},"midBlank":[{"press":6,"cells":256,"transparent":34,"opaque":222,"black":0,"white":0,"meanLuma":13},{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13},{"press":17,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17},{"press":20,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.8}]}
+[desktop 109.3s] leg west {"center":{"x":-134.22222222222226,"y":-134.22222222222226},"moved":511,"settled":true,"settleMs":5125,"durable":32,"blank":{"cells":256,"transparent":110,"opaque":146,"black":0,"white":0,"meanLuma":57.9},"midBlank":[{"press":12,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.9},{"press":24,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.1},{"press":37,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.1},{"press":46,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.9}]}
+[desktop 128.0s] leg south {"center":{"x":-134.22222222222226,"y":310.2222222222222},"moved":444,"settled":true,"settleMs":5173,"durable":32,"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":46.2},"midBlank":[{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13},{"press":33,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13},{"press":40,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":13}]}
+[desktop 133.4s] retrace {"before":{"x":-134.22222222222226,"y":310.2222222222222},"after":{"x":-134.22222222222226,"y":199.11111111111106},"movedTiles":111.11111111111111,"durableHitsBefore":0,"durableHitsAfter":15,"settled":true,"midBlank":[{"press":5,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":36.2},{"press":10,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":19.6}],"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":46.3}}
+[desktop 153.2s] settle wait after-local-jump 8514ms settled {"counts":{"not-generated":2,"queued":0,"generating":0,"generated":0,"loading":0,"loaded":0,"active-simulated":7,"partial-simulated":29,"unloading":0,"saved":0,"durable":122,"failed-recoverable":0},"metrics":{"generated":264,"updates":1038,"requests":404,"durableHits":15},"bakes":{"visible":3,"total":3,"pending":0,"fogPending":0},"workersDisabled":false}
+RESULT {
+  "ok": false,
+  "scenario": "desktop",
+  "failures": [
+    "frame p95 must be <= 55 ms, got 100",
+    "long tasks must be <= 100 on desktop, got 187"
+  ],
+  "frames": 3178,
+  "frameP95": 100,
+  "frameMax": 649.8999999999942,
+  "longTasks": 187,
+  "zoomIn": 0.013,
+  "zoomOut": 0,
+  "zoomLodFrames": 43,
+  "legs": [
+    {
+      "name": "east",
+      "movedTiles": 289,
+      "center": {
+        "x": 376.88888888888886,
+        "y": 87.99999999999997
+      }
+    },
+    {
+      "name": "north",
+      "movedTiles": 222,
+      "center": {
+        "x": 376.88888888888886,
+        "y": -134.22222222222226
+      }
+    },
+    {
+      "name": "west",
+      "movedTiles": 511,
+      "center": {
+        "x": -134.22222222222226,
+        "y": -134.22222222222226
+      }
+    },
+    {
+      "name": "south",
+      "movedTiles": 444,
+      "center": {
+        "x": -134.22222222222226,
+        "y": 310.2222222222222
+      }
+    }
+  ],
+  "flicker": {
+    "samples": 32,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 21
+  },
+  "failure": null,
+  "metrics": {
+    "generated": 327,
+    "unloaded": 317,
+    "durableWrites": 317,
+    "durableHits": 26
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+EXIT=1

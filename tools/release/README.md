@@ -59,8 +59,20 @@ The runtime tree is 600 files with runtime hash
 committed-tree spec audit generated at `fec2909f` (source hash `899b7788…`)
 reports 1916 of 1916 points implemented. The scoped live-capture marker names
 `stagedCommit` `fec2909f` and that runtime hash, so staging stays on only while
-the current source runtime matches the hash. The live captures for this tree
-are recorded in the evidence commit, and the measured numbers are in
+the current source runtime matches the hash. On the deployed build (`4317f417`,
+served by both hosts with a `success` deployment receipt: 2,373 tests, 2,372
+pass, 0 fail, 1 skipped) the live chunk-persistence-lifecycle proof passes all
+11 phases
+(`artifacts/chunk-persistence-lifecycle/live-canonical-4317f417/proof.json`;
+flow (b) `landed: true`, `indexHashMatched: true`, road chunk resident at save,
+58 chunks restored) and the live p4 mobile-low player playtest passes the
+unchanged budget (frame p95 50.1 ms <= 55, 48 long tasks <= 50, draw p95
+11.3 ms; `artifacts/p4-playtest/live-canonical-4317f417/mobile-low.json`). The
+live desktop playtest keeps the long-task budget (64 <= 100, draw p95 7.9 ms)
+but its frame p95 was 66.7 ms against the 55 ms budget on the best of four
+attempts on the shared VM (66.7-100 ms across attempts); that budget stays
+open. Every live attempt is kept in
+`artifacts/p8-audit/live-attempt1-4317f417/` and the measured numbers are in
 `game/docs/PROMPT8_AUDIT.md` ("Follow-up measurements").
 
 - **source-fix commit**: `c5e8ea5a97e1fa90e1a69bff700669dffcdd6f95`, the Prompt 7

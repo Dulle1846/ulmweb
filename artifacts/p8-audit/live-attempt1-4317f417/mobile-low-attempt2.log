@@ -1,0 +1,74 @@
+[mobile-low 43.3s] realm started {"center":{"x":88,"y":88.00778155706729},"zoom":0.17639999999999997,"renderScale":0.9799999999999999,"device":"low","settled":true}
+[mobile-low 45.1s] zoom focus {"driftIn":0.02,"driftOut":0,"zoomIn":0.20545785409342762}
+[mobile-low 53.0s] zoom lod {"start":0.1771310483127622,"peak":0.22391215208444004,"blankIn":{"cells":256,"transparent":247,"opaque":9,"black":0,"white":0,"meanLuma":109.2},"blankOut":{"cells":256,"transparent":138,"opaque":118,"black":0,"white":0,"meanLuma":28.6}}
+[mobile-low 66.0s] settle wait east 8048ms queue=5, localGenerating=true, queued=5, generating=1 {"counts":{"not-generated":0,"queued":5,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":16,"partial-simulated":20,"unloading":0,"saved":0,"durable":5,"failed-recoverable":0},"metrics":{"generated":41,"updates":393,"requests":47,"durableHits":0},"bakes":{"visible":6,"total":6,"pending":0,"fogPending":0},"workersDisabled":false}
+[mobile-low 74.2s] settle wait east 16203ms queue=2, localGenerating=true, queued=2, generating=1 {"counts":{"not-generated":0,"queued":2,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":16,"partial-simulated":20,"unloading":0,"saved":0,"durable":8,"failed-recoverable":0},"metrics":{"generated":44,"updates":455,"requests":47,"durableHits":0},"bakes":{"visible":6,"total":6,"pending":0,"fogPending":0},"workersDisabled":false}
+[mobile-low 83.7s] leg east {"center":{"x":379.76338294867634,"y":89.63073891873964},"moved":295,"settled":true,"settleMs":21899,"durable":11,"blank":{"cells":256,"transparent":32,"opaque":224,"black":0,"white":0,"meanLuma":61.9},"midBlank":[{"press":7,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":89.2},{"press":14,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":25.3},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":25.1},{"press":26,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":25.1}]}
+[mobile-low 93.0s] leg north {"center":{"x":379.76338294867634,"y":-137.12663069577286},"moved":227,"settled":true,"settleMs":5152,"durable":32,"blank":{"cells":256,"transparent":60,"opaque":196,"black":0,"white":0,"meanLuma":68.8},"midBlank":[{"press":6,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8},{"press":17,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":20,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8}]}
+[mobile-low 104.8s] leg west {"center":{"x":-141.77856716470248,"y":-137.12663069577286},"moved":522,"settled":true,"settleMs":5338,"durable":32,"blank":{"cells":256,"transparent":88,"opaque":168,"black":0,"white":0,"meanLuma":63.1},"midBlank":[{"press":12,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":24,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.9},{"press":37,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8},{"press":46,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7}]}
+[mobile-low 117.8s] leg south {"center":{"x":-141.77856716470248,"y":316.3881085332522},"moved":454,"settled":true,"settleMs":2874,"durable":32,"blank":{"cells":256,"transparent":142,"opaque":114,"black":0,"white":0,"meanLuma":57.8},"midBlank":[{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":33,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.9},{"press":40,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8}]}
+[mobile-low 122.4s] retrace {"before":{"x":-141.77856716470248,"y":316.3881085332522},"after":{"x":-141.77856716470248,"y":203.0094237259959},"movedTiles":113.37868480725629,"durableHitsBefore":0,"durableHitsAfter":1,"settled":true,"midBlank":[{"press":5,"cells":256,"transparent":18,"opaque":238,"black":0,"white":0,"meanLuma":41},{"press":10,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":18.1}],"blank":{"cells":256,"transparent":144,"opaque":112,"black":0,"white":0,"meanLuma":72.7}}
+[mobile-low 139.4s] settle wait after-local-jump 8490ms queue=2, localGenerating=true, queued=2, generating=1 {"counts":{"not-generated":0,"queued":2,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":2,"partial-simulated":34,"unloading":0,"saved":0,"durable":121,"failed-recoverable":0},"metrics":{"generated":208,"updates":964,"requests":212,"durableHits":1},"bakes":{"visible":2,"total":2,"pending":0,"fogPending":0},"workersDisabled":false}
+[mobile-low 174.9s] settle wait after-home-key 8367ms queue=1, localGenerating=true, queued=1, generating=1 {"counts":{"not-generated":0,"queued":1,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":0,"partial-simulated":36,"unloading":0,"saved":0,"durable":122,"failed-recoverable":0},"metrics":{"generated":247,"updates":1231,"requests":267,"durableHits":18},"bakes":{"visible":0,"total":0,"pending":0,"fogPending":0},"workersDisabled":false}
+RESULT {
+  "ok": true,
+  "scenario": "mobile-low",
+  "failures": [],
+  "frames": 4773,
+  "frameP95": 50.099999999998545,
+  "frameMax": 1083.2999999999884,
+  "longTasks": 48,
+  "zoomIn": 0.016,
+  "zoomOut": 0.001,
+  "zoomLodFrames": 48,
+  "legs": [
+    {
+      "name": "east",
+      "movedTiles": 295,
+      "center": {
+        "x": 379.76338294867634,
+        "y": 89.63073891873964
+      }
+    },
+    {
+      "name": "north",
+      "movedTiles": 227,
+      "center": {
+        "x": 379.76338294867634,
+        "y": -137.12663069577286
+      }
+    },
+    {
+      "name": "west",
+      "movedTiles": 522,
+      "center": {
+        "x": -141.77856716470248,
+        "y": -137.12663069577286
+      }
+    },
+    {
+      "name": "south",
+      "movedTiles": 454,
+      "center": {
+        "x": -141.77856716470248,
+        "y": 316.3881085332522
+      }
+    }
+  ],
+  "flicker": {
+    "samples": 32,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 5
+  },
+  "failure": null,
+  "metrics": {
+    "generated": 249,
+    "unloaded": 231,
+    "durableWrites": 231,
+    "durableHits": 18
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+EXIT=0

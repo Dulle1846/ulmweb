@@ -1,0 +1,73 @@
+[desktop 29.0s] realm started {"center":{"x":87.99999999999999,"y":87.99999999999999},"zoom":0.18,"renderScale":1,"device":"low","settled":true}
+[desktop 32.1s] zoom focus {"driftIn":0.01,"driftOut":0,"zoomIn":0.24699455249481772}
+[desktop 36.1s] zoom lod {"start":0.18071066519627138,"peak":0.2910309283004962,"blankIn":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":52.3},"blankOut":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":46.6}}
+[desktop 46.5s] leg east {"center":{"x":376.88888888888886,"y":88.00000000000001},"moved":289,"settled":true,"settleMs":1184,"durable":29,"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":54.5},"midBlank":[{"press":7,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":48.8},{"press":14,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.9},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.1},{"press":26,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.1}]}
+[desktop 58.7s] leg north {"center":{"x":376.88888888888886,"y":-134.2222222222222},"moved":222,"settled":true,"settleMs":4438,"durable":32,"blank":{"cells":256,"transparent":149,"opaque":107,"black":0,"white":0,"meanLuma":67.1},"midBlank":[{"press":6,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":19.4},{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.1},{"press":17,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17},{"press":20,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.4}]}
+[desktop 70.0s] leg west {"center":{"x":-134.22222222222226,"y":-134.2222222222222},"moved":511,"settled":true,"settleMs":2310,"durable":32,"blank":{"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":50.9},"midBlank":[{"press":12,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17},{"press":24,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.3},{"press":37,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17},{"press":46,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":16.7}]}
+[desktop 81.6s] leg south {"center":{"x":-134.22222222222226,"y":310.22222222222223},"moved":444,"settled":true,"settleMs":1677,"durable":32,"blank":{"cells":256,"transparent":134,"opaque":122,"black":0,"white":0,"meanLuma":49.2},"midBlank":[{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.1},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17},{"press":33,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.2},{"press":40,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.4}]}
+[desktop 87.7s] retrace {"before":{"x":-134.22222222222226,"y":310.22222222222223},"after":{"x":-134.22222222222226,"y":199.11111111111111},"movedTiles":111.11111111111111,"durableHitsBefore":0,"durableHitsAfter":16,"settled":true,"midBlank":[{"press":5,"cells":256,"transparent":33,"opaque":223,"black":0,"white":0,"meanLuma":36.4},{"press":10,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":17.2}],"blank":{"cells":256,"transparent":110,"opaque":146,"black":0,"white":0,"meanLuma":53.5}}
+RESULT {
+  "ok": false,
+  "scenario": "desktop",
+  "failures": [
+    "frame p95 must be <= 55 ms, got 83.30000000000291",
+    "long tasks must be <= 100 on desktop, got 117"
+  ],
+  "frames": 3341,
+  "frameP95": 83.30000000000291,
+  "frameMax": 633.3000000000175,
+  "longTasks": 117,
+  "zoomIn": 0.013,
+  "zoomOut": 0,
+  "zoomLodFrames": 55,
+  "legs": [
+    {
+      "name": "east",
+      "movedTiles": 289,
+      "center": {
+        "x": 376.88888888888886,
+        "y": 88.00000000000001
+      }
+    },
+    {
+      "name": "north",
+      "movedTiles": 222,
+      "center": {
+        "x": 376.88888888888886,
+        "y": -134.2222222222222
+      }
+    },
+    {
+      "name": "west",
+      "movedTiles": 511,
+      "center": {
+        "x": -134.22222222222226,
+        "y": -134.2222222222222
+      }
+    },
+    {
+      "name": "south",
+      "movedTiles": 444,
+      "center": {
+        "x": -134.22222222222226,
+        "y": 310.22222222222223
+      }
+    }
+  ],
+  "flicker": {
+    "samples": 32,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 20
+  },
+  "failure": null,
+  "metrics": {
+    "generated": 329,
+    "unloaded": 321,
+    "durableWrites": 321,
+    "durableHits": 28
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+EXIT=1
