@@ -1,11 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T19:52:00Z",
-  "purpose": "CI and deploy runs of the Prompt 8 follow-up evidence commits on ulmweb-branch (docs and artifacts only; runtime tree unchanged)",
+  "generatedAt": "2026-12-26T22:28:00Z",
+  "purpose": "CI and deploy runs of the Prompt 8 follow-up race-fix commits on ulmweb-branch (runtime harness race fixes and the walkableCandidates comment; artifacts records)",
   "runtime": {
-    "runtimeCommit": "4317f4174072171e0635a6b3751065703a6002e5",
-    "runtimeTreeCommit": "fec2909fbb441ae4cad27c8a910f70b488e257e6",
-    "runtimeHash": "991ca126f89eec4d2728f4264e2b1bcf50b92e1f2a10f28fb4a7919ca86aa813"
+    "runtimeCommit": "6566aa7cc9c099305bdea4f4d3d13a715bb9a92f",
+    "runtimeTreeCommit": "6566aa7cc9c099305bdea4f4d3d13a715bb9a92f",
+    "runtimeHash": "40b57be9c037768ff078d14f56423ffc23ab723db4cc1e591bb057c8a145db22",
+    "previousRuntime": {
+      "runtimeCommit": "4317f4174072171e0635a6b3751065703a6002e5",
+      "runtimeTreeCommit": "fec2909fbb441ae4cad27c8a910f70b488e257e6",
+      "runtimeHash": "991ca126f89eec4d2728f4264e2b1bcf50b92e1f2a10f28fb4a7919ca86aa813"
+    }
   },
   "commits": [
     {
@@ -100,12 +105,98 @@
         "conclusion": "failure",
         "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped"
       }
+    },
+    {
+      "commit": "6566aa7cc9c099305bdea4f4d3d13a715bb9a92f",
+      "title": "Keep the legacy migration load paused and hold the frontier warm-up on the moving path",
+      "e2e": null,
+      "deploy": null,
+      "note": "Runtime tree 40b57be9...: walkableCandidates comment (12-cap wording) and the test-only harness race fixes. Pushed together with 1abba284, so the push-triggered matrix ran on 1abba284 only; locally the frontier pan/zoom proof and the chunk-persistence lifecycle proof both pass on the tree (see notes)."
+    },
+    {
+      "commit": "1abba284cc209a7171631fa751ddfb53e2d26e92",
+      "title": "Re-anchor the staged runtime tree on the harness race fixes",
+      "e2e": {
+        "run": 52010217662,
+        "conclusion": "failure",
+        "jobs": {
+          "Low-end frame and long-task guard": "success",
+          "Drawn river, bank and tile-repetition proof": "success",
+          "Chromium gameplay and Grove Atelier proof": "failure"
+        },
+        "chromiumJob": {
+          "id": 160812647544,
+          "startedAt": "2026-12-26T21:25:00Z",
+          "completedAt": "2026-12-26T21:49:27Z"
+        },
+        "e2eLogBytes": 16908
+      },
+      "deploy": {
+        "run": 52010217634,
+        "conclusion": "failure",
+        "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped. Flow (h) in the Chromium job still lacked the legacy profile slot and timed out waiting for the loaded event."
+      }
+    },
+    {
+      "commit": "e582e3242987be3dc1a1e334a48b7f5eb796211f",
+      "title": "Register the legacy profile slot before the paused LOAD in flow (h)",
+      "e2e": {
+        "run": 52011395872,
+        "conclusion": "failure",
+        "jobs": {
+          "Low-end frame and long-task guard": "success",
+          "Drawn river, bank and tile-repetition proof": "success",
+          "Chromium gameplay and Grove Atelier proof": "failure"
+        },
+        "chromiumJob": {
+          "id": 160816412741,
+          "startedAt": "2026-12-26T21:35:05Z",
+          "completedAt": "2026-12-26T22:02:03Z"
+        },
+        "e2eLogBytes": 19066
+      },
+      "deploy": {
+        "run": 52011395889,
+        "conclusion": "failure",
+        "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped. Flow (h) loaded the legacy realm paused at tick 61, but the carrier realm's founding chunk rows made the migrated chunk store audit fail (same as local run 2)."
+      }
+    },
+    {
+      "commit": "026b23924f0306dc2ffbeadf2d176dd5e541620f",
+      "title": "Clear the carrier realm chunk rows before the paused legacy load",
+      "e2e": {
+        "run": 52013723999,
+        "conclusion": "success",
+        "jobs": {
+          "Low-end frame and long-task guard": "success",
+          "Drawn river, bank and tile-repetition proof": "success",
+          "Chromium gameplay and Grove Atelier proof": "success"
+        },
+        "lowEndJob": {
+          "id": 160821827463,
+          "startedAt": "2026-12-26T21:49:52Z",
+          "completedAt": "2026-12-26T21:54:51Z"
+        },
+        "chromiumJob": {
+          "id": 160823638843,
+          "startedAt": "2026-12-26T21:54:53Z",
+          "completedAt": "2026-12-26T22:21:29Z"
+        },
+        "e2eLogBytes": 16355
+      },
+      "deploy": {
+        "run": 52013723974,
+        "conclusion": "failure",
+        "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped. Test-only commit: the gate certifies the last runtime-changing ancestor 6566aa7c, which has no matrix run of its own because it was pushed together with 1abba284. This artifacts record carries the same runtime tree with its own matrix."
+      }
     }
   ],
-  "next": "Every evidence push that touches artifacts/** makes the matrix required at its own SHA; each failure on the unchanged runtime tree is followed by an updated record and a fresh matrix run.",
+  "next": "Every evidence push that touches artifacts/** makes the matrix required at its own SHA; the deploy gate certifies the matrix of the last runtime-changing commit.",
   "notes": [
-    "Runtime tree is 991ca126... (commit fec2909f) for every commit listed; only docs and artifacts changed.",
-    "Chromium gameplay job: pass on 4317f417 (51975043538) and b957980f (51984530206); fail on 52808d2c, a96fc52c, bce2474d (same runtime tree).",
-    "Local run on the same tree under shared-VM load (loadavg 1.5-2.6) failed two proofs: frontier pan/zoom (unproven 65.9 ms presented interval) and chunk-persistence-lifecycle flow (h) (entity inventories changed during migration, a tick between Continue and pause)."
+    "Runtime tree 40b57be9... (commit 6566aa7c) is the tree of every race-fix commit listed; 6566aa7c changes js/systems/logistics.js (comment only), the browser proofs and docs. 1abba284, e582e324 and 026b2392 change artifacts, staging records, docs or tests/browser only.",
+    "CI on 026b2392 (Game Browser E2E run 52013723999): all three jobs success; the Chromium gameplay job log is 16,355 bytes.",
+    "Local proofs on 026b2392: frontier pan/zoom proof EXIT=0 (near p95 21.2 / max 43.3 ms, district p95 21.2 / max 37.7 ms, landscape p95 24.8 / max 39.1 ms, near-rebake p95 19.5 / max 24.8 ms; no long animation frames, no scheduler gap above 50 ms; hostLoad 1.26-2.16, 4 shared vCPUs); chunk-persistence lifecycle proof EXIT=0, 11 phases, 0 failures (flow (h): paused load at tickDelta 0, schema 20, migration save 174 ms, 198 chunks, reload restore 183 ms, 216 chunks).",
+    "Local run 2 of the same lifecycle proof (before the store cleanup) loaded the legacy realm paused at tick 61 and failed only on the chunk store audit: the carrier realm's founding save had written its own 4 chunks of world w1-204-t4-g2-176x176-4947d01a into the shared IndexedDB chunk store.",
+    "The old runtime tree 991ca126... rows above are kept as history: the Chromium job passed on 4317f417 and b957980f and failed on 52808d2c, a96fc52c and bce2474d (same tree)."
   ]
 }
