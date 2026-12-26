@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-26T18:37:00Z",
+  "purpose": "CI and deploy runs of the Prompt 8 follow-up evidence commits on ulmweb-branch (docs and artifacts only; runtime tree unchanged)",
+  "runtime": {
+    "runtimeCommit": "4317f4174072171e0635a6b3751065703a6002e5",
+    "runtimeTreeCommit": "fec2909fbb441ae4cad27c8a910f70b488e257e6",
+    "runtimeHash": "991ca126f89eec4d2728f4264e2b1bcf50b92e1f2a10f28fb4a7919ca86aa813"
+  },
+  "commits": [
+    {
+      "commit": "b957980fd3f2b4316a37af180749037a34d8e035",
+      "title": "Record live follow-up measurements on the deployed 4317f417 build",
+      "e2e": {
+        "run": 51984530206,
+        "conclusion": "success",
+        "jobs": {
+          "Low-end frame and long-task guard": "success",
+          "Drawn river, bank and tile-repetition proof": "success",
+          "Chromium gameplay and Grove Atelier proof": "success"
+        }
+      },
+      "deploy": {
+        "run": 51984530210,
+        "conclusion": "success",
+        "note": "completed, but the next commit landed first; hosts kept serving 4317f417"
+      }
+    },
+    {
+      "commit": "52808d2c9fb384774b7d19f14f3d240ecdb8cf43",
+      "title": "Correct the live evidence measurements after audit review",
+      "e2e": {
+        "run": 51985965870,
+        "conclusion": "failure",
+        "jobs": {
+          "Low-end frame and long-task guard": "success",
+          "Drawn river, bank and tile-repetition proof": "success",
+          "Chromium gameplay and Grove Atelier proof": "failure"
+        }
+      },
+      "deploy": {
+        "run": 51985965837,
+        "conclusion": "failure",
+        "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped"
+      }
+    },
+    {
+      "commit": "4a9cd4d135335e4cd1791910fd8302a3a7d9c641",
+      "title": "Record the evidence-commit CI runs and repeat the browser gate",
+      "e2e": null,
+      "deploy": {
+        "run": 51989776763,
+        "conclusion": "failure",
+        "note": "game/docs only: the browser matrix was not triggered; the deploy gate certified the last runtime-changing ancestor 52808d2c (its artifacts/ rename makes it runtime-required) and failed on that commit's Chromium gameplay job"
+      }
+    }
+  ],
+  "next": "The commit that adds this file also changes artifacts/**, so the Game Browser E2E matrix is required at its own SHA again; the deploy gate certifies that run."
+}

@@ -345,8 +345,13 @@ upload, so the hosts kept `4317f417`). `52808d2c` passed the full suite (run
 "Low-end frame and long-task guard" and "Drawn river, bank and tile-repetition
 proof" jobs, but its "Chromium gameplay and Grove Atelier proof" job failed on
 the shared runner although the runtime tree is unchanged from `4317f417`
-(where the same job passed); the final evidence commit repeats the browser CI
-and deploy.
+(where the same job passed). `4a9cd4d1` changed only `game/docs/PROMPT8_AUDIT.md`,
+so the browser matrix was not triggered for it; its deploy gate (run
+51989776763) walked to the last runtime-changing ancestor (`52808d2c`, whose
+rename touched `artifacts/`) and failed on that ancestor's Chromium gameplay
+job. The commit that adds `artifacts/p8-audit/evidence-ci.json` (the CI record
+of these runs) changes `artifacts/**` again, so the matrix is required at its
+own SHA.
 
 ### Frame budgets on the live build: mobile-low passes, desktop stays above 55 ms
 
