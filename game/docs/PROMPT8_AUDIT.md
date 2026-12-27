@@ -577,10 +577,10 @@ The same proof passed locally before the deploy
 same in `24098b51` and the deployed tree, the only runtime difference is the
 pixel-lock revert in rendering).
 
-### Runtime tree `f46504e0…` (commit `113ea0eb`): quiet-window incremental autosave, bounded rare-landmark proof, lifecycle budget
+### Runtime tree `05e6fdcc…` (commit `c06ecfde`): quiet-window incremental autosave, bounded rare-landmark proof, lifecycle budget
 
-Runtime tree `f46504e0…` (600 files, audit anchor `113ea0eb`, spec audit
-1916 of 1916 points implemented, source hash `3882f3c0…`) fixes the two
+Runtime tree `05e6fdcc…` (600 files, audit anchor `c06ecfde`, spec audit
+1916 of 1916 points implemented, source hash `a9ed9f22…`) fixes the two
 causes that stopped the browser job on `40b57be9…` and closes the
 `walkableCandidates` cap in code.
 
@@ -691,6 +691,24 @@ Local measurements on this tree (shared 4-vCPU VM):
   is the gate for this guard.
 - Focused unit tests around the changed code: 126 pass, 0 fail.
 
+The first pushed commit of the save fix (`36bcce04`, runtime tree
+`f46504e0…`) failed the deploy run's "Run full game tests" step (run
+52040860132, job 160909001112): a local `npm test` on the same tree failed
+the same seven source-contract tests. They read the compact text of
+`js/core/save-runtime.js` and require the snapshot's object-literal keys
+(`espionage:JSON.parse`, `faith:JSON.parse`, `justice:JSON.parse`,
+`exploration:serializeExplorationState`,
+`craftedItems:compactCraftedItemsForSave(state.craftedItems||[])`,
+`royal: JSON.parse(JSON.stringify(state.royal || {}))`,
+`diplomacy:JSON.parse(...)`, `identity:JSON.parse`,
+`research:JSON.parse`, `legacy:JSON.parse`). The generator wrote those
+properties with `body.x =` statements, so the literal keys were missing
+from the compact text. `20a99e82` writes the same values in the same
+property order through `Object.assign(body, { ... })` object literals, so
+the compact text keeps the keys; the snapshot JSON is unchanged. The final
+runtime tree of this pass is `05e6fdcc…` (600 files). On `63e32a8f` (same
+proof code as the final tree) the CI low-end guard passed (job 160909001093,
+01:54:37-01:59:41 UTC).
 ## Audit notes (not changed)
 
 - `frontierRiverPathsForChunk` (`js/world/frontier.js`, commented "for future

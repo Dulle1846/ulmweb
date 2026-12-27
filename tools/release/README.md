@@ -58,8 +58,8 @@ rejected it):
   (55 ms p95; 50 long tasks on `mobile-low`, 100 on `desktop`).
 
 The runtime tree is 600 files with runtime hash
-`f46504e08409856c43cd313978375793a3bf896b76514510bebfb98bf9d08423`
-(audit anchor `113ea0eb`, spec audit source hash `3882f3c0…`, 1916 of 1916
+`05e6fdcce076bc5acc2c6d2826d362c9c829a0951b37a4a94d7673229a08ae46`
+(audit anchor `c06ecfde`, spec audit source hash `a9ed9f22…`, 1916 of 1916
 points implemented). Against `40b57be9…` this tree changes shipped code for
 the first time in the follow-up: the automatic save bakes its snapshot
 incrementally in 4 ms slices in a quiet window (three seconds without player
@@ -88,12 +88,12 @@ animation frames above 50 ms on the shared VM, so that local run exits 1;
 2026-12-27T01:43:49Z), the low-end guard with the CI environment failed the
 quiet gate on the shared VM (p95 33.4 ms against 33 ms, 4 long tasks), and
 126 focused unit tests pass. The live-capture staging marker names
-`stagedCommit` `113ea0eb` and runtime hash `f46504e0…`, so the deploy gate
+`stagedCommit` `c06ecfde` and runtime hash `05e6fdcc…`, so the deploy gate
 stays open only while the current source runtime matches that hash; live
 captures for the new tree are pending. Both hosts serve the previous tree
 `4317f417` (`991ca126…`) until this tree is pushed and deployed; the
 `40b57be9…` tree was never deployed. The measured numbers are in
-`game/docs/PROMPT8_AUDIT.md`, "Runtime tree `f46504e0…`", which also keeps
+`game/docs/PROMPT8_AUDIT.md`, "Runtime tree `05e6fdcc…`", which also keeps
 the open desktop frame-p95 budget (best of four attempts 66.7 ms against
 55 ms on the deployed `4317f417` build; the mobile-low budget passed at
 50.1 ms / 48 long tasks) as an open, measured gap.
