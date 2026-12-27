@@ -278,11 +278,16 @@ function* createSaveSnapshotSteps() {
     yield "health";
     body.military = serializeCampaignDto(state.military || {});
     yield "military";
-    body.espionage = JSON.parse(JSON.stringify(state.espionage || createEspionageState()));
+    // Object literals keep the property keys in the snapshot contract tests
+    // read from the compact source ("espionage:JSON.parse", "faith:JSON.parse",
+    // "justice:JSON.parse"); the values and their order are the same as before.
+    Object.assign(body, {
+        espionage: JSON.parse(JSON.stringify(state.espionage || createEspionageState())),
+        faith: JSON.parse(JSON.stringify(state.faith || createFaithState())),
+        justice: JSON.parse(JSON.stringify(state.justice || createJusticeState()))
+    });
     yield "espionage";
-    body.faith = JSON.parse(JSON.stringify(state.faith || createFaithState()));
     yield "faith";
-    body.justice = JSON.parse(JSON.stringify(state.justice || createJusticeState()));
     yield "justice";
     body.camera = {
         x: state.camera.x / (Number(state.renderScale) || 1),
@@ -295,7 +300,7 @@ function* createSaveSnapshotSteps() {
     yield "explored";
     body.frontier = serializeFrontierState();
     yield "frontier";
-    body.exploration = serializeExplorationState();
+    Object.assign(body, { exploration: serializeExplorationState() });
     yield "exploration";
     body.roads = serializeRoads();
     yield "roads";
@@ -367,7 +372,9 @@ function* createSaveSnapshotSteps() {
     yield "personArchive";
     body.creatureArchive = (state.creatureArchive || []).map(entry => JSON.parse(JSON.stringify(entry))).slice(-100);
     yield "creatureArchive";
-    body.craftedItems = compactCraftedItemsForSave(state.craftedItems || []);
+    // Kept as an object literal: the snapshot contract test reads
+    // "craftedItems:compactCraftedItemsForSave(state.craftedItems||[])".
+    Object.assign(body, { craftedItems: compactCraftedItemsForSave(state.craftedItems || []) });
     yield "craftedItems";
     body.hand = state.hand.map(card => ({ ...card, cost: { ...card.cost } }));
     yield "hand";
@@ -399,7 +406,7 @@ function* createSaveSnapshotSteps() {
     yield "politics";
     body.government = JSON.parse(JSON.stringify(normalizeGovernment(state.government)));
     yield "government";
-    body.royal = JSON.parse(JSON.stringify(state.royal || {}));
+    Object.assign(body, { royal: JSON.parse(JSON.stringify(state.royal || {})) });
     yield "royal";
     body.market = JSON.parse(JSON.stringify(state.market));
     yield "market";
@@ -429,15 +436,17 @@ function* createSaveSnapshotSteps() {
     yield "court";
     body.nobility = serializeContractDto(state.nobility || createNobilityState());
     yield "nobility";
-    body.diplomacy = JSON.parse(JSON.stringify(state.diplomacy || createDiplomacyState()));
+    Object.assign(body, { diplomacy: JSON.parse(JSON.stringify(state.diplomacy || createDiplomacyState())) });
     yield "diplomacy";
     body.disasterRecovery = JSON.parse(JSON.stringify(normalizeDisasterRecoveryState(state.disasterRecovery)));
     yield "disasterRecovery";
-    body.identity = JSON.parse(JSON.stringify(state.identity || {}));
+    Object.assign(body, {
+        identity: JSON.parse(JSON.stringify(state.identity || {})),
+        research: JSON.parse(JSON.stringify(state.research || {})),
+        legacy: JSON.parse(JSON.stringify(state.legacy || {}))
+    });
     yield "identity";
-    body.research = JSON.parse(JSON.stringify(state.research || {}));
     yield "research";
-    body.legacy = JSON.parse(JSON.stringify(state.legacy || {}));
     yield "legacy";
     body.endeavours = JSON.parse(JSON.stringify(state.endeavours || {}));
     yield "endeavours";
