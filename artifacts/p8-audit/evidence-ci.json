@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T23:55:00Z",
-  "purpose": "CI and deploy runs of the Prompt 8 follow-up race-fix commits on ulmweb-branch (runtime harness race fixes and the walkableCandidates comment; artifacts records); the browser E2E job logs were read from the run artifacts to name the failing proof of each run",
+  "generatedAt": "2026-12-27T03:07:00Z",
+  "purpose": "CI and deploy runs of the Prompt 8 follow-up on ulmweb-branch: the quiet-window incremental autosave and the hardened browser proofs (runtime tree 05e6fdcc... after the snapshot contract-key fix in 20a99e82), the green Game Browser E2E matrix at 1dfd5940, the deploy of that tree to both hosts, the served-runtime-hash check on both hosts and the live p4 player check at 1dfd5940; the browser E2E job logs were read from the run artifacts",
   "runtime": {
-    "runtimeCommit": "6566aa7cc9c099305bdea4f4d3d13a715bb9a92f",
-    "runtimeTreeCommit": "6566aa7cc9c099305bdea4f4d3d13a715bb9a92f",
-    "runtimeHash": "40b57be9c037768ff078d14f56423ffc23ab723db4cc1e591bb057c8a145db22",
+    "runtimeCommit": "20a99e82328f5a2cf125708bb1fba090c1a06381",
+    "runtimeTreeCommit": "1dfd59407bbf1e40e92466a3735895a21ff21064",
+    "runtimeHash": "05e6fdcce076bc5acc2c6d2826d362c9c829a0951b37a4a94d7673229a08ae46",
     "previousRuntime": {
       "runtimeCommit": "4317f4174072171e0635a6b3751065703a6002e5",
       "runtimeTreeCommit": "fec2909fbb441ae4cad27c8a910f70b488e257e6",
@@ -130,7 +130,9 @@
           "completedAt": "2026-12-26T21:49:27Z"
         },
         "e2eLogBytes": 16908,
-        "failingScripts": ["Chunk persistence real-browser lifecycle proof"]
+        "failingScripts": [
+          "Chunk persistence real-browser lifecycle proof"
+        ]
       },
       "deploy": {
         "run": 52010217634,
@@ -155,7 +157,10 @@
           "completedAt": "2026-12-26T22:02:03Z"
         },
         "e2eLogBytes": 19066,
-        "failingScripts": ["Frontier pan/zoom low-end guard", "Chunk persistence real-browser lifecycle proof"]
+        "failingScripts": [
+          "Frontier pan/zoom low-end guard",
+          "Chunk persistence real-browser lifecycle proof"
+        ]
       },
       "deploy": {
         "run": 52011395889,
@@ -219,16 +224,123 @@
           "completedAt": "2026-12-26T22:48:15Z"
         },
         "e2eLogBytes": 16747,
-        "failingScripts": ["Rare landmark visible-bake guard"]
+        "failingScripts": [
+          "Rare landmark visible-bake guard"
+        ]
       },
       "deploy": {
         "run": 52017828570,
         "conclusion": "failure",
         "note": "Test and build runtime package success; Require the first-attempt browser gate failed; deploy skipped. Artifacts-only commit on the same runtime tree and test code as 026b2392. Chromium job log: the Rare landmark visible-bake guard printed no output and was stopped by run-e2e.mjs's 720 s per-script limit ('Rare landmark visible-bake guard ran past its 720s limit and was stopped.'); all other seven scripts passed, including the Frontier pan/zoom low-end guard and the Chunk persistence lifecycle proof (RESULT PASS at 702.2 s; flow (h) 160.0 s, storeClean true). run-e2e.mjs listed '- Rare landmark visible-bake guard (exit 1)'."
       }
+    },
+    {
+      "commit": "52b5c897f96dcf533f826770796fff4c5fa34bc2",
+      "title": "Record the CI log findings and the stop state for the 40b57be9 tree",
+      "e2e": null,
+      "deploy": null,
+      "note": "Documentation commit made earlier on the local branch and pushed with this pass; it records the stop state after a10cf93b. No CI run of its own."
+    },
+    {
+      "commit": "36bcce04c45858fcb0a2e0c7f8aa95b3a2ccc49e",
+      "title": "Bake autosaves incrementally in quiet windows and harden the browser proofs",
+      "e2e": null,
+      "deploy": null,
+      "note": "Runtime tree f46504e0...; pushed together with 113ea0eb and 63e32a8f; the matrix (52040860187) and deploy run (52040860132) ran on 63e32a8f."
+    },
+    {
+      "commit": "113ea0eb987959a9cd24830269e1fabb85447e94",
+      "title": "Regenerate the spec audit on the incrementally baked save tree",
+      "e2e": null,
+      "deploy": null,
+      "note": "Audit anchor on runtime f46504e0... (sourceHash 3882f3c0...); superseded by c06ecfde. Pushed together with 36bcce04 and 63e32a8f."
+    },
+    {
+      "commit": "63e32a8f10d5d3722e22c2023686b3a1c30aa78b",
+      "title": "Stage the f46504e0 runtime tree and document the save and proof fixes",
+      "e2e": {
+        "run": 52040860187,
+        "conclusion": "success",
+        "jobs": {
+          "Low-end frame and long-task guard": "success",
+          "Drawn river, bank and tile-repetition proof": "success",
+          "Chromium gameplay and Grove Atelier proof": "success"
+        },
+        "lowEndJob": {
+          "id": 160909001093,
+          "startedAt": "2026-12-27T01:54:37Z",
+          "completedAt": "2026-12-27T01:59:41Z"
+        },
+        "chromiumJob": {
+          "id": 160910628697,
+          "startedAt": "2026-12-27T01:59:43Z",
+          "completedAt": "2026-12-27T02:22:27Z"
+        },
+        "drawnRiverJob": {
+          "id": 160910628683,
+          "startedAt": "2026-12-27T01:59:43Z",
+          "completedAt": "2026-12-27T02:22:21Z"
+        },
+        "e2eLogBytes": 110270,
+        "note": "Runtime tree f46504e0... (save and proof code identical to the final tree before the contract-key shape fix). Low-end guard: quiet-loaded-advanced-realm 715 frames, p95 16.8 ms, 0 long tasks, 1 season change, draw p95 1.7 ms; trade-panel-open p95 16.7 ms, 0 long tasks; save 546.4 ms, load 3183.4 ms. Chromium test step 02:03:09-02:22:12 UTC: rare-landmark proof passed in 33.7 s (reveal settled 4.4 s, zoomed out settled 1.3 s, 16 chunks); frontier pan/zoom guard passed all four legs (1015 frames, 0 long tasks, worst p95 21.5 ms, draw p95 4.2 ms; landscape-0.18-diagonal 163 frames, p95 21.5 ms, p99 26.3 ms, max 27.3 ms, p95 work 4.2 ms, 0 long tasks, 0 long animation frames, saveBakeMs 0; near-rebake p95 18.0 ms, saveBakeMs 0); save-bake probe 299.1 ms; world identical. Lifecycle proof RESULT PASS at 564.4 s: 11 phases, 0 failures (playthrough 132.1 s, frontier 4.9 s, unload autosave 3.7 s, (a) 5.3 s, (b) 74.0 s waitedMs 2837, 58 restored, (c) 67.2 s, (d) 72.7 s, (e) 93.5 s, 198 restored, (f) 8.8 s, (g) 24.6 s, (h) 71.4 s, 198 loaded / 216 reloaded / 93 outer / storeClean true)."
+      },
+      "deploy": {
+        "run": 52040860132,
+        "conclusion": "failure",
+        "note": "Test and build runtime package failed at 'Run full game tests' (job 160909001112): full npm test, 7 source-contract tests failed because the incremental snapshot wrote the contract keys with body.x assignments instead of object-literal keys (espionage, faith, justice, exploration, craftedItems, royal, diplomacy, identity, research, legacy). Fixed in 20a99e82 (same values, same property order, through Object.assign(body, {...})); the browser gate was green."
+      }
+    },
+    {
+      "commit": "20a99e82328f5a2cf125708bb1fba090c1a06381",
+      "title": "Keep snapshot contract keys as object literals in the incremental save",
+      "e2e": null,
+      "deploy": null,
+      "note": "Final runtime tree 05e6fdcc... (the snapshot JSON is unchanged; the compact source text keeps the contract keys through Object.assign(body, {...})). Pushed together with c06ecfde and 1dfd5940; the matrix (52044190351) and deploy run (52044190355) ran on 1dfd5940."
+    },
+    {
+      "commit": "c06ecfde497bdf456aaf1eded34a6aaecd9f21a7",
+      "title": "Regenerate the spec audit after the snapshot contract-key fix",
+      "e2e": null,
+      "deploy": null,
+      "note": "Audit anchor on runtime 05e6fdcc... (sourceHash a9ed9f22..., 1916 of 1916 implemented, 58 sections); named as stagedCommit in artifacts/player-session-final/summary.json liveCaptureStaging. Pushed together with 20a99e82 and 1dfd5940."
+    },
+    {
+      "commit": "1dfd59407bbf1e40e92466a3735895a21ff21064",
+      "title": "Stage the 05e6fdcc runtime tree and record the snapshot contract-key fix",
+      "e2e": {
+        "run": 52044190351,
+        "conclusion": "success",
+        "jobs": {
+          "Low-end frame and long-task guard": "success",
+          "Drawn river, bank and tile-repetition proof": "success",
+          "Chromium gameplay and Grove Atelier proof": "success"
+        },
+        "lowEndJob": {
+          "id": 160919781058,
+          "startedAt": "2026-12-27T02:25:50Z",
+          "completedAt": "2026-12-27T02:31:03Z"
+        },
+        "chromiumJob": {
+          "id": 160921571246,
+          "startedAt": "2026-12-27T02:31:06Z",
+          "completedAt": "2026-12-27T02:52:18Z"
+        },
+        "drawnRiverJob": {
+          "id": 160921571305,
+          "startedAt": "2026-12-27T02:31:06Z",
+          "completedAt": "2026-12-27T02:52:11Z"
+        },
+        "e2eLogBytes": 110279,
+        "note": "Final runtime tree 05e6fdcc.... Low-end guard: quiet-loaded-advanced-realm 717 frames, median 16.7 ms, p95 16.8 ms, p99 16.8 ms, 0.56 % over 33 ms, 0 long tasks, 1 season change, draw p95 2.1 ms; trade-panel-open 178 frames, p95 16.8 ms, 0 long tasks, draw p95 3.0 ms; save 476.1 ms, load 2423.6 ms, snapshot 4791400 bytes. Chromium job (browser-e2e.log artifact read): rare-landmark proof passed in 32.7 s (realm started 4.5 s, reveal frontier settled after 4.6 s: 5 bakes, average 16 ms; zoomed out settled after 1.2 s: 16 chunks; three stills); frontier pan/zoom guard passed all four legs: near-0.95-east 468 frames, p95 18.1 ms, p99 23.0 ms, max 63.5 ms, p95 work 1.2 ms, 0 long tasks, one proven long animation frame 63.2 ms, saveBakeMs 0; district-0.3-north 262 frames, p95 18.1 ms, p99 19.3 ms, max 22.3 ms, 0 long tasks, saveBakeMs 0; landscape-0.18-diagonal 162 frames, p95 20.7 ms, p99 24.1 ms, max 25.4 ms, p95 work 4.0 ms, 0 long tasks, 0 long animation frames, saveBakeMs 0; near-rebake 118 frames, p95 18.1 ms, max 23.1 ms, 0 long tasks, saveBakeMs 0; totals 1010 frames, 0 long tasks, worst p95 20.7 ms, draw p95 4.0 ms; save-bake probe 408.5 ms wall / measured; world identical. Lifecycle proof RESULT PASS at 529.0 s: 11 phases, 0 failures (playthrough 100.8 s, frontier discovery + road 4.8 s, unload autosave 3.7 s, (a) 5.0 s, (b) 73.7 s waitedMs 2834, 58 restored, (c) 66.7 s, (d) 71.8 s, (e) 94.2 s, 198 restored, 6 evicted road chunks, (f) 8.8 s, (g) 24.3 s, (h) 69.5 s, 198 loaded / 216 reloaded / 93 outer / storeClean true). 191.0 s under the old 720 s limit, 551 s under the 18-minute budget."
+      },
+      "deploy": {
+        "run": 52044190355,
+        "conclusion": "success",
+        "note": "Test and build runtime package 160919781541 success (02:26:05-02:35:33; full npm test 2373 tests, 2372 passed, 1 skipped, 0 failed; evidence gate; runtime package); Require the first-attempt browser gate 160919781766 success (02:25:55-02:52:31); Deploy production to Cloudflare Pages 160928770986 success (02:52:40-02:55:37; Pages upload 02:55:25, production verified 02:55:35). Deployment receipt on both hosts: schemaVersion 2, version 3.131.0, commit 1dfd59407bbf1e40e92466a3735895a21ff21064, builtAt 2026-12-27T02:35:25.324Z, result success, fullSuite 2373 tests / 2372 pass / 1 skipped / 0 fail, fullMatrix run 52044190351 headSha and runtimeHeadSha 1dfd5940, ci run 52044190355. GitHub Pages mirror workflow run 52047278051 success (build job 160929758454 02:55:57-02:59:03, deploy job 160930813972 02:59:23-02:59:34). Both hosts serve /version.json commit 1dfd5940, version 3.131.0; all 600 served runtime files on each host hash to 05e6fdcc... with 0 mismatches against the tested tree."
+      }
     }
   ],
-  "next": "Stopped after a10cf93b per instruction: the Chromium job failed again on the fixed runtime tree, so no further matrix run was pushed. HEAD a10cf93b is pushed but not deployed; both hosts still serve 4317f417 (runtime 991ca126...). The live captures for 40b57be9 and the doc numbers that depend on them are not recorded.",
+  "next": "Deployed 1dfd5940 (runtime 05e6fdcc...) on both hosts. The live-capture staging marker still names stagedCommit c06ecfde / stagedRuntimeHash 05e6fdcc..., so the register is not closed; live captures for the new tree are recorded in artifacts/p4-playtest/live-canonical-1dfd5940/ (mobile-low and desktop both passed on the canonical host). The desktop frame-p95 budget stays an open measured gap (no CI gate; 66.7 ms best of four local attempts on 4317f417, 50.0 ms on 1dfd5940 this run with the VM at load 0.38). Evidence-only commit E (docs, this index, live captures) follows on the same runtime tree and is re-certified by the matrix on its push.",
   "notes": [
     "Runtime tree 40b57be9... (commit 6566aa7c) is the tree of every race-fix commit listed; 6566aa7c changes js/systems/logistics.js (comment only), the browser proofs and docs. 1abba284, e582e324, 026b2392 and a10cf93b change artifacts, staging records, docs or tests/browser only.",
     "CI on 026b2392 (Game Browser E2E run 52013723999): all three jobs success; the Chromium gameplay job log is 16,355 bytes and shows every script passing (lifecycle RESULT PASS 687.7 s). Local proofs on 026b2392: frontier pan/zoom proof EXIT=0 (near p95 21.2 / max 43.3 ms, district p95 21.2 / max 37.7 ms, landscape p95 24.8 / max 39.1 ms, near-rebake p95 19.5 / max 24.8 ms; no long animation frames, no scheduler gap above 50 ms; hostLoad 1.26-2.16, 4 shared vCPUs); chunk-persistence lifecycle proof EXIT=0, 11 phases, 0 failures (flow (h): paused load at tickDelta 0, schema 20, migration save 174 ms, 198 chunks, reload restore 183 ms, 216 chunks; flow (h) 160.0 s in CI on a10cf93b with storeClean true).",
@@ -237,6 +349,13 @@
     "Lifecycle timing against the watchdog: the proof passed at 687.7 s (026b2392) and 702.2 s (a10cf93b) against run-e2e.mjs's TEST_TIMEOUT_MS 720 s per script; headroom is 18-32 s. In e582e324 the script was killed at 720 s during flow (h) and in 1abba284 it ran into the limit after the flow (h) fatal at 594.7 s.",
     "Pre-fix CI run 51990859242 (a96fc52c) failed the lifecycle proof with 'flow (h): entity inventories changed during migration' (RESULT FAIL, 1 failure, 491.0 s).",
     "Local run 2 of the lifecycle proof (before the store cleanup) loaded the legacy realm paused at tick 61 and failed only on the chunk store audit: the carrier realm's founding save had written its own 4 chunks of world w1-204-t4-g2-176x176-4947d01a into the shared IndexedDB chunk store.",
-    "The old runtime tree 991ca126... rows above are kept as history: the Chromium job passed on 4317f417 and b957980f and failed on 52808d2c, a96fc52c and bce2474d (same tree)."
+    "The old runtime tree 991ca126... rows above are kept as history: the Chromium job passed on 4317f417 and b957980f and failed on 52808d2c, a96fc52c and bce2474d (same tree).",
+    "52b5c897 was a local-only commit at the stop of the previous pass and is now in ulmweb-branch history (pushed with 36bcce04).",
+    "The browser job on 63e32a8f (run 52040860187) is the first fully green Game Browser E2E matrix since 4317f417: low-end guard, Drawn river and Chromium job all success; the Chromium test step took 19.1 min (rare landmark 33.7 s, frontier 4 legs, lifecycle 564.4 s).",
+    "Deploy run 52040860132 on 63e32a8f failed only at 'Run full game tests' (7 source-contract tests on the compact save-runtime text, job 160909001112); 20a99e82 restores the object-literal keys through Object.assign(body, {...}) with the same property order and unchanged snapshot JSON; CI 'Test and build runtime package' on 1dfd5940 is green (2373 tests, 2372 pass, 1 skipped, 0 fail).",
+    "What the CI log on 1dfd5940 shows for the two fixes: landscape-0.18-diagonal leg 162 frames, p95 20.7 ms, max 25.4 ms, 0 long tasks, 0 long animation frames, saveBakeMs 0; near-rebake saveBakeMs 0; rare-landmark proof passed in 32.7 s with per-stage output; lifecycle proof passed in 529.0 s against the 18-minute budget (191.0 s under the old 720 s limit).",
+    "Honest limit of the save fix: the atomic localStorage commit stays synchronous in the quiet window (about 60-90 ms at 4x CPU throttle). The live mobile-low p4 run on 1dfd5940 passed (5039 frames, p95 50.1 ms, 45 long tasks against the 50 budget; largest pan-phase frame 749.9 ms on the shared 4-vCPU VM under 4x throttle); 4317f417 measured 48 long tasks and a 1083.3 ms frame max the same way.",
+    "Host runtime hash verification this pass: all 600 served runtime files were fetched from each host and hashed with the evidence gate's manifest rule (volatile spec-coverage metadata normalized); kings-and-cards.pages.dev and dulle1846.github.io/ulmweb both give 05e6fdcc... with 0 files differing from the tested tree.",
+    "The old runtime tree 991ca126... and 40b57be9... rows above are kept as history."
   ]
 }

@@ -77,26 +77,46 @@ and exits 1, and keeps a 60 s bound on the shipped `#zoom-out` control;
 `run-e2e.mjs` gives the lifecycle proof an 18-minute budget (CI measured
 687.7-702.2 s against the old 720 s limit) and the other scripts keep the
 12-minute default; the lifecycle proof has an opt-in
-`CHUNK_PROOF_PROFILE=1` diagnostics mode. Local runs on this tree: the
-rare-landmark proof passes in 100.5 s (`artifacts/rare-landmark-final/`,
-capturedAt 2026-12-27T01:46:15.565Z), the lifecycle proof passes 11 of 11
-phases in 894.2 s on the shared VM, the frontier proof's
-`landscape-0.18-diagonal` leg records 0 long tasks, 0 long animation frames
-and `saveBakeMs` 0 (its near and district legs hit single host-noise long
-animation frames above 50 ms on the shared VM, so that local run exits 1;
+`CHUNK_PROOF_PROFILE=1` diagnostics mode. CI on the final tree: Game
+Browser E2E run 52044190351 at `1dfd5940` is green (low-end guard job
+160919781058, Drawn river job 160921571305, Chromium job 160921571246);
+the Chromium log shows the rare-landmark proof passing in 32.7 s, the
+frontier guard passing all four legs (1,010 frames, 0 long tasks, worst
+p95 20.7 ms, `landscape-0.18-diagonal` 162 frames p95 20.7 ms max 25.4 ms
+with 0 long animation frames and `saveBakeMs` 0) and the lifecycle proof
+RESULT PASS at 529.0 s (11 phases, 0 failures; 191.0 s under the old 720 s
+limit); the low-end guard measured `quiet-loaded-advanced-realm` 717
+frames p95 16.8 ms with 0 long tasks and `trade-panel-open` p95 16.8 ms.
+Deploy run 52044190355 is green (test and build 160919781541: full `npm
+test` 2,373 tests, 2,372 passed, 1 skipped, 0 failed; matrix gate
+160919781766; deploy 160928770986), the GitHub Pages mirror run 52047278051
+is green, and both hosts serve commit `1dfd5940` with a `success`
+deployment receipt and runtime hash `05e6fdcc…` over all 600 served files
+(0 differing). An earlier push of the same proof code on `63e32a8f` (run
+52040860187) already had the fully green matrix; its deploy run 52040860132
+failed only the seven source-contract tests, which `20a99e82` fixed.
+Live player check on the canonical host at `1dfd5940`
+(`artifacts/p4-playtest/live-canonical-1dfd5940/`): `mobile-low` passed
+(5,039 frames, p95 50.1 ms, 45 long tasks of 50, 9 stills, no errors) and
+`desktop` passed (3,310 frames, p95 50.0 ms, 20 long tasks of 100, 7
+stills, no errors). Local runs on this tree: the rare-landmark proof passes
+in 100.5 s (`artifacts/rare-landmark-final/`, capturedAt
+2026-12-27T01:46:15.565Z), the lifecycle proof passes 11 of 11 phases in
+894.2 s on the shared VM, the frontier proof's `landscape-0.18-diagonal`
+leg records 0 long tasks, 0 long animation frames and `saveBakeMs` 0 (its
+near and district legs hit single host-noise long animation frames above
+50 ms on the shared VM, so that local run exits 1;
 `game/artifacts/frontier-pan-zoom/proof.json`, capturedAt
 2026-12-27T01:43:49Z), the low-end guard with the CI environment failed the
 quiet gate on the shared VM (p95 33.4 ms against 33 ms, 4 long tasks), and
 126 focused unit tests pass. The live-capture staging marker names
 `stagedCommit` `c06ecfde` and runtime hash `05e6fdcc…`, so the deploy gate
-stays open only while the current source runtime matches that hash; live
-captures for the new tree are pending. Both hosts serve the previous tree
-`4317f417` (`991ca126…`) until this tree is pushed and deployed; the
-`40b57be9…` tree was never deployed. The measured numbers are in
+stays open only while the current source runtime matches that hash; the
+register is not closed yet. The measured numbers are in
 `game/docs/PROMPT8_AUDIT.md`, "Runtime tree `05e6fdcc…`", which also keeps
-the open desktop frame-p95 budget (best of four attempts 66.7 ms against
-55 ms on the deployed `4317f417` build; the mobile-low budget passed at
-50.1 ms / 48 long tasks) as an open, measured gap.
+the open desktop frame-p95 budget (no CI gate; 66.7 ms best of four local
+attempts on the previous `4317f417` build, 50.0 ms on `1dfd5940` with the
+shared VM at load 0.38) as an open, measured gap.
 
 - **source-fix commit**: `c5e8ea5a97e1fa90e1a69bff700669dffcdd6f95`, the Prompt 7
   marker-layout, landscape-ground and proof-still fixes. The canvas painter and

@@ -709,6 +709,98 @@ the compact text keeps the keys; the snapshot JSON is unchanged. The final
 runtime tree of this pass is `05e6fdcc…` (600 files). On `63e32a8f` (same
 proof code as the final tree) the CI low-end guard passed (job 160909001093,
 01:54:37-01:59:41 UTC).
+
+CI on the final tree:
+
+- `63e32a8f` (runtime `f46504e0…`, the same save and proof code before the
+  contract-key shape fix): Game Browser E2E run 52040860187 passed all
+  three jobs. Low-end guard job 160909001093 (01:54:37-01:59:41 UTC):
+  `quiet-loaded-advanced-realm` 715 frames, p95 16.8 ms, 0 long tasks, 1
+  season change, draw p95 1.7 ms; `trade-panel-open` p95 16.7 ms, 0 long
+  tasks; save 546.4 ms, load 3,183.4 ms. Drawn river job 160910628683
+  (01:59:43-02:22:21). Chromium job 160910628697 (01:59:43-02:22:27,
+  test step 02:03:09-02:22:12): the rare-landmark proof passed in 33.7 s
+  (reveal frontier settled after 4.4 s, zoomed out after 1.3 s, 16
+  chunks); the frontier guard passed all four legs with 0 long tasks on
+  every leg (`near-0.95-east` p95 18.4 ms, max 80.5 ms, one proven long
+  animation frame 81.6 ms; `district-0.3-north` p95 19.1 ms;
+  `landscape-0.18-diagonal` 163 frames, p95 21.5 ms, p99 26.3 ms, max
+  27.3 ms, p95 work 4.2 ms, 0 long animation frames, `saveBakeMs` 0;
+  `near-rebake` p95 18.0 ms, `saveBakeMs` 0; totals 1,015 frames, worst
+  p95 21.5 ms, draw p95 4.2 ms; save-bake probe 299.1 ms; world
+  identical); the lifecycle proof RESULT PASS at 564.4 s (11 phases, 0
+  failures: playthrough 132.1 s, frontier 4.9 s, unload autosave 3.7 s,
+  (a) 5.3 s, (b) 74.0 s with `waitedMs` 2837 and 58 restored, (c) 67.2 s,
+  (d) 72.7 s, (e) 93.5 s with 198 restored, (f) 8.8 s, (g) 24.6 s, (h)
+  71.4 s with 198 loaded, 216 reloaded, 93 outer, `storeClean: true`).
+  Deploy run 52040860132 failed at "Run full game tests" (job
+  160909001112, the seven source-contract tests), which led to
+  `20a99e82`.
+- `1dfd5940` (the final runtime tree `05e6fdcc…`): Game Browser E2E run
+  52044190351 green. Low-end guard job 160919781058 (02:25:50-02:31:03
+  UTC): `quiet-loaded-advanced-realm` 717 frames, median 16.7 ms, p95
+  16.8 ms, p99 16.8 ms, 0.56 % of frames over 33 ms, 0 long tasks, 1
+  season change, draw p95 2.1 ms; `trade-panel-open` 178 frames, p95
+  16.8 ms, 0 long tasks, draw p95 3.0 ms; save 476.1 ms, load 2,423.6 ms,
+  snapshot 4,791,400 bytes. Drawn river job 160921571305
+  (02:31:06-02:52:11). Chromium job 160921571246 (02:31:06-02:52:18, the
+  log artifact has 110,279 bytes): the rare-landmark proof passed in
+  32.7 s (realm started 4.5 s, reveal frontier settled after 4.6 s: 5
+  bakes, average 16 ms; zoomed out settled after 1.2 s: 16 chunks; three
+  stills); the frontier guard passed all four legs: `near-0.95-east` 468
+  frames, p95 18.1 ms, p99 23.0 ms, max 63.5 ms, p95 work 1.2 ms, 0 long
+  tasks, one proven long animation frame 63.2 ms, `saveBakeMs` 0;
+  `district-0.3-north` 262 frames, p95 18.1 ms, p99 19.3 ms, max 22.3 ms,
+  0 long tasks, `saveBakeMs` 0; `landscape-0.18-diagonal` 162 frames, p95
+  20.7 ms, p99 24.1 ms, max 25.4 ms, p95 work 4.0 ms, 0 long tasks, 0 long
+  animation frames, `saveBakeMs` 0; `near-rebake` 118 frames, p95 18.1 ms,
+  max 23.1 ms, 0 long tasks, `saveBakeMs` 0; totals 1,010 frames, 0 long
+  tasks, worst p95 20.7 ms, draw p95 4.0 ms; save-bake probe 408.5 ms
+  wall / measured; world identical. The lifecycle proof RESULT PASS at
+  529.0 s (11 phases, 0 failures: playthrough 100.8 s, frontier discovery
+  + road 4.8 s, unload autosave 3.7 s, (a) 5.0 s, (b) 73.7 s with
+  `waitedMs` 2834 and 58 restored, (c) 66.7 s, (d) 71.8 s, (e) 94.2 s
+  with 198 restored and 6 evicted road chunks, (f) 8.8 s, (g) 24.3 s,
+  (h) 69.5 s with 198 loaded, 216 reloaded, 93 outer, `storeClean:
+  true`). That is 191.0 s under the old 720 s limit and 551 s under the
+  18-minute budget. Deploy run 52044190355 green: "Test and build runtime
+  package" job 160919781541 (02:26:05-02:35:33; full `npm test` 2,373
+  tests, 2,372 passed, 1 skipped, 0 failed; evidence gate; runtime
+  package), "Require the first-attempt browser gate" 160919781766
+  (02:25:55-02:52:31), "Deploy production to Cloudflare Pages"
+  160928770986 (02:52:40-02:55:37; Pages upload 02:55:25, production
+  verified 02:55:35). The GitHub Pages mirror workflow run 52047278051
+  completed green (build job 160929758454 02:55:57-02:59:03, deploy job
+  160930813972 02:59:23-02:59:34).
+- Hosts: `https://kings-and-cards.pages.dev` and
+  `https://dulle1846.github.io/ulmweb` both serve `/version.json` with
+  commit `1dfd59407bbf1e40e92466a3735895a21ff21064`, version 3.131.0,
+  builtAt 2026-12-27T02:35:25.324Z, and a deployment receipt with
+  `result: "success"` (fullSuite 2,373 tests / 2,372 passed / 1 skipped /
+  0 failed, fullMatrix run 52044190351, headSha and runtimeHeadSha
+  1dfd5940, ci run 52044190355). Fetching all 600 runtime files from each
+  host and hashing them with the evidence gate's manifest rule (the
+  volatile metadata of `js/generated/spec-coverage.js` normalized) gives
+  `05e6fdcc…` on both hosts with 0 files differing from the tested tree.
+- Live player check on the canonical host at `1dfd5940`
+  (`artifacts/p4-playtest/live-canonical-1dfd5940/`, expected commit read
+  from `/version.json`): `mobile-low` (600x900 viewport, DPR 2, 4x CPU
+  throttle, software canvas, budget 55 ms p95 / 50 long tasks) passed
+  with 4 of 4 directional legs, 5,039 frames, p95 50.1 ms, draw p95
+  10.6 ms, 45 long tasks, 9 stills, no page or console errors; phases
+  p95: zoom 16.8 ms, zoom-LOD 50.0 ms, pan 50.1 ms, settle 50.0 ms,
+  minimap 50.0 ms; legs moved 227-522 tiles, worker checksum matched,
+  flicker samples 0 black / 0 white cells, home button returned to
+  center, no failures. `desktop` (1440x900, DPR 1, no throttle, software
+  canvas, budget 55 ms p95 / 100 long tasks) passed with 3,310 frames,
+  p95 50.0 ms, draw p95 7.2 ms, 20 long tasks, 7 stills, no page or
+  console errors (phases p95: zoom 33.3 ms, zoom-LOD 33.3 ms, pan
+  66.6 ms, settle 33.4 ms, minimap 50.0 ms, idle 33.2 ms). The desktop
+  p95 budget is not CI-gated and stays an open measured gap: earlier on
+  `4317f417` the same live check on this shared VM failed at 66.7 ms
+  (best of four attempts); this run on `1dfd5940` passed at 50.0 ms with
+  the VM load average at 0.38.
+
 ## Audit notes (not changed)
 
 - `frontierRiverPathsForChunk` (`js/world/frontier.js`, commented "for future

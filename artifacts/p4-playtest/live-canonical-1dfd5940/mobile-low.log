@@ -1,0 +1,74 @@
+[mobile-low 43.0s] realm started {"center":{"x":88,"y":88.00778155706729},"zoom":0.17639999999999997,"renderScale":0.9799999999999999,"device":"low","settled":true}
+[mobile-low 46.2s] zoom focus {"driftIn":0.02,"driftOut":0,"zoomIn":0.20587652322247665}
+[mobile-low 53.6s] zoom lod {"start":0.17745751445682242,"peak":0.22378424039930023,"blankIn":{"cells":256,"transparent":247,"opaque":9,"black":0,"white":0,"meanLuma":112.1},"blankOut":{"cells":256,"transparent":139,"opaque":117,"black":0,"white":0,"meanLuma":27.3}}
+[mobile-low 66.5s] settle wait east 8362ms queue=4, localGenerating=true, queued=4, generating=1 {"counts":{"not-generated":0,"queued":4,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":16,"partial-simulated":20,"unloading":0,"saved":0,"durable":5,"failed-recoverable":0},"metrics":{"generated":41,"updates":400,"requests":46,"durableHits":0},"bakes":{"visible":6,"total":6,"pending":0,"fogPending":0},"workersDisabled":false}
+[mobile-low 74.2s] settle wait east 16011ms settled {"counts":{"not-generated":0,"queued":0,"generating":0,"generated":0,"loading":0,"loaded":0,"active-simulated":16,"partial-simulated":20,"unloading":0,"saved":0,"durable":10,"failed-recoverable":0},"metrics":{"generated":46,"updates":458,"requests":46,"durableHits":0},"bakes":{"visible":6,"total":6,"pending":0,"fogPending":0},"workersDisabled":false}
+[mobile-low 78.0s] leg east {"center":{"x":379.76338294867634,"y":89.6307389187396},"moved":295,"settled":true,"settleMs":16521,"durable":10,"blank":{"cells":256,"transparent":32,"opaque":224,"black":0,"white":0,"meanLuma":61.9},"midBlank":[{"press":7,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":89.1},{"press":14,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":25.3},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":25.3},{"press":26,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":25.1}]}
+[mobile-low 88.9s] leg north {"center":{"x":379.76338294867634,"y":-137.12663069577292},"moved":227,"settled":true,"settleMs":3917,"durable":32,"blank":{"cells":256,"transparent":60,"opaque":196,"black":0,"white":0,"meanLuma":68.8},"midBlank":[{"press":6,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8},{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":17,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":20,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7}]}
+[mobile-low 101.7s] leg west {"center":{"x":-141.77856716470248,"y":-137.12663069577292},"moved":522,"settled":true,"settleMs":5340,"durable":32,"blank":{"cells":256,"transparent":88,"opaque":168,"black":0,"white":0,"meanLuma":63.3},"midBlank":[{"press":12,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":24,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8},{"press":37,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8},{"press":46,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7}]}
+[mobile-low 111.6s] leg south {"center":{"x":-141.77856716470248,"y":316.38810853325214},"moved":454,"settled":true,"settleMs":2974,"durable":32,"blank":{"cells":256,"transparent":142,"opaque":114,"black":0,"white":0,"meanLuma":57.8},"midBlank":[{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":33,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.9},{"press":40,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7}]}
+[mobile-low 116.1s] retrace {"before":{"x":-141.77856716470248,"y":316.38810853325214},"after":{"x":-141.77856716470248,"y":203.00942372599584},"movedTiles":113.37868480725629,"durableHitsBefore":0,"durableHitsAfter":2,"settled":true,"midBlank":[{"press":5,"cells":256,"transparent":18,"opaque":238,"black":0,"white":0,"meanLuma":41.1},{"press":10,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":18.1}],"blank":{"cells":256,"transparent":144,"opaque":112,"black":0,"white":0,"meanLuma":72.7}}
+[mobile-low 132.8s] settle wait after-local-jump 8395ms queue=1, localGenerating=true, queued=1, generating=1 {"counts":{"not-generated":0,"queued":1,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":2,"partial-simulated":35,"unloading":0,"saved":0,"durable":121,"failed-recoverable":0},"metrics":{"generated":208,"updates":936,"requests":212,"durableHits":2},"bakes":{"visible":2,"total":2,"pending":0,"fogPending":0},"workersDisabled":false}
+[mobile-low 168.7s] settle wait after-home-key 8085ms queue=2, localGenerating=true, queued=2, generating=1 {"counts":{"not-generated":0,"queued":2,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":0,"partial-simulated":36,"unloading":0,"saved":0,"durable":121,"failed-recoverable":0},"metrics":{"generated":245,"updates":1220,"requests":267,"durableHits":19},"bakes":{"visible":0,"total":0,"pending":0,"fogPending":0},"workersDisabled":false}
+RESULT {
+  "ok": true,
+  "scenario": "mobile-low",
+  "failures": [],
+  "frames": 5039,
+  "frameP95": 50,
+  "frameMax": 749.8999999999942,
+  "longTasks": 45,
+  "zoomIn": 0.017,
+  "zoomOut": 0.001,
+  "zoomLodFrames": 53,
+  "legs": [
+    {
+      "name": "east",
+      "movedTiles": 295,
+      "center": {
+        "x": 379.76338294867634,
+        "y": 89.6307389187396
+      }
+    },
+    {
+      "name": "north",
+      "movedTiles": 227,
+      "center": {
+        "x": 379.76338294867634,
+        "y": -137.12663069577292
+      }
+    },
+    {
+      "name": "west",
+      "movedTiles": 522,
+      "center": {
+        "x": -141.77856716470248,
+        "y": -137.12663069577292
+      }
+    },
+    {
+      "name": "south",
+      "movedTiles": 454,
+      "center": {
+        "x": -141.77856716470248,
+        "y": 316.38810853325214
+      }
+    }
+  ],
+  "flicker": {
+    "samples": 32,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 5
+  },
+  "failure": null,
+  "metrics": {
+    "generated": 248,
+    "unloaded": 231,
+    "durableWrites": 231,
+    "durableHits": 19
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+EXIT=0
