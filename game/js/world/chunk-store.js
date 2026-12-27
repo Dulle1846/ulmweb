@@ -871,12 +871,14 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
     ctx.imageSmoothingEnabled = true;
     // A capped low-end interaction raster gains nothing from high-quality
     // filtering on every chunk edge; on the software canvas the authored high
-    // filter made each frontier frame several times more expensive. Use the
-    // cheaper filter for a reduced backing or the low-end interaction raster
-    // (including the adaptive CSS-density raster at a full-quality setting)
-    // and keep the authored quality on a promoted or desktop full raster.
-    const lowRasterFilter = (Number(state.renderScale) || 1) < 1
-        || (isLowEndRenderProfile() && state.restSharp !== true);
+    // filter made each frontier frame several times more expensive. The same
+    // filter made a desktop pan across the far frontier miss the vsync on an
+    // older CPU: at a low zoom every visible chunk is downscaled, and the high
+    // filter resamples each output pixel many times per frame while the view
+    // is moving. Use the cheaper filter for a reduced backing, the low-end
+    // interaction raster (including the adaptive CSS-density raster at a
+    // full-quality setting) and a moving map, and keep the authored quality on
+    // a settled or desktop full raster.
     ctx.imageSmoothingQuality = lowRasterFilter ? "low" : quality;
     for (let cy = range.y0; cy <= range.y1; cy++) {
         for (let cx = range.x0; cx <= range.x1; cx++) {
