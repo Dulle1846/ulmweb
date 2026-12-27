@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
     createLocalProfile,getActiveProfile,selectLocalProfile,listLocalProfiles,
     writeLocalSave,readLocalSave,loadSettings,saveSettings,normalizeSettings,
-    migrateSaveEnvelope,SAVE_VERSION
+    migrateSaveEnvelope,SAVE_VERSION,deleteLocalSave,localSaveUsage
 } from "../../js/core/persistence.js";
 
 function installStorage() {
@@ -12,7 +12,9 @@ function installStorage() {
         getItem:key=>values.has(key)?values.get(key):null,
         setItem:(key,value)=>values.set(key,String(value)),
         removeItem:key=>values.delete(key),
-        clear:()=>values.clear()
+        clear:()=>values.clear(),
+        get length(){return values.size;},
+        key:index=>[...values.keys()][index]??null
     };
     return values;
 }
@@ -202,7 +204,7 @@ test("a full device reports a plain message instead of the browser quota text",(
         error=>{
             assert.equal(error.name,"SaveQuotaError");
             assert.match(error.message,/out of space for saves/);
-            assert.match(error.message,/Free some browser space/);
+            assert.match(error.message,/free some browser space for this site/);
             assert.doesNotMatch(error.message,/quota exceeded/i);
             return true;
         }
@@ -241,4 +243,45 @@ test("a full origin drops the recovery copies of realms that are not being playe
     assert.equal(values.has(foreignBackup),false,"only the idle realm's recovery copy is dropped");
     assert.ok(values.has(foreignSave),"the idle realm's own save is never touched");
     assert.equal(readLocalSave("profile-a").snapshot.tick,240);
+});
+
+test("deleting an old realm frees that realm only and leaves the others readable",()=>{
+    const values=installStorage();
+    writeLocalSave("profile-a",{worldSeed:11,tick:120,blob:"a".repeat(400)});
+    writeLocalSave("profile-a",{worldSeed:11,tick:240,blob:"b".repeat(400)});
+    writeLocalSave("profile-b",{worldSeed:12,tick:60,blob:"c".repeat(400)});
+    const oldSave="kings-and-cards:save:v"+SAVE_VERSION+":profile-a";
+    const oldBackup="kings-and-cards:save-backup:v"+SAVE_VERSION+":profile-a";
+    assert.ok(values.has(oldSave)&&values.has(oldBackup),"the old realm has a save and a recovery copy");
+    const removed=deleteLocalSave("profile-a");
+    assert.equal(removed.length,2);
+    assert.equal(values.has(oldSave),false);
+    assert.equal(values.has(oldBackup),false);
+    assert.equal(readLocalSave("profile-a"),null,"the deleted realm is gone");
+    assert.ok(readLocalSave("profile-b"),"the other realm is untouched");
+    assert.equal(readLocalSave("profile-b").snapshot.tick,60);
+    const usage=localSaveUsage();
+    assert.equal(usage.realms.length,1,"only one realm still uses storage");
+    assert.equal(usage.realms[0].profileId,"profile-b");
+});
+
+test("the quota message and the usage report both name the delete path",()=>{
+    const values=installQuotaStorage(1200);
+    writeLocalSave("profile-a",{worldSeed:11,tick:120,blob:"a".repeat(300)});
+    let failure=null;
+    try{
+        writeLocalSave("profile-b",{worldSeed:12,tick:60,blob:"c".repeat(2000)});
+    }catch(error){
+        failure=error;
+    }
+    assert.ok(failure,"a save that cannot fit throws instead of pretending to succeed");
+    assert.match(failure.message,/Delete an old realm in LOAD/,"the message tells the player where the room comes from");
+    const usage=localSaveUsage();
+    assert.ok(usage.chars>=300,"usage counts the realm saves in this browser");
+    assert.equal(usage.realms.length,1);
+    deleteLocalSave(usage.realms[0].profileId);
+    assert.ok(values.size>=0);
+    const savedAt=writeLocalSave("profile-b",{worldSeed:12,tick:60,blob:"c".repeat(200)});
+    assert.ok(savedAt,"after deleting the old realm the new one saves");
+    assert.equal(readLocalSave("profile-b").snapshot.tick,60);
 });

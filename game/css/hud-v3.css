@@ -644,6 +644,10 @@
 .save-slot__copy em{font-size:6.5px;font-style:normal;line-height:1.35;color:#9b6a42;letter-spacing:.04em;white-space:normal;overflow-wrap:anywhere}
 .save-slot button{margin-left:auto;flex:0 0 auto;min-height:25px;padding:0 7px;border:1px solid #9d7d50;border-radius:2px;background:#efe3c8;color:#4b3927;font:700 7px var(--ui-title-font);letter-spacing:.05em;cursor:pointer}
 .save-slot button:hover{background:#e3d1ad}.save-slot button:disabled{cursor:default;opacity:.5}
+/* An old realm is the only thing large enough to fill the save budget, so its
+   delete action reads as its own, quieter control beside LOAD. */
+.save-slot__delete{border-color:#a5674f;background:#f6e2d8;color:#7a3a24}
+.save-slot__delete:hover{background:#efd2c4}
 .settings-action-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
 .import-button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-align:center}
 .settings-archive-status{margin:7px 0 0;font-size:7.5px;line-height:1.4;color:#806d52}

@@ -37,7 +37,7 @@ import { drawTerrain, isTerrainDetailSettled } from "../presentation/rendering/t
 import { drawWorld } from "../presentation/rendering/renderer.js";
 import { setupInput } from "../presentation/input.js";
 import { renderUI,renderInitialUI,showBigMessage,setupMapViewControls } from "../presentation/rendering/ui.js";
-import { createLocalProfile,getActiveProfile,readLocalSave,writeLocalSave,getLocalSaveInfo,listLocalProfiles,selectLocalProfile,loadSettings,saveSettings } from "../core/persistence.js";
+import { createLocalProfile,getActiveProfile,readLocalSave,writeLocalSave,getLocalSaveInfo,listLocalProfiles,selectLocalProfile,loadSettings,saveSettings,deleteLocalSave,localSaveUsage } from "../core/persistence.js";
 import { persistWorldChunks,restoreWorldChunks,reconcileWorldChunks,setChunkAutosaveHandler,flushChunkPersistence,suspendChunkUnloadTracking,resumeChunkUnloadTracking } from "../world/chunk-persistence.js";
 import { startSoundtrack,setMusicEnabled,setMusicVolume,applySoundtrackSettings,setSoundtrackLoadPaused } from "../core/soundtrack.js";
 import { applyForestAmbienceSettings, setForestAmbienceLoadPaused, setForestScene } from "../core/forest-ambience.js";
@@ -1585,6 +1585,30 @@ function renderSaveSlots(){
             }
         });
         row.append(copy,button);
+        // An old realm is the only thing in this browser large enough to fill
+        // the save budget, so the one realm the player is not playing can be
+        // deleted from here. The active realm is left alone: its next autosave
+        // would write it straight back.
+        if(info && profile.id!==activeId){
+            const remove=document.createElement("button");
+            remove.type="button";
+            remove.className="save-slot__delete";
+            remove.textContent="DELETE";
+            remove.title="Delete the saved realm "+(profile.displayName||"of this local profile")+" from this browser";
+            remove.addEventListener("click",()=>{
+                const label=profile.displayName||"Unnamed keeper";
+                if(!globalThis.confirm("Delete the saved realm of "+label+"? This removes it from this browser and cannot be undone."))return;
+                try{
+                    const removed=deleteLocalSave(profile.id);
+                    renderSaveSlots();
+                    const usage=localSaveUsage();
+                    setArchiveStatus("Deleted the saved realm of "+label+" · saved realms now use "+(usage.chars/1000000).toFixed(1)+" MB of this browser.");
+                }catch(error){
+                    setArchiveStatus(error.message||"Could not delete that realm.");
+                }
+            });
+            row.append(remove);
+        }
         host.append(row);
     }
 }

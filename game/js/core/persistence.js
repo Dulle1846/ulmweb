@@ -114,7 +114,7 @@ function describeSaveFailure(error) {
     const message = String(error?.message || "");
     if (name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED" ||
         Number(error?.code) === 22 || Number(error?.code) === 1014 || /quota/i.test(message)) {
-        const friendly = new Error("This device is out of space for saves. Free some browser space for this site, then save again.");
+        const friendly = new Error("This device is out of space for saves. Delete an old realm in LOAD, or free some browser space for this site, then save again.");
         friendly.name = "SaveQuotaError";
         friendly.cause = error;
         return friendly;
@@ -213,6 +213,56 @@ export function getLocalSaveInfo(profileId) {
         migratedFrom: value.migratedFrom ?? null,
         restoredFromBackup: Boolean(value.restoredFromBackup)
     } : null;
+}
+
+// Realm saves are the only large thing this origin stores, and a player who
+// founds a few realms fills the whole browser budget with his own old saves.
+// The quota message points at LOAD, so LOAD has to be able to delete one:
+// this removes every stored copy of one realm, current and legacy, and not one
+// byte of any other realm.
+export function deleteLocalSave(profileId) {
+    const id = String(profileId || "").trim();
+    if (!id) throw new Error("Pick a realm to delete.");
+    const removed = [];
+    for (const version of [...LEGACY_SAVE_VERSIONS, SAVE_VERSION]) {
+        for (const key of [saveKeyFor(version, id), backupKeyFor(version, id)]) {
+            try {
+                if (localStorage.getItem(key) !== null) {
+                    localStorage.removeItem(key);
+                    removed.push(key);
+                }
+            } catch { /* storage unavailable */ }
+        }
+    }
+    return removed;
+}
+
+// How much room the saved realms take in this browser, so the LOAD list and the
+// quota message can say it in the player's own numbers instead of "out of
+// space".
+export function localSaveUsage() {
+    const usage = { chars: 0, realms: [] };
+    const prefixes = [
+        ...LEGACY_SAVE_VERSIONS.flatMap(version => ["kings-and-cards:save:v" + version + ":", "kings-and-cards:save-backup:v" + version + ":"]),
+        "kings-and-cards:save:v" + SAVE_VERSION + ":",
+        "kings-and-cards:save-backup:v" + SAVE_VERSION + ":"
+    ];
+    try {
+        for (let index = 0; index < localStorage.length; index += 1) {
+            const key = localStorage.key(index);
+            if (!key) continue;
+            const prefix = prefixes.find(candidate => key.startsWith(candidate));
+            if (!prefix) continue;
+            const chars = key.length + (localStorage.getItem(key) || "").length;
+            const profileId = key.slice(prefix.length);
+            const realm = usage.realms.find(entry => entry.profileId === profileId);
+            usage.chars += chars;
+            if (realm) realm.chars += chars;
+            else usage.realms.push({ profileId, chars });
+        }
+    } catch { /* storage unavailable */ }
+    usage.realms.sort((left, right) => right.chars - left.chars);
+    return usage;
 }
 
 const FRAME_LIMITS = new Set([30, 60]);
