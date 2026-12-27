@@ -3783,7 +3783,12 @@ try {
         `flow (h): chunk store must contain the newly discovered outer chunks: ${JSON.stringify(outerChunkKeys.slice(0, 8))}`);
 
     await page.reload({ waitUntil: "domcontentloaded", timeout: 90000 });
-    const legacyReloadContinue = await continueRealm(0);
+    // Pause before the first simulation tick: continueRealm(0, true) clicks the
+    // visible pause control as soon as the realm is revealed. On a slow CI
+    // host the plain continue path let one 1x day tick land before the pause
+    // click, and that tick rewrote entity inventories after the save, so the
+    // reload comparison below saw the tick instead of the saved state.
+    const legacyReloadContinue = await continueRealm(0, true);
     // Pause before waiting for the restore report: the report poll takes a
     // snapshot, and at 1x the first simulation day can land before it returns.
     await pauseRealm();
