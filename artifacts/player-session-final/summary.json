@@ -38,7 +38,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4436.062111759193,
         "storedBefore": 43,
         "storedAfter": 48,
@@ -82,7 +82,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4436.062111759193,
         "storedBefore": 46,
         "storedAfter": 51,
@@ -126,7 +126,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4436.062111759193,
         "storedBefore": 55,
         "storedAfter": 60,
@@ -170,7 +170,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4435.915751721298,
         "storedBefore": 55,
         "storedAfter": 60,
@@ -214,7 +214,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4435.915751721298,
         "storedBefore": 55,
         "storedAfter": 60,
@@ -258,7 +258,7 @@
         "battle-clicked"
       ],
       "purchase": {
-        "label": "BUY 5 · 19G",
+        "label": "BUY 5 \u00b7 19G",
         "beforeGold": 4436.062111759193,
         "storedBefore": 55,
         "storedAfter": 60,
@@ -4370,7 +4370,7 @@
           "goldDelta": 1,
           "foodDelta": 8,
           "newUnlocks": [
-            "Alliance Envoy · Fishing Village",
+            "Alliance Envoy \u00b7 Fishing Village",
             "Fishing Village Trade Charter"
           ],
           "newRoutes": [
@@ -4498,7 +4498,7 @@
         "travelledTo": "LarkWeald"
       },
       "reload": {
-        "importStatus": "Realm imported · 3:39:25 PM",
+        "importStatus": "Realm imported \u00b7 3:39:25 PM",
         "mismatches": [],
         "panelProgress": "100%"
       },
@@ -4811,7 +4811,7 @@
           "goldDelta": 1,
           "foodDelta": 8,
           "newUnlocks": [
-            "Alliance Envoy · Fishing Village",
+            "Alliance Envoy \u00b7 Fishing Village",
             "Fishing Village Trade Charter"
           ],
           "newRoutes": [
@@ -4939,7 +4939,7 @@
         "travelledTo": "LarkWeald"
       },
       "reload": {
-        "importStatus": "Realm imported · 3:56:33 PM",
+        "importStatus": "Realm imported \u00b7 3:56:33 PM",
         "mismatches": [],
         "panelProgress": "100%"
       },
@@ -4966,8 +4966,8 @@
   "liveCaptureStaging": {
     "version": "3.131.0",
     "tree": "world-content-3.131.0-p7-r2",
-    "stagedCommit": "9b75d374653c60b250261d85a2d058b3adf2ec5f",
-    "stagedRuntimeHash": "18504238284f903385773180ca47e410cf65fb735def6446d8e850c47adae404",
-    "startedAt": "2026-12-27T15:15:00.000Z"
+    "stagedCommit": "585c39e7d68fc5583bf59d87f52b727f471141c4",
+    "stagedRuntimeHash": "8059bd00c1f96b3e63eee86fb2bd6ad12b6ec6dd93da046f93292b010429ee59",
+    "startedAt": "2026-12-27T20:15:00.000Z"
   }
 }
