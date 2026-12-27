@@ -215,7 +215,7 @@ function gameLoop(timestamp){
    // one simulation tick plus movement was an 86 ms spike at 4x, and a player
    // cannot read simulation changes while dragging the map. It resumes on the
    // settled frame.
-   if(!state.isPaused&&!state.gameOver&&!lowEndPan){
+   if(!state.isPaused&&!state.gameOver&&!lowEndPan&&state.saveBakeActive!==true){
     const simulationStarted=performance.now();
     if(hasPendingAnnualMaintenance()){
      // The year rollover is split into small deterministic slices. It does not

@@ -152,10 +152,66 @@ async function waitUntil(fn, arg = null, timeout = 5000) {
     }
     return false;
 }
+// Optional diagnostics (CHUNK_PROOF_PROFILE=1): attribute the wall time of each
+// phase to the Playwright calls that spend it, so the margin against the
+// run-e2e watchdog can be checked from a real run instead of guessed.
+const PROFILE = process.env.CHUNK_PROOF_PROFILE === "1";
+const profileTotals = new Map();
+let profileSnapshot = new Map();
+function profileAdd(label, ms) {
+    if (!PROFILE) return;
+    const entry = profileTotals.get(label) || { ms: 0, n: 0 };
+    entry.ms += ms; entry.n += 1;
+    profileTotals.set(label, entry);
+}
+// Line window of this profiler helper block: its own wrapper arrow is the
+// first frame in this file on every wrapped call and must be skipped.
+const PROFILE_HELPER_FIRST_LINE = 158;
+const PROFILE_HELPER_LAST_LINE = 222;
+function callerLine() {
+    const frames = String(new Error().stack || "").split("\n");
+    for (const frame of frames) {
+        if (!frame.includes("chunk-persistence-lifecycle.mjs")) continue;
+        const match = frame.match(/chunk-persistence-lifecycle\.mjs:(\d+):\d+/);
+        if (!match) continue;
+        const line = Number(match[1]);
+        if (line >= PROFILE_HELPER_FIRST_LINE && line <= PROFILE_HELPER_LAST_LINE) continue;
+        return line;
+    }
+    return 0;
+}
+function profilePage(target) {
+    if (!PROFILE || target.__profiled) return;
+    target.__profiled = true;
+    for (const name of ["evaluate", "reload", "goto", "screenshot", "waitForFunction", "waitForTimeout"]) {
+        const original = target[name].bind(target);
+        target[name] = async (...args) => {
+            const line = callerLine();
+            const started = Date.now();
+            try { return await original(...args); }
+            finally { profileAdd(`${name}@L${line}`, Date.now() - started); }
+        };
+    }
+}
+function profilePhase(ms) {
+    if (!PROFILE) return;
+    const rows = [];
+    let attributed = 0;
+    for (const [label, entry] of profileTotals) {
+        const before = profileSnapshot.get(label) || 0;
+        const delta = entry.ms - before;
+        if (delta > 0) { rows.push([label, delta]); attributed += delta; }
+    }
+    rows.sort((a, b) => b[1] - a[1]);
+    const top = rows.slice(0, 8).map(([label, delta]) => `${label}=${(delta / 1000).toFixed(1)}s`).join(" ");
+    say(`  profile: attributed ${(attributed / 1000).toFixed(1)}s of ${(ms / 1000).toFixed(1)}s | ${top}`);
+    profileSnapshot = new Map([...profileTotals].map(([label, entry]) => [label, entry.ms]));
+}
 const phase = (name, startedAt, detail = null) => {
     const ms = Date.now() - startedAt;
     record.timings.phases.push({ name, ms, ...(detail || {}) });
     say(name, `${(ms / 1000).toFixed(1)}s`, detail ? JSON.stringify(detail) : "");
+    profilePhase(ms);
 };
 
 let context = null;
@@ -169,6 +225,7 @@ async function launchPersistent() {
     context = await chromium.launchPersistentContext(userDataDir, contextOptions);
     page = context.pages()[0] || await context.newPage();
     attachPageListeners(page);
+    profilePage(page);
     return page;
 }
 

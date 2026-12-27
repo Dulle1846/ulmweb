@@ -1,34 +1,39 @@
 {
   "schemaVersion": 1,
-  "capturedAt": "2026-12-26T19:12:48.288Z",
+  "capturedAt": "2026-12-27T01:43:49.348Z",
   "hostLoad": {
-    "at": "2026-12-26T19:12:48.303Z",
+    "at": "2026-12-27T01:43:49.361Z",
     "loadavg": [
-      1.46,
-      1.33,
-      0.74
+      2.23,
+      2.27,
+      3.05
     ],
-    "uptimeSec": 32246,
+    "uptimeSec": 55707,
     "cpus": 4,
     "top": [
-      "116  3.0 headless_shell",
-      "21.4  0.7 headless_shell",
-      "2.5  0.3 headless_shell",
-      "1.8  0.6 MainThread",
-      "1.5  0.7 headless_shell"
+      "125  2.8 headless_shell",
+      "26.3  0.6 headless_shell",
+      "4.5  0.3 headless_shell",
+      "2.5  0.6 MainThread",
+      "2.3  0.7 headless_shell"
     ]
   },
   "loafCalibration": {
     "supported": true,
     "entries": [
       {
-        "duration": 83.20000000298023,
-        "startTime": 53290.599999997765,
+        "duration": 56.899999998509884,
+        "startTime": 55276.10000000149,
+        "scripts": 1
+      },
+      {
+        "duration": 107,
+        "startTime": 55337.39999999851,
         "scripts": 1
       }
     ]
   },
-  "appCommit": "bce2474db9168e27e80a5be3da7b0ed2b661de35",
+  "appCommit": "52b5c897f96dcf533f826770796fff4c5fa34bc2",
   "host": "local-browser-proof",
   "detail": {
     "renderScale": 0.5,
@@ -63,7 +68,7 @@
     "horizontal": 9,
     "vertical": 15,
     "diagonalX": 15,
-    "diagonalY": 15
+    "diagonalY": 16
   },
   "legs": [
     {
@@ -72,7 +77,7 @@
       "stateZoom": 1.9,
       "tier": "near",
       "start": {
-        "tx": 89,
+        "tx": 85,
         "ty": 100,
         "chunkX": 2,
         "chunkY": 3,
@@ -81,23 +86,23 @@
         "effectiveZoom": 0.95
       },
       "end": {
-        "tx": 359,
-        "ty": 114,
+        "tx": 355,
+        "ty": 116,
         "chunkX": 11,
         "chunkY": 3,
         "zoom": 1.9,
         "renderScale": 2,
         "effectiveZoom": 0.95
       },
-      "frames": 508,
-      "heapStartBytes": 64092180,
-      "heapEndBytes": 62517260,
+      "frames": 515,
+      "heapStartBytes": 65009540,
+      "heapEndBytes": 41248464,
       "heapDuringPan": {
-        "heapBefore": 64092180,
-        "heapAfter": 62517260,
-        "heapDelta": -1574920,
-        "taskMs": 3357.4,
-        "scriptMs": 2633.9,
+        "heapBefore": 65009540,
+        "heapAfter": 41248464,
+        "heapDelta": -23761076,
+        "taskMs": 3782.2,
+        "scriptMs": 2666.3,
         "cdpSnapshot": "before-ledger-and-after-stop",
         "pageHeapBefore": 97400000,
         "pageHeapAfter": 97400000,
@@ -106,25 +111,45 @@
       "setup": {
         "label": "near-settle",
         "frozen": true,
-        "heapBefore": 70190052,
-        "heapAfter": 52563144,
-        "taskMs": 695.1
+        "heapBefore": 49743248,
+        "heapAfter": 57026308,
+        "taskMs": 813.3
       },
       "p95Ms": 25.8,
-      "p99Ms": 34.8,
+      "p99Ms": 37.4,
       "slowFrames": [
         {
-          "timestamp": 71763.4,
-          "presentedAt": 71820.8,
-          "intervalMs": 65.9,
-          "rafIntervalMs": 16.6,
-          "drawMs": 36.4,
-          "worldDrawMs": 36.4,
+          "timestamp": 80048.2,
+          "presentedAt": 80226.7,
+          "intervalMs": 189,
+          "rafIntervalMs": 16.7,
+          "drawMs": 0.5,
+          "worldDrawMs": 0.5,
           "simMs": 0,
           "uiMs": 0,
           "terrainBuildMs": 0,
-          "tick": 87,
-          "day": 87,
+          "tick": 83,
+          "day": 83,
+          "season": 0,
+          "zoom": 0.475,
+          "modalOpen": false,
+          "paused": false,
+          "panning": true,
+          "chunkPruneMs": 0,
+          "saveBakeMs": 0
+        },
+        {
+          "timestamp": 74348.4,
+          "presentedAt": 74394.1,
+          "intervalMs": 56.8,
+          "rafIntervalMs": 16.7,
+          "drawMs": 36.5,
+          "worldDrawMs": 36.5,
+          "simMs": 0,
+          "uiMs": 0,
+          "terrainBuildMs": 0,
+          "tick": 83,
+          "day": 83,
           "season": 0,
           "zoom": 0.475,
           "modalOpen": false,
@@ -134,54 +159,72 @@
           "saveBakeMs": 0
         }
       ],
-      "maxMs": 65.9,
-      "averageMs": 17,
-      "p95WorldDrawMs": 6.8,
-      "maxWorldDrawMs": 36.4,
-      "p95WorkMs": 6.8,
-      "maxWorkMs": 36.4,
+      "maxMs": 189,
+      "averageMs": 17.2,
+      "p95WorldDrawMs": 6.6,
+      "maxWorldDrawMs": 36.5,
+      "p95WorkMs": 6.6,
+      "maxWorkMs": 36.5,
       "phases": {
         "max": {
           "preDraw": 0.8,
-          "hazardRefresh": 2.3,
-          "optical": 9.5,
-          "terrain": 35.6,
-          "tabletop": 5.3,
-          "roads": 4,
-          "fields": 0.6,
-          "mapLayer": 2.1,
-          "stewardship": 2.2,
-          "hazards": 3,
-          "logistics": 0.9,
-          "waterMotion": 1.4,
-          "entityFilter": 0.6,
-          "entityDraw": 7.2,
-          "entities": 9.9,
-          "tide": 1,
-          "rareLabels": 8.5,
-          "particles": 2.6,
+          "hazardRefresh": 1.7,
+          "optical": 3.3,
+          "terrain": 35.2,
+          "tabletop": 5.9,
+          "roads": 6.3,
+          "fields": 0.9,
+          "mapLayer": 6.8,
+          "stewardship": 3.9,
+          "hazards": 3.1,
+          "logistics": 2.5,
+          "waterMotion": 0.3,
+          "entityFilter": 1,
+          "entityDraw": 6,
+          "entities": 1.1,
+          "tide": 1.8,
+          "rareLabels": 3.3,
+          "particles": 3.3,
           "forestVisibility": 0.7,
-          "atmosphere": 6.4
+          "atmosphere": 5.1
         },
         "slow": []
       },
       "loafAttribution": [
         {
-          "startTime": 71756.9,
-          "duration": 64.2,
-          "blockingDuration": 14,
-          "drawMs": 2.1,
-          "frameIntervalMs": 21.6,
-          "renderDelay": 18,
-          "scriptMs": 45,
+          "startTime": 74339.8,
+          "duration": 55.6,
+          "blockingDuration": 0,
+          "drawMs": 36.5,
+          "frameIntervalMs": 56.8,
+          "renderDelay": 15,
+          "scriptMs": 39,
           "scripts": [
             {
               "name": "gameLoop",
               "url": "game-loop.js",
-              "ms": 45
+              "ms": 39
             }
           ],
           "proven": false,
+          "cdpCallsDuringWindow": 2
+        },
+        {
+          "startTime": 80045.1,
+          "duration": 181.8,
+          "blockingDuration": 0,
+          "drawMs": 0.5,
+          "frameIntervalMs": 189,
+          "renderDelay": 180,
+          "scriptMs": 0,
+          "scripts": [
+            {
+              "name": "none",
+              "url": null,
+              "ms": 0
+            }
+          ],
+          "proven": true,
           "cdpCallsDuringWindow": 2
         }
       ],
@@ -191,24 +234,34 @@
       "longTaskEntries": [],
       "loafFrames": [
         {
-          "startTime": 71756.89999999851,
-          "duration": 64.19999999925494,
-          "blockingDuration": 14.186,
-          "renderStart": 71774.69999999925,
-          "styleAndLayoutStart": 71821.09999999776,
-          "firstUIEventTimestamp": 71773.39999999851,
+          "startTime": 74339.79999999702,
+          "duration": 55.600000001490116,
+          "blockingDuration": 0,
+          "renderStart": 74354.70000000298,
+          "styleAndLayoutStart": 74395.39999999851,
+          "firstUIEventTimestamp": 74351,
           "scripts": [
             {
               "name": "script",
               "entryType": "script",
-              "startTime": 71775.59999999776,
-              "duration": 45,
+              "startTime": 74354.70000000298,
+              "duration": 39,
               "forcedStyleAndLayoutDuration": 0,
-              "sourceURL": "http://127.0.0.1:45657/js/app/game-loop.js",
+              "sourceURL": "http://127.0.0.1:37979/js/app/game-loop.js",
               "sourceFunctionName": "gameLoop",
               "invoker": "FrameRequestCallback"
             }
           ],
+          "sources": []
+        },
+        {
+          "startTime": 80045.10000000149,
+          "duration": 181.79999999701977,
+          "blockingDuration": 0,
+          "renderStart": 80225.5,
+          "styleAndLayoutStart": 80226.89999999851,
+          "firstUIEventTimestamp": 0,
+          "scripts": [],
           "sources": []
         }
       ],
@@ -216,25 +269,51 @@
       "longTaskSupported": true,
       "attribution": [
         {
-          "at": 71763.4,
+          "at": 74348.4,
           "phase": "frame-draw",
-          "intervalMs": 65.9,
-          "drawMs": 36.4,
-          "worldDrawMs": 36.4,
+          "intervalMs": 56.8,
+          "drawMs": 36.5,
+          "worldDrawMs": 36.5,
           "terrainBuildMs": 0,
           "simMs": 0,
           "uiMs": 0,
           "chunkPruneMs": 0,
           "saveBakeMs": 0,
           "panning": true,
-          "loafMs": 64.19999999925494,
+          "loafMs": 55.600000001490116,
           "loafScript": "gameLoop",
-          "loafScriptUrl": "http://127.0.0.1:45657/js/app/game-loop.js",
-          "renderDelayMs": 18,
+          "loafScriptUrl": "http://127.0.0.1:37979/js/app/game-loop.js",
+          "renderDelayMs": 15,
           "loafClass": "game-script"
+        },
+        {
+          "at": 80048.2,
+          "phase": "compositor-render-start",
+          "intervalMs": 189,
+          "drawMs": 0.5,
+          "worldDrawMs": 0.5,
+          "terrainBuildMs": 0,
+          "simMs": 0,
+          "uiMs": 0,
+          "chunkPruneMs": 0,
+          "saveBakeMs": 0,
+          "panning": true,
+          "loafMs": 181.79999999701977,
+          "loafScript": null,
+          "loafScriptUrl": null,
+          "renderDelayMs": 180,
+          "loafClass": "render-start-after-idle"
         }
       ],
-      "schedulerAttribution": [],
+      "schedulerAttribution": [
+        {
+          "at": 80214.9,
+          "gapMs": 166.7,
+          "phase": "compositor-render-start",
+          "frameAt": 80048.2,
+          "loafClass": "render-start-after-idle"
+        }
+      ],
       "harness": {
         "cdpSnapshot": "before-ledger-and-after-stop",
         "cdpCallsDuringWindow": 2,
@@ -263,9 +342,9 @@
       },
       "phaseTotals": {
         "chunkBakeMs": 0,
-        "chunkPruneMs": 3.9,
+        "chunkPruneMs": 1.9,
         "saveBakeMs": 0,
-        "frameDrawMs": 1358.4,
+        "frameDrawMs": 1406.2,
         "simMs": 0,
         "hudMs": 0
       },
@@ -273,16 +352,19 @@
         "chunkPrune": 0,
         "saveBake": 0
       },
-      "schedulerGaps": 507,
-      "schedulerOver50": 0,
-      "schedulerMaxMs": 50,
+      "schedulerGaps": 514,
+      "schedulerOver50": 1,
+      "schedulerUncovered": 0,
+      "schedulerMaxMs": 166.7,
       "schedulerP95Ms": 16.8,
-      "slowScheduler": [],
-      "maxLoafMs": 64.19999999925494,
+      "slowScheduler": [
+        166.7
+      ],
+      "maxLoafMs": 181.79999999701977,
       "bakes": {
         "visible": {
-          "visible": 1,
-          "total": 1,
+          "visible": 2,
+          "total": 2,
           "pending": 0,
           "fogPending": 0
         },
@@ -293,9 +375,9 @@
           "peak": 7,
           "bakes": 7,
           "evictions": 0,
-          "lastBakeMs": 185.7,
-          "averageBakeMs": 26.5,
-          "lastDrawMs": 0.4
+          "lastBakeMs": 213.4,
+          "averageBakeMs": 56.5,
+          "lastDrawMs": 0
         }
       }
     },
@@ -305,32 +387,32 @@
       "stateZoom": 0.6,
       "tier": "far",
       "start": {
-        "tx": 359,
-        "ty": 114,
+        "tx": 355,
+        "ty": 130,
         "chunkX": 11,
-        "chunkY": 3,
+        "chunkY": 4,
         "zoom": 0.15,
         "renderScale": 0.5,
         "effectiveZoom": 0.3
       },
       "end": {
-        "tx": 359,
-        "ty": -366,
+        "tx": 355,
+        "ty": -350,
         "chunkX": 11,
-        "chunkY": -12,
+        "chunkY": -11,
         "zoom": 0.6,
         "renderScale": 2,
         "effectiveZoom": 0.3
       },
-      "frames": 280,
-      "heapStartBytes": 76421204,
-      "heapEndBytes": 71783212,
+      "frames": 275,
+      "heapStartBytes": 52717068,
+      "heapEndBytes": 47146068,
       "heapDuringPan": {
-        "heapBefore": 76421204,
-        "heapAfter": 71783212,
-        "heapDelta": -4637992,
-        "taskMs": 1714,
-        "scriptMs": 1265,
+        "heapBefore": 52717068,
+        "heapAfter": 47146068,
+        "heapDelta": -5571000,
+        "taskMs": 2121.6,
+        "scriptMs": 1577.1,
         "cdpSnapshot": "before-ledger-and-after-stop",
         "pageHeapBefore": 97400000,
         "pageHeapAfter": 97400000,
@@ -339,54 +421,103 @@
       "setup": {
         "label": "district-settle",
         "frozen": true,
-        "heapBefore": 88414748,
-        "heapAfter": 70362120,
-        "taskMs": 799
+        "heapBefore": 47050776,
+        "heapAfter": 45142176,
+        "taskMs": 972.6
       },
-      "p95Ms": 26.7,
-      "p99Ms": 34.9,
+      "p95Ms": 29.4,
+      "p99Ms": 42.9,
       "slowFrames": [],
-      "maxMs": 45.7,
-      "averageMs": 16.8,
-      "p95WorldDrawMs": 7,
-      "maxWorldDrawMs": 15.3,
-      "p95WorkMs": 7,
-      "maxWorkMs": 15.3,
+      "maxMs": 47.4,
+      "averageMs": 17.6,
+      "p95WorldDrawMs": 9.8,
+      "maxWorldDrawMs": 24.7,
+      "p95WorkMs": 9.8,
+      "maxWorkMs": 24.7,
       "phases": {
         "max": {
           "preDraw": 0.1,
-          "hazardRefresh": 0.9,
-          "optical": 9,
-          "terrain": 14.5,
-          "tabletop": 5.3,
-          "roads": 6.2,
-          "fields": 0.7,
-          "mapLayer": 0.7,
-          "stewardship": 5.4,
-          "hazards": 0.1,
-          "logistics": 1.1,
-          "waterMotion": 0.8,
-          "entityFilter": 0.4,
-          "entityDraw": 2.5,
-          "entities": 0.1,
-          "tide": 0.9,
-          "rareLabels": 2.3,
-          "particles": 5.9,
-          "forestVisibility": 0.4,
-          "atmosphere": 1.3
+          "hazardRefresh": 3.1,
+          "optical": 3.7,
+          "terrain": 24.3,
+          "tabletop": 3.9,
+          "roads": 4.7,
+          "fields": 3.4,
+          "mapLayer": 0.1,
+          "stewardship": 8.4,
+          "hazards": 0.8,
+          "logistics": 1.2,
+          "waterMotion": 0.5,
+          "entityFilter": 0.5,
+          "entityDraw": 3.3,
+          "entities": 2.9,
+          "tide": 5,
+          "rareLabels": 4.6,
+          "particles": 3.4,
+          "forestVisibility": 0.8,
+          "atmosphere": 4.7
         },
         "slow": []
       },
-      "loafAttribution": [],
+      "loafAttribution": [
+        {
+          "startTime": 118851.8,
+          "duration": 50.7,
+          "blockingDuration": 0,
+          "drawMs": 0.7,
+          "frameIntervalMs": 37.5,
+          "renderDelay": 18,
+          "scriptMs": 32,
+          "scripts": [
+            {
+              "name": "gameLoop",
+              "url": "game-loop.js",
+              "ms": 32
+            }
+          ],
+          "proven": false,
+          "cdpCallsDuringWindow": 4
+        }
+      ],
       "gameLongTasks": 0,
       "longTasks": 0,
       "maxLongTaskMs": 0,
       "longTaskEntries": [],
-      "loafFrames": [],
+      "loafFrames": [
+        {
+          "startTime": 118851.79999999702,
+          "duration": 50.70000000298023,
+          "blockingDuration": 0,
+          "renderStart": 118870.10000000149,
+          "styleAndLayoutStart": 118902.5,
+          "firstUIEventTimestamp": 118869.89999999851,
+          "scripts": [
+            {
+              "name": "script",
+              "entryType": "script",
+              "startTime": 118870.10000000149,
+              "duration": 32,
+              "forcedStyleAndLayoutDuration": 0,
+              "sourceURL": "http://127.0.0.1:37979/js/app/game-loop.js",
+              "sourceFunctionName": "gameLoop",
+              "invoker": "FrameRequestCallback"
+            }
+          ],
+          "sources": []
+        }
+      ],
       "loafSupported": true,
       "longTaskSupported": true,
       "attribution": [],
-      "schedulerAttribution": [],
+      "schedulerAttribution": [
+        {
+          "at": 118896.7,
+          "gapMs": 50.1,
+          "phase": "no-ledger-frame",
+          "frameAt": null,
+          "loafClass": "none"
+        }
+      ],
       "harness": {
         "cdpSnapshot": "before-ledger-and-after-stop",
         "cdpCallsDuringWindow": 4,
@@ -417,9 +548,9 @@
       },
       "phaseTotals": {
         "chunkBakeMs": 0,
-        "chunkPruneMs": 2.5,
+        "chunkPruneMs": 1.5,
         "saveBakeMs": 0,
-        "frameDrawMs": 678,
+        "frameDrawMs": 858.3,
         "simMs": 0,
         "hudMs": 0
       },
@@ -427,12 +558,15 @@
         "chunkPrune": 0,
         "saveBake": 0
       },
-      "schedulerGaps": 279,
-      "schedulerOver50": 0,
-      "schedulerMaxMs": 33.4,
+      "schedulerGaps": 274,
+      "schedulerOver50": 1,
+      "schedulerUncovered": 0,
+      "schedulerMaxMs": 50.1,
       "schedulerP95Ms": 16.8,
-      "slowScheduler": [],
-      "maxLoafMs": 0,
+      "slowScheduler": [
+        50.1
+      ],
+      "maxLoafMs": 50.70000000298023,
       "bakes": {
         "visible": {
           "visible": 4,
@@ -442,14 +576,14 @@
         },
         "all": {
           "near": 0,
-          "far": 19,
-          "total": 19,
-          "peak": 24,
-          "bakes": 37,
+          "far": 21,
+          "total": 21,
+          "peak": 26,
+          "bakes": 39,
           "evictions": 18,
-          "lastBakeMs": 27.6,
-          "averageBakeMs": 15.5,
-          "lastDrawMs": 0.1
+          "lastBakeMs": 42.3,
+          "averageBakeMs": 15.2,
+          "lastDrawMs": 0.2
         }
       }
     },
@@ -459,32 +593,32 @@
       "stateZoom": 0.36,
       "tier": "far",
       "start": {
-        "tx": 359,
-        "ty": -366,
-        "chunkX": 11,
-        "chunkY": -12,
+        "tx": 333,
+        "ty": -350,
+        "chunkX": 10,
+        "chunkY": -11,
         "zoom": 0.09,
         "renderScale": 0.5,
         "effectiveZoom": 0.18
       },
       "end": {
-        "tx": 848,
-        "ty": -855,
-        "chunkX": 26,
+        "tx": 822,
+        "ty": -839,
+        "chunkX": 25,
         "chunkY": -27,
         "zoom": 0.36,
         "renderScale": 2,
         "effectiveZoom": 0.18
       },
-      "frames": 167,
-      "heapStartBytes": 46721408,
-      "heapEndBytes": 47171400,
+      "frames": 171,
+      "heapStartBytes": 57399108,
+      "heapEndBytes": 55528168,
       "heapDuringPan": {
-        "heapBefore": 46721408,
-        "heapAfter": 47171400,
-        "heapDelta": 449992,
-        "taskMs": 1174,
-        "scriptMs": 898.8,
+        "heapBefore": 57399108,
+        "heapAfter": 55528168,
+        "heapDelta": -1870940,
+        "taskMs": 1347.3,
+        "scriptMs": 1035,
         "cdpSnapshot": "before-ledger-and-after-stop",
         "pageHeapBefore": 97400000,
         "pageHeapAfter": 97400000,
@@ -493,62 +627,41 @@
       "setup": {
         "label": "landscape-settle",
         "frozen": true,
-        "heapBefore": 52816284,
-        "heapAfter": 50982248,
-        "taskMs": 830.2
+        "heapBefore": 57608676,
+        "heapAfter": 50137756,
+        "taskMs": 1117.6
       },
-      "p95Ms": 29.5,
-      "p99Ms": 42.9,
-      "slowFrames": [
-        {
-          "timestamp": 151643.5,
-          "presentedAt": 151680.6,
-          "intervalMs": 50.2,
-          "rafIntervalMs": 16.6,
-          "drawMs": 31.9,
-          "worldDrawMs": 31.9,
-          "simMs": 0,
-          "uiMs": 0,
-          "terrainBuildMs": 0,
-          "tick": 115,
-          "day": 115,
-          "season": 1,
-          "zoom": 0.09,
-          "modalOpen": false,
-          "paused": false,
-          "panning": true,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0
-        }
-      ],
-      "maxMs": 50.2,
+      "p95Ms": 29,
+      "p99Ms": 39.8,
+      "slowFrames": [],
+      "maxMs": 45.6,
       "averageMs": 16.9,
-      "p95WorldDrawMs": 9.5,
-      "maxWorldDrawMs": 31.9,
-      "p95WorkMs": 9.5,
-      "maxWorkMs": 31.9,
+      "p95WorldDrawMs": 7.9,
+      "maxWorldDrawMs": 17.2,
+      "p95WorkMs": 7.9,
+      "maxWorkMs": 17.2,
       "phases": {
         "max": {
           "preDraw": 0.1,
-          "hazardRefresh": 0.1,
-          "optical": 1.1,
-          "terrain": 27.7,
-          "tabletop": 0.8,
-          "roads": 0.9,
+          "hazardRefresh": 0.9,
+          "optical": 3.5,
+          "terrain": 17,
+          "tabletop": 4,
+          "roads": 2.6,
           "fields": 0.5,
-          "mapLayer": 0.7,
-          "stewardship": 3.4,
-          "hazards": 0.8,
-          "logistics": 1.3,
-          "waterMotion": 0.7,
-          "entityFilter": 0.6,
-          "entityDraw": 1.5,
-          "entities": 0.6,
-          "tide": 0.7,
-          "rareLabels": 3.4,
-          "particles": 2.1,
-          "forestVisibility": 0.6,
-          "atmosphere": 2.1
+          "mapLayer": 0.6,
+          "stewardship": 1.9,
+          "hazards": 0.7,
+          "logistics": 0.1,
+          "waterMotion": 0.1,
+          "entityFilter": 0.1,
+          "entityDraw": 6,
+          "entities": 0.8,
+          "tide": 0.8,
+          "rareLabels": 0.9,
+          "particles": 1.3,
+          "forestVisibility": 0.7,
+          "atmosphere": 0.9
         },
         "slow": []
       },
@@ -560,26 +673,7 @@
       "loafFrames": [],
       "loafSupported": true,
       "longTaskSupported": true,
-      "attribution": [
-        {
-          "at": 151643.5,
-          "phase": "frame-draw",
-          "intervalMs": 50.2,
-          "drawMs": 31.9,
-          "worldDrawMs": 31.9,
-          "terrainBuildMs": 0,
-          "simMs": 0,
-          "uiMs": 0,
-          "chunkPruneMs": 0,
-          "saveBakeMs": 0,
-          "panning": true,
-          "loafMs": 0,
-          "loafScript": null,
-          "loafScriptUrl": null,
-          "renderDelayMs": 0,
-          "loafClass": "no-loaf"
-        }
-      ],
+      "attribution": [],
       "schedulerAttribution": [],
       "harness": {
         "cdpSnapshot": "before-ledger-and-after-stop",
@@ -614,7 +708,7 @@
         "chunkBakeMs": 0,
         "chunkPruneMs": 0.1,
         "saveBakeMs": 0,
-        "frameDrawMs": 449.6,
+        "frameDrawMs": 458.6,
         "simMs": 0,
         "hudMs": 0
       },
@@ -622,16 +716,17 @@
         "chunkPrune": 0,
         "saveBake": 0
       },
-      "schedulerGaps": 166,
+      "schedulerGaps": 170,
       "schedulerOver50": 0,
-      "schedulerMaxMs": 33.4,
+      "schedulerUncovered": 0,
+      "schedulerMaxMs": 33.3,
       "schedulerP95Ms": 16.8,
       "slowScheduler": [],
       "maxLoafMs": 0,
       "bakes": {
         "visible": {
-          "visible": 8,
-          "total": 8,
+          "visible": 6,
+          "total": 6,
           "pending": 0,
           "fogPending": 0
         },
@@ -639,11 +734,11 @@
           "near": 0,
           "far": 18,
           "total": 18,
-          "peak": 28,
-          "bakes": 99,
-          "evictions": 81,
-          "lastBakeMs": 36.9,
-          "averageBakeMs": 9.5,
+          "peak": 32,
+          "bakes": 106,
+          "evictions": 88,
+          "lastBakeMs": 41.7,
+          "averageBakeMs": 8.1,
           "lastDrawMs": 0.1
         }
       }
@@ -654,32 +749,32 @@
       "stateZoom": 1.9,
       "tier": "near",
       "start": {
-        "tx": 848,
-        "ty": -855,
-        "chunkX": 26,
+        "tx": 817,
+        "ty": -839,
+        "chunkX": 25,
         "chunkY": -27,
         "zoom": 0.475,
         "renderScale": 0.5,
         "effectiveZoom": 0.95
       },
       "end": {
-        "tx": 915,
-        "ty": -855,
-        "chunkX": 28,
+        "tx": 885,
+        "ty": -839,
+        "chunkX": 27,
         "chunkY": -27,
         "zoom": 1.9,
         "renderScale": 2,
         "effectiveZoom": 0.95
       },
-      "frames": 123,
-      "heapStartBytes": 59058020,
-      "heapEndBytes": 57092376,
+      "frames": 124,
+      "heapStartBytes": 51942620,
+      "heapEndBytes": 57270900,
       "heapDuringPan": {
-        "heapBefore": 59058020,
-        "heapAfter": 57092376,
-        "heapDelta": -1965644,
-        "taskMs": 616,
-        "scriptMs": 465,
+        "heapBefore": 51942620,
+        "heapAfter": 57270900,
+        "heapDelta": 5328280,
+        "taskMs": 746.7,
+        "scriptMs": 565.8,
         "cdpSnapshot": "before-ledger-and-after-stop",
         "pageHeapBefore": 97400000,
         "pageHeapAfter": 97400000,
@@ -688,54 +783,132 @@
       "setup": {
         "label": "rebake-settle",
         "frozen": true,
-        "heapBefore": 55052320,
-        "heapAfter": 61255216,
-        "taskMs": 932.3
+        "heapBefore": 49957160,
+        "heapAfter": 53458876,
+        "taskMs": 858.6
       },
-      "p95Ms": 22,
-      "p99Ms": 23,
-      "slowFrames": [],
-      "maxMs": 26.1,
-      "averageMs": 16.7,
-      "p95WorldDrawMs": 5.3,
-      "maxWorldDrawMs": 7.9,
-      "p95WorkMs": 5.3,
-      "maxWorkMs": 7.9,
+      "p95Ms": 24.6,
+      "p99Ms": 35,
+      "slowFrames": [
+        {
+          "timestamp": 193743.7,
+          "presentedAt": 193761,
+          "intervalMs": 56.4,
+          "rafIntervalMs": 50.1,
+          "drawMs": 2.3,
+          "worldDrawMs": 2.3,
+          "simMs": 0,
+          "uiMs": 0,
+          "terrainBuildMs": 0,
+          "tick": 117,
+          "day": 117,
+          "season": 1,
+          "zoom": 0.475,
+          "modalOpen": false,
+          "paused": false,
+          "panning": true,
+          "chunkPruneMs": 0,
+          "saveBakeMs": 0
+        }
+      ],
+      "maxMs": 56.4,
+      "averageMs": 16.9,
+      "p95WorldDrawMs": 8,
+      "maxWorldDrawMs": 14.3,
+      "p95WorkMs": 8,
+      "maxWorkMs": 14.3,
       "phases": {
         "max": {
-          "preDraw": 0.7,
-          "hazardRefresh": 0.7,
-          "optical": 5.7,
-          "terrain": 7,
-          "tabletop": 0.9,
-          "roads": 0.7,
-          "fields": 0.7,
+          "preDraw": 1.4,
+          "hazardRefresh": 1.6,
+          "optical": 4.5,
+          "terrain": 10.8,
+          "tabletop": 2.6,
+          "roads": 1.9,
+          "fields": 0.4,
           "mapLayer": 0.1,
-          "stewardship": 0.9,
-          "hazards": 0.8,
-          "logistics": 1.2,
+          "stewardship": 4.9,
+          "hazards": 0.2,
+          "logistics": 0.7,
           "waterMotion": 0.1,
-          "entityFilter": 0.7,
-          "entityDraw": 3.2,
-          "entities": 0.7,
-          "tide": 0.5,
-          "rareLabels": 0.6,
-          "particles": 4.5,
-          "forestVisibility": 0.4,
-          "atmosphere": 2.2
+          "entityFilter": 1.1,
+          "entityDraw": 8,
+          "entities": 0.3,
+          "tide": 0.8,
+          "rareLabels": 0.9,
+          "particles": 0.8,
+          "forestVisibility": 0.7,
+          "atmosphere": 0.8
         },
         "slow": []
       },
-      "loafAttribution": [],
+      "loafAttribution": [
+        {
+          "startTime": 193705,
+          "duration": 56.1,
+          "blockingDuration": 0,
+          "drawMs": 2.3,
+          "frameIntervalMs": 56.4,
+          "renderDelay": 53,
+          "scriptMs": 0,
+          "scripts": [
+            {
+              "name": "none",
+              "url": null,
+              "ms": 0
+            }
+          ],
+          "proven": true,
+          "cdpCallsDuringWindow": 7
+        }
+      ],
       "gameLongTasks": 0,
       "longTasks": 0,
       "maxLongTaskMs": 0,
       "longTaskEntries": [],
-      "loafFrames": [],
+      "loafFrames": [
+        {
+          "startTime": 193705,
+          "duration": 56.100000001490116,
+          "blockingDuration": 0,
+          "renderStart": 193757.5,
+          "styleAndLayoutStart": 193761.1000000015,
+          "firstUIEventTimestamp": 193736.3999999985,
+          "scripts": [],
+          "sources": []
+        }
+      ],
       "loafSupported": true,
       "longTaskSupported": true,
-      "attribution": [],
-      "schedulerAttribution": [],
+      "attribution": [
+        {
+          "at": 193743.7,
+          "phase": "compositor-render-start",
+          "intervalMs": 56.4,
+          "drawMs": 2.3,
+          "worldDrawMs": 2.3,
+          "terrainBuildMs": 0,
+          "simMs": 0,
+          "uiMs": 0,
+          "chunkPruneMs": 0,
+          "saveBakeMs": 0,
+          "panning": true,
+          "loafMs": 56.100000001490116,
+          "loafScript": null,
+          "loafScriptUrl": null,
+          "renderDelayMs": 53,
+          "loafClass": "render-start-after-idle"
+        }
+      ],
+      "schedulerAttribution": [
+        {
+          "at": 193743.7,
+          "gapMs": 50.1,
+          "phase": "compositor-render-start",
+          "frameAt": 193743.7,
+          "loafClass": "render-start-after-idle"
+        }
+      ],
       "harness": {
         "cdpSnapshot": "before-ledger-and-after-stop",
         "cdpCallsDuringWindow": 7,
@@ -769,9 +942,9 @@
       },
       "phaseTotals": {
         "chunkBakeMs": 0,
-        "chunkPruneMs": 0.8,
+        "chunkPruneMs": 2.2,
         "saveBakeMs": 0,
-        "frameDrawMs": 280,
+        "frameDrawMs": 369.4,
         "simMs": 0,
         "hudMs": 0
       },
@@ -779,12 +952,15 @@
         "chunkPrune": 0,
         "saveBake": 0
       },
-      "schedulerGaps": 122,
-      "schedulerOver50": 0,
-      "schedulerMaxMs": 16.8,
-      "schedulerP95Ms": 16.7,
-      "slowScheduler": [],
-      "maxLoafMs": 0,
+      "schedulerGaps": 123,
+      "schedulerOver50": 1,
+      "schedulerUncovered": 0,
+      "schedulerMaxMs": 50.1,
+      "schedulerP95Ms": 16.8,
+      "slowScheduler": [
+        50.1
+      ],
+      "maxLoafMs": 56.100000001490116,
       "bakes": {
         "visible": {
           "visible": 1,
@@ -793,31 +969,31 @@
           "fogPending": 0
         },
         "all": {
-          "near": 4,
-          "far": 12,
+          "near": 6,
+          "far": 10,
           "total": 16,
-          "peak": 28,
-          "bakes": 105,
-          "evictions": 84,
+          "peak": 32,
+          "bakes": 112,
+          "evictions": 92,
           "lastBakeMs": 127.2,
-          "averageBakeMs": 15.4,
-          "lastDrawMs": 0
+          "averageBakeMs": 14.3,
+          "lastDrawMs": 0.5
         }
       }
     }
   ],
   "totals": {
-    "frames": 1078,
+    "frames": 1085,
     "longTasks": 0,
     "maxLongTaskMs": 0,
-    "worstP95Ms": 29.5,
-    "worstDrawP95Ms": 9.5
+    "worstP95Ms": 29.4,
+    "worstDrawP95Ms": 9.8
   },
   "worldIdentical": true,
   "saveBakeProbe": {
-    "wallMs": 693.8,
-    "measuredMs": 693.7,
-    "bytes": 2833878
+    "wallMs": 466.5,
+    "measuredMs": 466.1,
+    "bytes": 2736419
   },
   "detailBudget": {
     "rebuilds": 0,
@@ -846,8 +1022,8 @@
     "effectiveZoom": 2
   },
   "returnedCamera": {
-    "tx": 90,
-    "ty": 84,
+    "tx": 89,
+    "ty": 87,
     "chunkX": 2,
     "chunkY": 2,
     "zoom": 0.475,
@@ -1286,8 +1462,8 @@
         "renderScale": 0.5,
         "effectiveZoom": 0.95,
         "camera": {
-          "x": 1909.002738916341,
-          "y": 1781.598298707486
+          "x": 1887.694138660427,
+          "y": 1861.001217879977
         },
         "paused": false,
         "mapPanning": false,
@@ -1302,8 +1478,8 @@
         "renderScale": 0.5,
         "effectiveZoom": 0.95,
         "camera": {
-          "x": 2005.002738916341,
-          "y": 1877.598298707486
+          "x": 1983.694138660427,
+          "y": 1957.001217879977
         },
         "paused": false,
         "mapPanning": true,
@@ -1314,8 +1490,8 @@
         "tier": "far"
       },
       "centerBefore": {
-        "tx": 90,
-        "ty": 84,
+        "tx": 89,
+        "ty": 87,
         "chunkX": 2,
         "chunkY": 2,
         "zoom": 0.475,
@@ -1323,8 +1499,8 @@
         "effectiveZoom": 0.95
       },
       "centerAfter": {
-        "tx": 94,
-        "ty": 88,
+        "tx": 93,
+        "ty": 91,
         "chunkX": 2,
         "chunkY": 2,
         "zoom": 0.475,
@@ -1335,8 +1511,8 @@
     "frames": [
       {
         "camera": {
-          "x": 1909.002738916341,
-          "y": 1877.598298707486
+          "x": 1887.694138660427,
+          "y": 1957.001217879977
         },
         "panning": true,
         "identity": 1,
@@ -1347,17 +1523,17 @@
         "pixels": {
           "sampled": 600,
           "nonEmpty": 1,
-          "green": 0.882,
+          "green": 0.9,
           "colored": 1,
-          "meanLuma": 107.4,
-          "variance": 504.3
+          "meanLuma": 112.6,
+          "variance": 479.9
         },
         "file": "landmark-pan-district-1.png"
       },
       {
         "camera": {
-          "x": 1813.002738916341,
-          "y": 1877.598298707486
+          "x": 1791.694138660427,
+          "y": 1957.001217879977
         },
         "panning": true,
         "identity": 1,
@@ -1368,17 +1544,17 @@
         "pixels": {
           "sampled": 600,
           "nonEmpty": 1,
-          "green": 0.883,
+          "green": 0.908,
           "colored": 1,
-          "meanLuma": 115.8,
-          "variance": 484.1
+          "meanLuma": 120.1,
+          "variance": 388.2
         },
         "file": "landmark-pan-district-2.png"
       },
       {
         "camera": {
-          "x": 1813.002738916341,
-          "y": 1781.598298707486
+          "x": 1791.694138660427,
+          "y": 1861.001217879977
         },
         "panning": true,
         "identity": 1,
@@ -1389,10 +1565,10 @@
         "pixels": {
           "sampled": 600,
           "nonEmpty": 1,
-          "green": 0.877,
-          "colored": 1,
-          "meanLuma": 112.3,
-          "variance": 519.4
+          "green": 0.875,
+          "colored": 0.997,
+          "meanLuma": 112.8,
+          "variance": 473.1
         },
         "file": "landmark-pan-district-3.png"
       }

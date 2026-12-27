@@ -18,9 +18,15 @@ if (!probe.ok) {
 // one broken gate does not hide the other.
 const tests = [
     { name: "Browser gameplay smoke", script: "tests/browser/e2e.mjs" },
+    // The rare-landmark proof keeps its own 7-minute clock (RARE_LANDMARK_BUDGET_MS)
+    // and prints a stage + frontier-bake progress report before it fails.
     { name: "Rare landmark visible-bake guard", script: "tests/browser/rare-landmark-proof.mjs" },
     { name: "Frontier pan/zoom low-end guard", script: "tests/browser/frontier-pan-zoom-proof.mjs" },
-    { name: "Chunk persistence real-browser lifecycle proof", script: "tests/browser/chunk-persistence-lifecycle.mjs" },
+    // The lifecycle proof drives eleven full browser lifecycles on real game
+    // state. CI measured 688-702 s, so the shared 12-minute limit left only
+    // 18-32 s of margin; 18 minutes keeps the same proof depth with room for a
+    // slow runner instead of killing a healthy run.
+    { name: "Chunk persistence real-browser lifecycle proof", script: "tests/browser/chunk-persistence-lifecycle.mjs", timeoutMs: 18 * 60 * 1000 },
     { name: "Tabletop Atlas WebGL finish proof", script: "tests/browser/tabletop-webgl.mjs" },
     { name: "Selected-card reveal desktop + mobile proof", script: "tests/browser/card-reveal-ui.mjs" },
     { name: "Living-world ambience real-gesture proof", script: "tests/browser/ambience-audio.mjs" },
@@ -30,7 +36,8 @@ const tests = [
 // A proof that never exits must not hold the gate: GitHub kills the whole step
 // after 50 minutes and a green run is recorded as a failure, which blocks the
 // deploy. Every proof gets its own wall clock, and a proof that runs past it is
-// killed and named so the report says which one stalled.
+// killed and named so the report says which one stalled. E2E_TEST_TIMEOUT_MS
+// overrides the default for proofs without their own budget.
 const TEST_TIMEOUT_MS = Math.max(60_000, Number(process.env.E2E_TEST_TIMEOUT_MS) || 12 * 60 * 1000);
 
 console.log("Browser preflight passed. Running browser E2E...");
@@ -43,12 +50,13 @@ for (const test of tests) {
             env: process.env,
             stdio: "inherit",
         });
+        const budgetMs = Math.max(60_000, Number(process.env.E2E_TEST_TIMEOUT_MS) || Number(test.timeoutMs) || TEST_TIMEOUT_MS);
         let timedOut = false;
         const timer = setTimeout(() => {
             timedOut = true;
-            console.error(`${test.name} ran past its ${Math.round(TEST_TIMEOUT_MS / 1000)}s limit and was stopped.`);
+            console.error(`${test.name} ran past its ${Math.round(budgetMs / 1000)}s limit and was stopped.`);
             child.kill("SIGKILL");
-        }, TEST_TIMEOUT_MS);
+        }, budgetMs);
         child.on("error", error => { clearTimeout(timer); reject(error); });
         child.on("close", (status, signal) => {
             clearTimeout(timer);

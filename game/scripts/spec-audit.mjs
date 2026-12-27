@@ -1275,7 +1275,7 @@ const SYSTEM_SPECS = [
         {
             id: "5.2", label: "All player changes survive unload and reload exactly: buildings, destruction, roads, fields, felling, planting, extraction, depletion, water, land, settlements, animals, places, events and expeditions",
             evidence: [
-                { file: "js/core/save-runtime.js", symbol: "buildWorldEnvelope(body)", role: "save-authority" },
+                { file: "js/core/save-runtime.js", symbol: "buildWorldEnvelopeSteps(body)", role: "save-authority" },
                 { file: "js/world/chunk-persistence.js", symbol: "persistWorldChunks", role: "runtime-bridge" },
                 { file: "js/core/save-validation.js", symbol: "validateWorldEnvelopeSnapshot", role: "validation" },
                 { file: "js/world/world-envelope.js", symbol: "CHUNK_DELTA_DOMAINS", role: "delta-domains" }
@@ -1326,7 +1326,7 @@ const SYSTEM_SPECS = [
     ], {
         source: "docs/CHUNK_PERSISTENCE.md",
         consumers: [
-            { file: "js/core/save-runtime.js", symbol: "buildWorldEnvelope(body)", role: "save-body" },
+            { file: "js/core/save-runtime.js", symbol: "buildWorldEnvelopeSteps(body)", role: "save-body" },
             { file: "js/core/save-validation.js", symbol: "INVALID_WORLD_ID", role: "validation" },
             { file: "js/app/main.js", symbol: "persistWorldChunks", role: "save-wiring" },
             { file: "js/app/main.js", symbol: "restoreWorldChunks", role: "load-wiring" },

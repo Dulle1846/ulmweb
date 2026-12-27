@@ -9,7 +9,7 @@ import { TYPE } from "./types.js";
 import { WORLD_W } from "./config.js";
 import { serializeFrontierState, restoreFrontierState } from "../world/frontier.js";
 import { serializeExplorationState, restoreExplorationState } from "../systems/exploration.js";
-import { buildWorldEnvelope } from "../world/world-envelope.js";
+import { buildWorldEnvelopeSteps } from "../world/world-envelope.js";
 import { getRandomStreamSnapshot, restoreRandomStreams } from "./random.js";
 import { compactCraftedItemsForSave, normalizeCraftedItems } from "../systems/item-lexicon.js";
 import { normalizeAiChronicleState, serializeAiChronicleState } from "./ai-chronicle-state.js";
@@ -236,7 +236,7 @@ function serializeEntity(entity, indexByEntity) {
     };
 }
 
-function createSaveSnapshotBody() {
+function* createSaveSnapshotSteps() {
     // A save can arrive during the few frames of annual maintenance. Complete
     // that tick first so the snapshot never contains a half-applied year.
     finishAnnualMaintenanceForSave();
@@ -249,113 +249,222 @@ function createSaveSnapshotBody() {
     // rebuilds the same derived values, reproduces the exact saved state.
     rebuildLogisticsReservations();
     const indexes = new Map(state.entities.map((entity, index) => [entity, index]));
-    const body = {
-        playerName: state.playerName,
-        kingdomName: state.kingdomName,
-        worldSeed: state.worldSeed,
-        worldOptions: { ...state.worldOptions },
-        terrainVersion: state.terrainVersion || 1,
-        randomStreams: getRandomStreamSnapshot(),
-        nextEntityId: state.nextEntityId,
-        saveSchemaVersion: SAVE_SCHEMA_VERSION,
-        nextCardDrawTick: state.nextCardDrawTick,
-        nextIssueAtTick: state.nextIssueAtTick,
-        issueSequence: state.issueSequence,
-        hiddenRealm: JSON.parse(JSON.stringify(state.hiddenRealm || {})),
-        health: JSON.parse(JSON.stringify(state.health || {})),
-        military: serializeCampaignDto(state.military || {}),
-        espionage: JSON.parse(JSON.stringify(state.espionage || createEspionageState())),
-        faith: JSON.parse(JSON.stringify(state.faith || createFaithState())),
-        justice: JSON.parse(JSON.stringify(state.justice || createJusticeState())),
-        camera: {
-            x: state.camera.x / (Number(state.renderScale) || 1),
-            y: state.camera.y / (Number(state.renderScale) || 1)
-        },
-        zoom: state.zoom / (Number(state.renderScale) || 1),
-        explored: state.explored.map(column => column.map(Boolean)),
-        frontier: serializeFrontierState(),
-        exploration: serializeExplorationState(),
-        roads: serializeRoads(),
-        resourceGeography: serializeResourceGeography(),
-        forestFauna: serializeForestFauna(),
-        goblinTide: serializeGoblinTide(),
-        forestGathering: serializeForestGathering(),
-        forestSuccession: serializeForestSuccession(),
-        treeVegetation: serializeTreeVegetation(),
-        geology: serializeGeology(),
-        water: serializeWater(),
-        swampWorks: serializeSwampWorks(),
-        mountainWorks: serializeMountainWorks(),
-        volcanoWorks: serializeVolcanoWorks(),
-        coastWorks: serializeCoastWorks(),
-        city: serializeCity(),
-        settlements: serializeSettlementOwners(),
-        tick: state.tick,
-        year: state.year,
-        dayOfYear: state.dayOfYear,
-        timeOfDay: state.timeOfDay,
-        seasonIndex: state.seasonIndex,
-        gameSpeed: state.gameSpeed,
-        morale: state.morale,
-        resources: { ...state.resources },
-        incomeThisTick: { ...state.incomeThisTick },
-        kingHp: state.kingHp,
-        totalRaidsSurvived: state.totalRaidsSurvived,
-        raidActive: state.raidActive,
-        gameOver: state.gameOver,
-        victory: state.victory,
-        lastRandomEvent: state.lastRandomEvent,
-        weather: state.weather,
-        weatherTimer: state.weatherTimer,
-        entities: state.entities.map((entity, index) => serializeEntity(entity, indexes)),
-        personArchive: (state.personArchive || []).map(entry => JSON.parse(JSON.stringify(entry))).slice(-MAX_PERSON_ARCHIVE),
-        creatureArchive: (state.creatureArchive || []).map(entry => JSON.parse(JSON.stringify(entry))).slice(-100),
-        craftedItems: compactCraftedItemsForSave(state.craftedItems || []),
-        hand: state.hand.map(card => ({ ...card, cost: { ...card.cost } })),
-        cardRewardQueue: (state.cardRewardQueue || []).map(card => ({ ...card, cost: { ...card.cost } })),
-        selectedCardInstanceId: state.selectedCardInstanceId,
-        availableCards: state.availableCards.map(card => ({ ...card, cost: { ...card.cost } })),
-        activeEvent: state.activeEvent,
-        eventLog: state.eventLog.slice(0, 100),
-        eventSequence: state.eventSequence,
-        statistics: { ...state.statistics },
-        ambitions: JSON.parse(JSON.stringify(state.ambitions || {})),
-        economy: JSON.parse(JSON.stringify(state.economy || {})),
-        population: serializePopulationState(),
-        aiChronicle: serializeAiChronicleState(state.aiChronicle),
-        eventTimeline: serializeEventTimelineState(state.eventTimeline),
-        politics: JSON.parse(JSON.stringify(state.politics || {})),
-        government: JSON.parse(JSON.stringify(normalizeGovernment(state.government))),
-        royal: JSON.parse(JSON.stringify(state.royal || {})),
-        market: JSON.parse(JSON.stringify(state.market)),
-        winter: serializeWinterState(),
-        endless: JSON.parse(JSON.stringify(state.endless || {})),
-        scenario: normalizeScenarioState(state.scenario),
-        worldMap: normalizeWorldMapSnapshot(state.worldMap),
-        regional: serializeRegionalState(),
-        specialBiomes: serializeSpecialBiomeState(),
-        environmentalHazards: serializeEnvironmentalHazardState(),
-        biomeAtlas: serializeBiomeAtlasState(),
-        forestLegacy: serializeForestLegacyState(),
-        biomeFrontiers: serializeBiomeFrontierState(),
-        realmCycle: JSON.parse(JSON.stringify(state.realmCycle || createRealmCycleState())),
-        court: JSON.parse(JSON.stringify(state.court || createCourtState())),
-        nobility: serializeContractDto(state.nobility || createNobilityState()),
-        diplomacy: JSON.parse(JSON.stringify(state.diplomacy || createDiplomacyState())),
-        disasterRecovery: JSON.parse(JSON.stringify(normalizeDisasterRecoveryState(state.disasterRecovery))),
-        identity: JSON.parse(JSON.stringify(state.identity || {})),
-        research: JSON.parse(JSON.stringify(state.research || {})),
-        legacy: JSON.parse(JSON.stringify(state.legacy || {})),
-        endeavours: JSON.parse(JSON.stringify(state.endeavours || {})),
-        crownSupply: JSON.parse(JSON.stringify(state.crownSupply || createCrownSupplyState())),
-        totalPopulation: state.entities.filter(entity => entity.type === TYPE.VILLAGER && !entity.dead).length
+    const body = {};
+    body.playerName = state.playerName;
+    yield "playerName";
+    body.kingdomName = state.kingdomName;
+    yield "kingdomName";
+    body.worldSeed = state.worldSeed;
+    yield "worldSeed";
+    body.worldOptions = { ...state.worldOptions };
+    yield "worldOptions";
+    body.terrainVersion = state.terrainVersion || 1;
+    yield "terrainVersion";
+    body.randomStreams = getRandomStreamSnapshot();
+    yield "randomStreams";
+    body.nextEntityId = state.nextEntityId;
+    yield "nextEntityId";
+    body.saveSchemaVersion = SAVE_SCHEMA_VERSION;
+    yield "saveSchemaVersion";
+    body.nextCardDrawTick = state.nextCardDrawTick;
+    yield "nextCardDrawTick";
+    body.nextIssueAtTick = state.nextIssueAtTick;
+    yield "nextIssueAtTick";
+    body.issueSequence = state.issueSequence;
+    yield "issueSequence";
+    body.hiddenRealm = JSON.parse(JSON.stringify(state.hiddenRealm || {}));
+    yield "hiddenRealm";
+    body.health = JSON.parse(JSON.stringify(state.health || {}));
+    yield "health";
+    body.military = serializeCampaignDto(state.military || {});
+    yield "military";
+    body.espionage = JSON.parse(JSON.stringify(state.espionage || createEspionageState()));
+    yield "espionage";
+    body.faith = JSON.parse(JSON.stringify(state.faith || createFaithState()));
+    yield "faith";
+    body.justice = JSON.parse(JSON.stringify(state.justice || createJusticeState()));
+    yield "justice";
+    body.camera = {
+        x: state.camera.x / (Number(state.renderScale) || 1),
+        y: state.camera.y / (Number(state.renderScale) || 1)
     };
+    yield "camera";
+    body.zoom = state.zoom / (Number(state.renderScale) || 1);
+    yield "zoom";
+    body.explored = state.explored.map(column => column.map(Boolean));
+    yield "explored";
+    body.frontier = serializeFrontierState();
+    yield "frontier";
+    body.exploration = serializeExplorationState();
+    yield "exploration";
+    body.roads = serializeRoads();
+    yield "roads";
+    body.resourceGeography = serializeResourceGeography();
+    yield "resourceGeography";
+    body.forestFauna = serializeForestFauna();
+    yield "forestFauna";
+    body.goblinTide = serializeGoblinTide();
+    yield "goblinTide";
+    body.forestGathering = serializeForestGathering();
+    yield "forestGathering";
+    body.forestSuccession = serializeForestSuccession();
+    yield "forestSuccession";
+    body.treeVegetation = serializeTreeVegetation();
+    yield "treeVegetation";
+    body.geology = serializeGeology();
+    yield "geology";
+    body.water = serializeWater();
+    yield "water";
+    body.swampWorks = serializeSwampWorks();
+    yield "swampWorks";
+    body.mountainWorks = serializeMountainWorks();
+    yield "mountainWorks";
+    body.volcanoWorks = serializeVolcanoWorks();
+    yield "volcanoWorks";
+    body.coastWorks = serializeCoastWorks();
+    yield "coastWorks";
+    body.city = serializeCity();
+    yield "city";
+    body.settlements = serializeSettlementOwners();
+    yield "settlements";
+    body.tick = state.tick;
+    yield "tick";
+    body.year = state.year;
+    yield "year";
+    body.dayOfYear = state.dayOfYear;
+    yield "dayOfYear";
+    body.timeOfDay = state.timeOfDay;
+    yield "timeOfDay";
+    body.seasonIndex = state.seasonIndex;
+    yield "seasonIndex";
+    body.gameSpeed = state.gameSpeed;
+    yield "gameSpeed";
+    body.morale = state.morale;
+    yield "morale";
+    body.resources = { ...state.resources };
+    yield "resources";
+    body.incomeThisTick = { ...state.incomeThisTick };
+    yield "incomeThisTick";
+    body.kingHp = state.kingHp;
+    yield "kingHp";
+    body.totalRaidsSurvived = state.totalRaidsSurvived;
+    yield "totalRaidsSurvived";
+    body.raidActive = state.raidActive;
+    yield "raidActive";
+    body.gameOver = state.gameOver;
+    yield "gameOver";
+    body.victory = state.victory;
+    yield "victory";
+    body.lastRandomEvent = state.lastRandomEvent;
+    yield "lastRandomEvent";
+    body.weather = state.weather;
+    yield "weather";
+    body.weatherTimer = state.weatherTimer;
+    yield "weatherTimer";
+    body.entities = state.entities.map((entity, index) => serializeEntity(entity, indexes));
+    yield "entities";
+    body.personArchive = (state.personArchive || []).map(entry => JSON.parse(JSON.stringify(entry))).slice(-MAX_PERSON_ARCHIVE);
+    yield "personArchive";
+    body.creatureArchive = (state.creatureArchive || []).map(entry => JSON.parse(JSON.stringify(entry))).slice(-100);
+    yield "creatureArchive";
+    body.craftedItems = compactCraftedItemsForSave(state.craftedItems || []);
+    yield "craftedItems";
+    body.hand = state.hand.map(card => ({ ...card, cost: { ...card.cost } }));
+    yield "hand";
+    body.cardRewardQueue = (state.cardRewardQueue || []).map(card => ({ ...card, cost: { ...card.cost } }));
+    yield "cardRewardQueue";
+    body.selectedCardInstanceId = state.selectedCardInstanceId;
+    yield "selectedCardInstanceId";
+    body.availableCards = state.availableCards.map(card => ({ ...card, cost: { ...card.cost } }));
+    yield "availableCards";
+    body.activeEvent = state.activeEvent;
+    yield "activeEvent";
+    body.eventLog = state.eventLog.slice(0, 100);
+    yield "eventLog";
+    body.eventSequence = state.eventSequence;
+    yield "eventSequence";
+    body.statistics = { ...state.statistics };
+    yield "statistics";
+    body.ambitions = JSON.parse(JSON.stringify(state.ambitions || {}));
+    yield "ambitions";
+    body.economy = JSON.parse(JSON.stringify(state.economy || {}));
+    yield "economy";
+    body.population = serializePopulationState();
+    yield "population";
+    body.aiChronicle = serializeAiChronicleState(state.aiChronicle);
+    yield "aiChronicle";
+    body.eventTimeline = serializeEventTimelineState(state.eventTimeline);
+    yield "eventTimeline";
+    body.politics = JSON.parse(JSON.stringify(state.politics || {}));
+    yield "politics";
+    body.government = JSON.parse(JSON.stringify(normalizeGovernment(state.government)));
+    yield "government";
+    body.royal = JSON.parse(JSON.stringify(state.royal || {}));
+    yield "royal";
+    body.market = JSON.parse(JSON.stringify(state.market));
+    yield "market";
+    body.winter = serializeWinterState();
+    yield "winter";
+    body.endless = JSON.parse(JSON.stringify(state.endless || {}));
+    yield "endless";
+    body.scenario = normalizeScenarioState(state.scenario);
+    yield "scenario";
+    body.worldMap = normalizeWorldMapSnapshot(state.worldMap);
+    yield "worldMap";
+    body.regional = serializeRegionalState();
+    yield "regional";
+    body.specialBiomes = serializeSpecialBiomeState();
+    yield "specialBiomes";
+    body.environmentalHazards = serializeEnvironmentalHazardState();
+    yield "environmentalHazards";
+    body.biomeAtlas = serializeBiomeAtlasState();
+    yield "biomeAtlas";
+    body.forestLegacy = serializeForestLegacyState();
+    yield "forestLegacy";
+    body.biomeFrontiers = serializeBiomeFrontierState();
+    yield "biomeFrontiers";
+    body.realmCycle = JSON.parse(JSON.stringify(state.realmCycle || createRealmCycleState()));
+    yield "realmCycle";
+    body.court = JSON.parse(JSON.stringify(state.court || createCourtState()));
+    yield "court";
+    body.nobility = serializeContractDto(state.nobility || createNobilityState());
+    yield "nobility";
+    body.diplomacy = JSON.parse(JSON.stringify(state.diplomacy || createDiplomacyState()));
+    yield "diplomacy";
+    body.disasterRecovery = JSON.parse(JSON.stringify(normalizeDisasterRecoveryState(state.disasterRecovery)));
+    yield "disasterRecovery";
+    body.identity = JSON.parse(JSON.stringify(state.identity || {}));
+    yield "identity";
+    body.research = JSON.parse(JSON.stringify(state.research || {}));
+    yield "research";
+    body.legacy = JSON.parse(JSON.stringify(state.legacy || {}));
+    yield "legacy";
+    body.endeavours = JSON.parse(JSON.stringify(state.endeavours || {}));
+    yield "endeavours";
+    body.crownSupply = JSON.parse(JSON.stringify(state.crownSupply || createCrownSupplyState()));
+    yield "crownSupply";
+    body.totalPopulation = state.entities.filter(entity => entity.type === TYPE.VILLAGER && !entity.dead).length;
+    yield "totalPopulation";
     // The world envelope is the chunk identity index of this save. It is
     // derived from the snapshot DTO itself (seed, terrain/generator versions,
     // legacy bounds, frontier discovery and the coordinate ledgers) so the
     // index can never drift from the authoritative realm data it describes.
-    body.world = buildWorldEnvelope(body);
+    body.world = yield* buildWorldEnvelopeSteps(body);
+    yield "world";
     return body;
+}
+
+// Drains the snapshot steps synchronously. The incremental automatic save
+// advances the same generator across frames, so there is one owner of the
+// snapshot shape and both paths produce the same DTO.
+function drainSnapshotSteps(generator) {
+    let step = generator.next();
+    while (!step.done) step = generator.next();
+    return step.value;
+}
+
+function createSaveSnapshotBody() {
+    return drainSnapshotSteps(createSaveSnapshotSteps());
 }
 
 // Runs the same preflight as a local load. The input may be a legacy schema;
@@ -368,6 +477,14 @@ export function createSaveSnapshot() {
     } finally {
         state.lastSaveBakeMs = Math.round((performance.now() - started) * 10) / 10;
     }
+}
+
+// Opens the same snapshot steps for the incremental automatic save. The
+// caller advances the generator in bounded slices and supplies the yield back
+// to the event loop; draining it synchronously is createSaveSnapshotBody(),
+// so both paths produce the same DTO. The caller owns the bake timer.
+export function openSaveSnapshotBake() {
+    return createSaveSnapshotSteps();
 }
 
 export function prepareSaveSnapshot(snapshot) {

@@ -58,7 +58,7 @@ import {serializeResourceGeography,restoreResourceGeography} from "../systems/re
 import {serializeCity,restoreCity,initializeCityForRealm,openGoodsBookForNewRealm} from "../systems/logistics.js";
 import {SAVE_SCHEMA_VERSION,normalizeSaveSnapshot,validateSaveSnapshot} from "../core/save-validation.js";
 import {migrateSaveSnapshot} from "../core/save-migrations.js";
-import {createSaveSnapshot,prepareSaveSnapshot,restoreSaveSnapshot} from "../core/save-runtime.js";
+import {createSaveSnapshot,openSaveSnapshotBake,prepareSaveSnapshot,restoreSaveSnapshot} from "../core/save-runtime.js";
 import { invalidateDerivedViewsForLoadedRealm } from "../core/derived-views.js";
 import {initializeSettlementForRealm,warmSettlementCaches} from "../systems/settlement.js";import { initializeSettlementOwners } from "../systems/settlement-owners.js";import { normalizeAmbitions } from "../systems/ambitions.js";
 import { createCrownSupplyState, normalizeCrownSupplyState } from "../systems/crown-supply.js";
@@ -951,6 +951,7 @@ async function startNewRealm(seed,profile,worldOptions=readWorldOptions(),scenar
     await beginRealmLoading({realmName:foundingName,seed,climate:worldOptions.climate});
     suspendChunkUnloadTracking();
     clearIdleAutoSave();
+    cancelAutoSaveBake(true);
     lastPlayerActivityAt=Date.now();
     resetForRun(profile);
     applyIdentityForNewRealm();
@@ -1046,6 +1047,7 @@ async function startNewRealm(seed,profile,worldOptions=readWorldOptions(),scenar
 
 function persistFoundingRealm(){
     if(!state.hasStarted||!state.activeProfileId)return false;
+    cancelAutoSaveBake(true);
     try{
         const snapshot=createSaveSnapshot();
         const savedAt=writeLocalSave(state.activeProfileId,snapshot);
@@ -1067,6 +1069,7 @@ function persistFoundingRealm(){
 
 function saveCurrentGame(){
     if(!state.hasStarted||!state.activeProfileId){showStatus("Create a local player profile before saving.");return false;}
+    cancelAutoSaveBake(true);
     try{
         const snapshot=createSaveSnapshot();
         const savedAt=writeLocalSave(state.activeProfileId,snapshot);
@@ -1116,7 +1119,7 @@ async function loadSnapshotIntoGame(profile,snapshot){
     // Evictions while the streamer switches realms are not changed chunks.
     suspendChunkUnloadTracking();
     clearIdleAutoSave();
-    if(pendingAutoSaveTimer){window.clearTimeout(pendingAutoSaveTimer);pendingAutoSaveTimer=null;}
+    cancelAutoSaveBake(true);
     lastPlayerActivityAt=Date.now();
     resetForRun(profile);
     markLoadTime("resetMs",resetStarted);
@@ -1314,22 +1317,49 @@ function refreshUnsavedIndicator(){
 // ── automatic persistence ───────────────────────────────────────
 // A regular autosave, a deferred batch save after changed chunks unload and a
 // save when the page is left keep the realm and its chunks durable without a
-// manual click. Every autosave uses the same save authority (writeLocalSave
-// plus the chunk-store mirror). The minimum gap keeps the cost off the frame
-// budget during long play sessions, and automatic saves wait for a short quiet
-// moment after the last player input so panning and camera work never pay for a
-// synchronous save. Key actions, manual saves and leaving the page save at once.
+// manual click. Every save uses the same save authority (writeLocalSave plus
+// the chunk-store mirror). Automatic saves only run in a quiet window: three
+// seconds after the last player input and never while the map is panning. The
+// snapshot bake is incremental: the same snapshot steps the synchronous save
+// drains are advanced in small slices across frames while the simulation is
+// held, so the bake never lands as one long task in a frame. A player action
+// cancels the bake and it restarts at the next quiet window. The commit
+// (localStorage save plus chunk mirror) runs synchronously in that window.
+// Manual saves, leaving the page and hiding the tab save at once.
 const AUTO_SAVE_INTERVAL_MS=120000;
 const AUTO_SAVE_MIN_GAP_MS=30000;
 const AUTO_SAVE_IDLE_MS=3000;
+const SAVE_BAKE_SLICE_MS=4;
+const SAVE_BAKE_POLL_MS=250;
 let lastAutoSaveAt=0;
 let lastPlayerActivityAt=0;
-let pendingAutoSaveTimer=null;
 let idleAutoSaveTimer=null;
 let idleAutoSaveRequested=false;
+let autoSaveRequested=false;
+let autoSaveRetryTimer=null;
+let autoSaveBake=null;
 
-function notePlayerActivity(){ lastPlayerActivityAt=Date.now(); }
+function cancelAutoSaveBake(clearRequest=false){
+    if(autoSaveBake){
+        if(autoSaveBake.timer)window.clearTimeout(autoSaveBake.timer);
+        autoSaveBake=null;
+    }
+    state.saveBakeActive=false;
+    if(clearRequest){
+        autoSaveRequested=false;
+        if(autoSaveRetryTimer){window.clearTimeout(autoSaveRetryTimer);autoSaveRetryTimer=null;}
+    }
+}
+
+function notePlayerActivity(){
+    lastPlayerActivityAt=Date.now();
+    // The player takes the frame back from an incremental bake; the bake is
+    // discarded at the next slice boundary and restarts in the next quiet
+    // window.
+    if(autoSaveBake)autoSaveBake.cancelled=true;
+}
 function idleLongEnough(){ return Date.now()-lastPlayerActivityAt>=AUTO_SAVE_IDLE_MS; }
+function saveWindowQuiet(){ return !loadInFlight && idleLongEnough() && state.mapPanning!==true; }
 function clearIdleAutoSave(){
     idleAutoSaveRequested=false;
     if(idleAutoSaveTimer){window.clearTimeout(idleAutoSaveTimer);idleAutoSaveTimer=null;}
@@ -1356,12 +1386,110 @@ function requestIdleAutoSave(){
     scheduleIdleAutoSaveCheck(remaining+60);
 }
 
-function autoSaveNow(force=false,urgent=false){
+function scheduleAutoSavePump(delay){
+    if(autoSaveRetryTimer)return;
+    autoSaveRetryTimer=window.setTimeout(()=>{autoSaveRetryTimer=null;pumpAutoSave();},Math.max(0,delay));
+}
+
+// Advances the requested autosave without ever saving inside active play: a
+// bake starts only in a quiet window, and a request that cannot start (minimum
+// gap, recent input, panning map) is polled until the window opens.
+function pumpAutoSave(){
+    if(!autoSaveRequested||autoSaveBake)return;
+    if(!state.hasStarted||!state.activeProfileId||loadInFlight){autoSaveRequested=false;return;}
+    if(Number(state.tick)-lastSavedTick<=UNSAVED_TICK_THRESHOLD){autoSaveRequested=false;return;}
+    const gapRemaining=AUTO_SAVE_MIN_GAP_MS-(Date.now()-lastAutoSaveAt);
+    if(gapRemaining>0){scheduleAutoSavePump(gapRemaining);return;}
+    if(!saveWindowQuiet()){scheduleAutoSavePump(SAVE_BAKE_POLL_MS);return;}
+    startAutoSaveBake();
+}
+
+function startAutoSaveBake(){
+    const generator=openSaveSnapshotBake();
+    autoSaveBake={generator,startedAt:performance.now(),bakeMs:0,slices:0,timer:0,cancelled:false};
+    // Hold the simulation while the slices run so every step reads the same
+    // tick; the camera and the presentation keep running.
+    state.saveBakeActive=true;
+    runAutoSaveBakeSlice();
+}
+
+function runAutoSaveBakeSlice(){
+    const job=autoSaveBake;
+    if(!job)return;
+    job.timer=0;
+    if(job.cancelled||!saveWindowQuiet()||!autoSaveRequested||!state.hasStarted||!state.activeProfileId||loadInFlight){
+        cancelAutoSaveBake();
+        if(autoSaveRequested)scheduleAutoSavePump(SAVE_BAKE_POLL_MS);
+        return;
+    }
+    const sliceStarted=performance.now();
+    try{
+        for(;;){
+            const step=job.generator.next();
+            job.slices+=1;
+            if(step.done){
+                job.bakeMs+=performance.now()-sliceStarted;
+                const snapshot=step.value;
+                const bakeMs=Math.round(job.bakeMs*10)/10;
+                // The commit is synchronous storage work. It must still be a
+                // quiet window with unsaved ticks; otherwise the bake is
+                // discarded and restarted later.
+                if(!saveWindowQuiet()||Number(state.tick)-lastSavedTick<=UNSAVED_TICK_THRESHOLD){
+                    cancelAutoSaveBake();
+                    if(autoSaveRequested)scheduleAutoSavePump(SAVE_BAKE_POLL_MS);
+                    return;
+                }
+                autoSaveBake=null;
+                autoSaveRequested=false;
+                commitAutoSaveSnapshot(snapshot,bakeMs);
+                return;
+            }
+            const used=performance.now()-sliceStarted;
+            if(used>=SAVE_BAKE_SLICE_MS){
+                job.bakeMs+=used;
+                job.timer=window.setTimeout(runAutoSaveBakeSlice,0);
+                return;
+            }
+        }
+    }catch(error){
+        cancelAutoSaveBake();
+        state.lastSaveBakeMs=0;
+        setSaveStatus("AUTOSAVE FAILED · "+error.message,"error");
+    }
+}
+
+function commitAutoSaveSnapshot(snapshot,bakeMs){
+    try{
+        // The frame ledger attributes the completed bake to this frame, like
+        // the synchronous save path does.
+        state.lastSaveBakeMs=bakeMs;
+        const savedAt=writeLocalSave(state.activeProfileId,snapshot);
+        void persistWorldChunks(snapshot,{profileId:state.activeProfileId});
+        lastSavedTick=Number(state.tick)||0;
+        lastSaveAtMs=Date.now();
+        lastSaveLabel=new Date(savedAt).toLocaleTimeString();
+        lastAutoSaveAt=Date.now();
+        unsavedWatchShown=false;
+        setSaveStatus("AUTOSAVED · "+lastSaveLabel,"saved");
+        renderSaveSlots();
+        return true;
+    }catch(error){
+        setSaveStatus("AUTOSAVE FAILED · "+error.message,"error");
+        return false;
+    }finally{
+        state.saveBakeActive=false;
+    }
+}
+
+// Leaving the page or hiding the tab saves unsaved progress at once through
+// the same authority; a manual save calls saveCurrentGame directly.
+function autoSaveNow(urgent=false){
     if(!state.hasStarted||!state.activeProfileId||loadInFlight)return false;
-    if(!force&&!idleLongEnough())return false;
+    if(!urgent&&!saveWindowQuiet())return false;
     const startScreen=document.getElementById("start-screen");
     if(startScreen&&!startScreen.classList.contains("hidden"))return false;
     if(Number(state.tick)-lastSavedTick<=UNSAVED_TICK_THRESHOLD)return false;
+    cancelAutoSaveBake(true);
     try{
         const snapshot=createSaveSnapshot();
         const savedAt=writeLocalSave(state.activeProfileId,snapshot);
@@ -1382,10 +1510,8 @@ function autoSaveNow(force=false,urgent=false){
 
 function requestAutoSave(){
     if(!state.hasStarted||!state.activeProfileId||loadInFlight)return;
-    const remaining=AUTO_SAVE_MIN_GAP_MS-(Date.now()-lastAutoSaveAt);
-    if(remaining<=0){autoSaveNow(true);return;}
-    if(pendingAutoSaveTimer)return;
-    pendingAutoSaveTimer=window.setTimeout(()=>{pendingAutoSaveTimer=null;autoSaveNow(true);},remaining);
+    autoSaveRequested=true;
+    pumpAutoSave();
 }
 
 function startUnsavedWatch(){
@@ -1395,7 +1521,7 @@ function startUnsavedWatch(){
     window.setInterval(()=>{
         if(!state.hasStarted||!state.activeProfileId)return;
         if(Date.now()-lastAutoSaveAt<AUTO_SAVE_INTERVAL_MS)return;
-        autoSaveNow();
+        requestAutoSave();
     },15000);
 }
 
@@ -2035,9 +2161,9 @@ function bindMenu(){
     // The urgent flag starts one atomic IndexedDB transaction synchronously
     // inside the event, so the chunk store receives the same snapshot as the
     // synchronous localStorage save before the document is gone.
-    window.addEventListener("pagehide",()=>{ autoSaveNow(true,true); void flushChunkPersistence(); });
+    window.addEventListener("pagehide",()=>{ autoSaveNow(true); void flushChunkPersistence(); });
     document.addEventListener("visibilitychange",()=>{
-        if(document.visibilityState==="hidden"){ autoSaveNow(true,true); void flushChunkPersistence(); }
+        if(document.visibilityState==="hidden"){ autoSaveNow(true); void flushChunkPersistence(); }
     });
     window.addEventListener("kac:winter-change",()=>{ if(state.hasStarted){ renderUI(); if(state.ctx) drawWorld(); } });
     // The home control recentres the camera on the realm; the canvas has to be

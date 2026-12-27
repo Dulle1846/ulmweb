@@ -138,7 +138,17 @@ export function writeLocalSave(profileId, snapshot) {
     const current = readLocalSave(profileId);
     if (current) {
         const { restoredFromBackup, ...previous } = current;
-        try { writeJson(backupKey(profileId), previous); } catch { /* best-effort backup */ }
+        try {
+            // The readable save of a current-version primary slot is already
+            // the envelope the backup must hold: copying the stored text avoids
+            // parsing and re-serialising a multi-megabyte save on the main
+            // thread. Migrated or recovered saves serialise the normalised
+            // envelope as before.
+            const rawPrimary = restoredFromBackup || current.migratedFrom != null
+                ? null
+                : localStorage.getItem(saveKey(profileId));
+            localStorage.setItem(backupKey(profileId), rawPrimary || JSON.stringify(previous));
+        } catch { /* best-effort backup */ }
     }
     try {
         writeJson(saveKey(profileId), envelope);

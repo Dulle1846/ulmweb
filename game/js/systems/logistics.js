@@ -102,24 +102,27 @@ function walkableCandidates(x, y, maxRadius = 8, limit = 12) {
     for (const entity of state.entities) {
         if (entity && !entity.dead && entity.type === TYPE.VILLAGER) occupied.add(Math.floor(entity.x) + "," + Math.floor(entity.y));
     }
-    for (let radius = 1; radius <= maxRadius; radius++) {
-        for (let oy = -radius; oy <= radius; oy++) {
+    // The twelve-tile cap applies to every profile and to every caller: route
+    // starts read the first four tiles, route ends at most maxEnds (the
+    // carrier rejoin path passes maxEnds: 18 and still receives at most these
+    // twelve collected tiles), and nearestWalkable the first tile. Rings are
+    // appended nearest-first, so stopping the scan as soon as the list reaches
+    // the limit keeps the nearest candidates and never returns more than
+    // twelve (a ring can add up to 16 tiles, so checking only after a whole
+    // ring would overshoot the cap).
+    let full = false;
+    for (let radius = 1; radius <= maxRadius && !full; radius++) {
+        for (let oy = -radius; oy <= radius && !full; oy++) {
             for (let ox = -radius; ox <= radius; ox++) {
                 if (Math.max(Math.abs(ox), Math.abs(oy)) !== radius) continue;
                 const tx = centerX + ox, ty = centerY + oy;
                 if (occupied.has(tx + "," + ty)) continue;
                 if (isWalkable(tx + 0.5, ty + 0.5)) {
                     candidates.push({ x: tx + 0.5, y: ty + 0.5 });
+                    if (candidates.length >= limit) { full = true; break; }
                 }
             }
         }
-        // The twelve-tile cap applies to every profile and to every caller:
-        // route starts read the first four tiles, route ends at most maxEnds
-        // (the carrier rejoin path passes maxEnds: 18 and still receives at
-        // most these twelve collected tiles), and nearestWalkable the first
-        // tile. Rings are appended nearest-first, so stopping once the list
-        // reaches the limit keeps the nearest candidates.
-        if (candidates.length >= limit) break;
     }
     if (!candidates.length) candidates.push({ x: centerX + 0.5, y: centerY + 0.5 });
     return candidates;

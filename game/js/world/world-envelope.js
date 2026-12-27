@@ -184,7 +184,11 @@ function directionKey(key) {
     return parseTileId(key);
 }
 
-export function collectChunkDeltas(snapshot) {
+// Generator form: yields between ledger sections and inside the long tile
+// walks so an automatic save can bake the envelope in bounded slices. The
+// synchronous collectChunkDeltas() drains the same steps, so both paths build
+// exactly the same rows.
+function* collectChunkDeltasSteps(snapshot) {
     const source = snapshot && typeof snapshot === "object" ? snapshot : {};
     const identity = deriveWorldIdentity(source);
     const bounds = identity.legacyBounds;
@@ -212,19 +216,23 @@ export function collectChunkDeltas(snapshot) {
         totalEntries += 1;
     }
 
-    function addTileKeyed(domain, ledger, mapper) {
+    function* addTileKeyedSteps(domain, ledger, mapper) {
         if (!ledger || typeof ledger !== "object" || Array.isArray(ledger)) return;
+        let seen = 0;
         for (const [key, record] of Object.entries(ledger)) {
             const point = directionKey(key);
             if (!point) continue;
             const row = mapper(record, point);
             if (row) add(domain, point.x, point.y, row);
+            if ((++seen & 255) === 0) yield;
         }
     }
 
     // Buildings (raise/destroy), construction sites and fields.
     const entities = Array.isArray(source.entities) ? source.entities : [];
-    for (const entity of entities) {
+    for (let entityIndex = 0; entityIndex < entities.length; entityIndex++) {
+        const entity = entities[entityIndex];
+        if ((entityIndex & 63) === 63) yield;
         if (!entity || typeof entity !== "object" || entity.dead) continue;
         const type = Number(entity.type);
         const tileX = finiteTile(entity.x);
@@ -251,26 +259,26 @@ export function collectChunkDeltas(snapshot) {
 
     // Roads and trade posts stay coordinate ledgers ("x:y"). Bridges keep
     // their explicit structure tag so a reloaded crossing is still a bridge.
-    addTileKeyed("roads", source.roads?.tiles, (tile, point) => {
+    yield* addTileKeyedSteps("roads", source.roads?.tiles, (tile, point) => {
         const row = [point.x, point.y, String(tile?.type || "")];
         if (tile?.structure === "bridge") row.push("bridge");
         return row;
     });
 
     // Vegetation changes: felled / planted trees and succession breaks.
-    addTileKeyed("vegetation", source.treeVegetation?.tiles, (record, point) => [
+    yield* addTileKeyedSteps("vegetation", source.treeVegetation?.tiles, (record, point) => [
         "tree", point.x, point.y,
         Array.isArray(record?.felled) ? record.felled.length : 0,
         Array.isArray(record?.planted) ? record.planted.length : 0,
         Array.isArray(record?.established) ? record.established.length : 0,
     ]);
-    addTileKeyed("vegetation", source.forestSuccession?.tiles, (_record, point) => [
+    yield* addTileKeyedSteps("vegetation", source.forestSuccession?.tiles, (_record, point) => [
         "succession", point.x, point.y,
     ]);
-    addTileKeyed("vegetation", source.forestSuccession?.breaks, (_value, point) => [
+    yield* addTileKeyedSteps("vegetation", source.forestSuccession?.breaks, (_value, point) => [
         "break", point.x, point.y,
     ]);
-    addTileKeyed("vegetation", source.forestSuccession?.drainage, (_value, point) => [
+    yield* addTileKeyedSteps("vegetation", source.forestSuccession?.drainage, (_value, point) => [
         "drain", point.x, point.y,
     ]);
 
@@ -281,7 +289,9 @@ export function collectChunkDeltas(snapshot) {
         for (const kind of ["forest", "stone", "forestCapacity", "stoneCapacity"]) {
             const rows = geography[kind];
             if (!Array.isArray(rows)) continue;
-            for (const row of rows) {
+            for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+                const row = rows[rowIndex];
+                if ((rowIndex & 127) === 127) yield;
                 if (!Array.isArray(row) || row.length !== 2) continue;
                 const index = Math.floor(Number(row[0]));
                 if (!(index >= 0)) continue;
@@ -291,7 +301,7 @@ export function collectChunkDeltas(snapshot) {
             }
         }
     }
-    addTileKeyed("resources", source.geology?.tiles, (record, point) => {
+    yield* addTileKeyedSteps("resources", source.geology?.tiles, (record, point) => {
         const works = record?.works && typeof record.works === "object" ? record.works : null;
         if (works && (works.kind === "mine" || works.kind === "quarry")) {
             return ["works", point.x, point.y, String(works.kind)];
@@ -305,7 +315,7 @@ export function collectChunkDeltas(snapshot) {
     for (const row of regionalRows.resources) add("resources", row[1] * CHUNK_SIZE, row[2] * CHUNK_SIZE, row);
     for (const row of regionalRows.animals) add("animals", row[1] * CHUNK_SIZE, row[2] * CHUNK_SIZE, row);
     for (const row of regionalRows.events) add("events", row[1], row[2], row);
-    addTileKeyed("land", source.geology?.tiles, (record, point) => {
+    yield* addTileKeyedSteps("land", source.geology?.tiles, (record, point) => {
         const works = record?.works && typeof record.works === "object" ? record.works : null;
         if (works && (works.kind === "mine" || works.kind === "quarry")) return null;
         const terrace = record?.terrace?.active ? "terrace" : "reshaped";
@@ -319,14 +329,14 @@ export function collectChunkDeltas(snapshot) {
         ["swampWorks", source.swampWorks], ["mountainWorks", source.mountainWorks],
         ["volcanoWorks", source.volcanoWorks], ["coastWorks", source.coastWorks],
     ]) {
-        addTileKeyed("land", ledger?.tiles, (_record, point) => [name, point.x, point.y]);
+        yield* addTileKeyedSteps("land", ledger?.tiles, (_record, point) => [name, point.x, point.y]);
     }
 
     // Water: drained/restored tiles with their explicit work ids. The lake
     // ledger (water.lakes) is keyed by hydrology lake id, not by tile, so it
     // stays in the snapshot water block and is not a chunk delta. Flood/surge
     // events and water history rows carry tile coordinates (see events below).
-    addTileKeyed("water", source.water?.tiles, (tile, point) => {
+    yield* addTileKeyedSteps("water", source.water?.tiles, (tile, point) => {
         const works = tile?.works && typeof tile.works === "object" && !Array.isArray(tile.works)
             ? Object.keys(tile.works).sort().join(",") : "";
         return ["water", point.x, point.y, tile?.drained ? 1 : 0, tile?.restored ? 1 : 0, works];
@@ -466,19 +476,27 @@ export function collectChunkDeltas(snapshot) {
 
     // Deterministic ordering inside every chunk so equal worlds always hash
     // equally, independent of insertion order.
+    // Sort by the canonical text of each row. The canonical text is computed
+    // once per row instead of on every comparison; the comparator itself only
+    // ever compared those two strings, so the order is identical (the sort is
+    // stable for equal keys, exactly like the previous comparator returned 0).
+    let sortedChunks = 0;
     for (const entry of map.values()) {
         for (const domain of CHUNK_DELTA_DOMAINS) {
             const rows = entry.deltas[domain].filter(row => Array.isArray(row));
-            rows.sort((a, b) => {
-                const left = canonicalJson(a), right = canonicalJson(b);
-                return left < right ? -1 : left > right ? 1 : 0;
-            });
-            entry.deltas[domain] = rows;
+            const keyed = rows.map(row => [canonicalJson(row), row]);
+            keyed.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+            entry.deltas[domain] = keyed.map(pair => pair[1]);
         }
         entry.entries = CHUNK_DELTA_DOMAINS.reduce((sum, domain) => sum + entry.deltas[domain].length, 0);
+        if ((++sortedChunks & 15) === 15) yield;
     }
 
     return { identity, map, totalEntries };
+}
+
+export function collectChunkDeltas(snapshot) {
+    return drainEnvelopeSteps(collectChunkDeltasSteps(snapshot));
 }
 
 // ── discovery state ────────────────────────────────────────────
@@ -486,13 +504,15 @@ export function collectChunkDeltas(snapshot) {
 // Returns per-chunk exploration data:
 //  - bits: frontier 1,024-bit bitset hex per frontier chunk (authority: frontier)
 //  - tiles: count of explored legacy-grid tiles inside each finite-region chunk
-export function collectChunkDiscovery(snapshot) {
+function* collectChunkDiscoverySteps(snapshot) {
     const bits = new Map();
     const tiles = new Map();
     const frontier = snapshot?.frontier;
     if (frontier && typeof frontier === "object" && !Array.isArray(frontier)) {
         if (Array.isArray(frontier.exploredChunks)) {
-            for (const entry of frontier.exploredChunks) {
+            for (let exploredIndex = 0; exploredIndex < frontier.exploredChunks.length; exploredIndex++) {
+                if ((exploredIndex & 255) === 255) yield;
+                const entry = frontier.exploredChunks[exploredIndex];
                 const cx = Math.floor(Number(entry?.cx)), cy = Math.floor(Number(entry?.cy));
                 if (!isChunkCoordinate(cx, cy)) continue;
                 const decoded = decodeFrontierChunkBits(entry?.bits);
@@ -518,6 +538,7 @@ export function collectChunkDiscovery(snapshot) {
     if (Array.isArray(explored) && explored.length) {
         const height = Array.isArray(explored[0]) ? explored[0].length : 0;
         for (let x = 0; x < explored.length; x++) {
+            if ((x & 15) === 15) yield;
             const column = explored[x];
             if (!Array.isArray(column)) continue;
             for (let y = 0; y < Math.min(height, column.length); y++) {
@@ -532,6 +553,16 @@ export function collectChunkDiscovery(snapshot) {
     return { bits, tiles };
 }
 
+export function collectChunkDiscovery(snapshot) {
+    return drainEnvelopeSteps(collectChunkDiscoverySteps(snapshot));
+}
+
+function drainEnvelopeSteps(generator) {
+    let step = generator.next();
+    while (!step.done) step = generator.next();
+    return step.value;
+}
+
 // ── envelope build / validate / migrate ────────────────────────
 
 function sortedChunkIndex(entries) {
@@ -544,19 +575,20 @@ function indexHashOf(chunkIndex) {
     ]));
 }
 
-export function buildWorldEnvelope(snapshot) {
+export function* buildWorldEnvelopeSteps(snapshot) {
     if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
         throw new WorldEnvelopeError("A world envelope needs a realm snapshot.", { code: "INVALID_SNAPSHOT" });
     }
-    const { identity, map, totalEntries } = collectChunkDeltas(snapshot);
-    const discovery = collectChunkDiscovery(snapshot);
+    const { identity, map, totalEntries } = yield* collectChunkDeltasSteps(snapshot);
+    const discovery = yield* collectChunkDiscoverySteps(snapshot);
     const discoveredKeys = new Set([...discovery.bits.keys(), ...discovery.tiles.keys()]);
     const keys = new Set([...map.keys(), ...discoveredKeys]);
     if (keys.size > CHUNK_INDEX_LIMIT) throw new WorldEnvelopeLimitError(keys.size, CHUNK_INDEX_LIMIT);
 
     const chunkIndex = [];
-    let withDeltas = 0, discovered = 0, deltaEntries = 0;
+    let withDeltas = 0, discovered = 0, deltaEntries = 0, indexedChunks = 0;
     for (const key of keys) {
+        if ((++indexedChunks & 3) === 0) yield;
         const entry = map.get(key);
         const cx = entry ? entry.cx : Number(key.split(",")[0]);
         const cy = entry ? entry.cy : Number(key.split(",")[1]);
@@ -600,6 +632,12 @@ export function buildWorldEnvelope(snapshot) {
         indexHash: indexHashOf(chunkIndex),
         totalEntries,
     };
+}
+
+// Synchronous build for every caller that holds the complete snapshot body.
+// Drains the same steps as the incremental automatic save.
+export function buildWorldEnvelope(snapshot) {
+    return drainEnvelopeSteps(buildWorldEnvelopeSteps(snapshot));
 }
 
 // Schema 17 and older saves had no envelope. The migration derives the index
