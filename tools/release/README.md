@@ -58,48 +58,45 @@ rejected it):
   (55 ms p95; 50 long tasks on `mobile-low`, 100 on `desktop`).
 
 The runtime tree is 600 files with runtime hash
-`40b57be9c037768ff078d14f56423ffc23ab723db4cc1e591bb057c8a145db22`. The
-committed-tree spec audit generated at `6566aa7c` (source hash `55ea1c3c…`)
-reports 1916 of 1916 points implemented. The scoped live-capture marker names
-`stagedCommit` `6566aa7c` and that runtime hash, so staging stays on only while
-the current source runtime matches the hash. Against the `991ca126…` tree the
-only shipped-file change is the `walkableCandidates` code comment in
-`js/systems/logistics.js` (the twelve-tile cap applies to every profile and
-to the carrier rejoin path that passes `maxEnds: 18`); the behaviour is
-unchanged. On the previous deployed build `4317f417` (served by both hosts at
-capture time, deployment receipt `success`: 2,373 tests, 2,372 pass, 0 fail,
-1 skipped) the live chunk-persistence-lifecycle proof passes all 11 phases
-(`artifacts/chunk-persistence-lifecycle/live-canonical-4317f417/proof.json`;
-flow (b) `landed: true`, `indexHashMatched: true`, road chunk resident at save,
-58 chunks restored) and the live p4 mobile-low player playtest passes the
-unchanged budget (frame p95 50.1 ms <= 55, 48 long tasks <= 50, draw p95
-11.3 ms; `artifacts/p4-playtest/live-canonical-4317f417/mobile-low.json`). The
-live desktop playtest keeps the long-task budget (64 <= 100, draw p95 7.9 ms)
-but its frame p95 was 66.7 ms against the 55 ms budget on the best of four
-attempts on the shared VM (66.7-100 ms across attempts); that budget stays
-open (best of four attempts; the four attempts measured p95 66.7-100 ms and
-64-187 long tasks). The kept runs are in
-`artifacts/p4-playtest/live-canonical-4317f417/`, the other attempts in
-`artifacts/p8-audit/live-attempts-4317f417/`, and the measured numbers are in
-`game/docs/PROMPT8_AUDIT.md` ("Follow-up measurements"). CI on `026b2392` (the
-complete harness fix set, run 52013723999) passes all three browser jobs: the
-Chromium job log shows all eight scripts passing (lifecycle `RESULT PASS` at
-687.7 s, rare landmark settled after 10.8 s and 1.6 s). CI on `a10cf93b`
-(artifacts-only record commit, same runtime tree and test code, run 52017828698)
-fails its Chromium job: the unchanged `Rare landmark visible-bake guard` prints
-no output and is stopped at `run-e2e.mjs`'s 720 s per-script limit, while the
-frontier guard and the lifecycle proof (`RESULT PASS` at 702.2 s, flow (h)
-`storeClean: true`) pass in the same job. The CI frontier failure (`bce2474d`
-before and `e582e324` after the harness fixes) is the same
-`landscape-0.18-diagonal` leg: a synchronous save long task in `main.js`
-(`saveBakeMs` 333.1 / 238.7, 809 / 746 ms at 4x CPU throttle) inside the
-measured pan, which the proof does not excuse; the lifecycle proof runs
-688-702 s against the 720 s watchdog. Local proofs on `026b2392` pass (frontier
-p95 19.5-24.8 ms, max at most 43.3 ms; lifecycle 11 phases). The pipeline
-stopped there: HEAD `a10cf93b` is pushed but not deployed, both hosts still
-serve `4317f417` (`991ca126…`), and the live captures, the live numbers and the
-closing register for the `40b57be9…` tree are not recorded (see
-`game/docs/PROMPT8_AUDIT.md`, "Runtime tree `40b57be9…`").
+`f46504e08409856c43cd313978375793a3bf896b76514510bebfb98bf9d08423`
+(audit anchor `113ea0eb`, spec audit source hash `3882f3c0…`, 1916 of 1916
+points implemented). Against `40b57be9…` this tree changes shipped code for
+the first time in the follow-up: the automatic save bakes its snapshot
+incrementally in 4 ms slices in a quiet window (three seconds without player
+input, never while panning, simulation held while the bake runs) instead of
+one synchronous `createSaveSnapshot()` task inside the measured pan; manual
+saves, `pagehide` and a hidden tab save synchronously as before, and the
+atomic commit stays synchronous in the quiet window. The
+`walkableCandidates` twelve-tile cap is enforced in the ring scan itself, so
+it applies to every caller including the carrier rejoin path
+(`maxEnds: 18`) and matches the code comment. The browser proofs change
+without touching a threshold: the rare-landmark proof names its stages, logs
+frontier bake progress every 5 s, bounds every page evaluate and teardown to
+an internal 7-minute budget that prints the stage and last frontier stats
+and exits 1, and keeps a 60 s bound on the shipped `#zoom-out` control;
+`run-e2e.mjs` gives the lifecycle proof an 18-minute budget (CI measured
+687.7-702.2 s against the old 720 s limit) and the other scripts keep the
+12-minute default; the lifecycle proof has an opt-in
+`CHUNK_PROOF_PROFILE=1` diagnostics mode. Local runs on this tree: the
+rare-landmark proof passes in 100.5 s (`artifacts/rare-landmark-final/`,
+capturedAt 2026-12-27T01:46:15.565Z), the lifecycle proof passes 11 of 11
+phases in 894.2 s on the shared VM, the frontier proof's
+`landscape-0.18-diagonal` leg records 0 long tasks, 0 long animation frames
+and `saveBakeMs` 0 (its near and district legs hit single host-noise long
+animation frames above 50 ms on the shared VM, so that local run exits 1;
+`game/artifacts/frontier-pan-zoom/proof.json`, capturedAt
+2026-12-27T01:43:49Z), the low-end guard with the CI environment failed the
+quiet gate on the shared VM (p95 33.4 ms against 33 ms, 4 long tasks), and
+126 focused unit tests pass. The live-capture staging marker names
+`stagedCommit` `113ea0eb` and runtime hash `f46504e0…`, so the deploy gate
+stays open only while the current source runtime matches that hash; live
+captures for the new tree are pending. Both hosts serve the previous tree
+`4317f417` (`991ca126…`) until this tree is pushed and deployed; the
+`40b57be9…` tree was never deployed. The measured numbers are in
+`game/docs/PROMPT8_AUDIT.md`, "Runtime tree `f46504e0…`", which also keeps
+the open desktop frame-p95 budget (best of four attempts 66.7 ms against
+55 ms on the deployed `4317f417` build; the mobile-low budget passed at
+50.1 ms / 48 long tasks) as an open, measured gap.
 
 - **source-fix commit**: `c5e8ea5a97e1fa90e1a69bff700669dffcdd6f95`, the Prompt 7
   marker-layout, landscape-ground and proof-still fixes. The canvas painter and

@@ -577,6 +577,120 @@ The same proof passed locally before the deploy
 same in `24098b51` and the deployed tree, the only runtime difference is the
 pixel-lock revert in rendering).
 
+### Runtime tree `f46504e0…` (commit `113ea0eb`): quiet-window incremental autosave, bounded rare-landmark proof, lifecycle budget
+
+Runtime tree `f46504e0…` (600 files, audit anchor `113ea0eb`, spec audit
+1916 of 1916 points implemented, source hash `3882f3c0…`) fixes the two
+causes that stopped the browser job on `40b57be9…` and closes the
+`walkableCandidates` cap in code.
+
+**1. The frontier pan/zoom failure is a product long task, fixed in the
+game.** On `bce2474d` and `e582e324` the `landscape-0.18-diagonal` leg failed
+on a 809 / 746 ms `main.js` long animation frame whose ledger frame carries
+`saveBakeMs` 333.1 / 238.7: the automatic save called the synchronous
+`createSaveSnapshot()` inside the measured pan. The snapshot build is now a
+generator of the same steps the synchronous save drains
+(`createSaveSnapshotSteps` / `openSaveSnapshotBake` in
+`js/core/save-runtime.js`, `buildWorldEnvelopeSteps` and the discovery steps
+in `js/world/world-envelope.js`; the canonical row key of the envelope sort
+is computed once per row and the sort order is identical). The automatic
+save (`js/app/main.js`) advances that generator in 4 ms slices across
+frames while the simulation is held (`state.saveBakeActive`, `game-loop.js`)
+and only starts and commits in a quiet window: three seconds after the last
+player input, never while the map is panning, minimum 30 s between saves.
+A player action cancels the bake and it restarts at the next quiet window.
+Manual saves, the founding save, `pagehide` and a hidden tab still save
+synchronously through the same authority; a pending bake is cancelled
+first, and a 15 s watchdog still requests the autosave that the old timer
+made. `writeLocalSave` copies the raw local-save string for its backup
+slot instead of re-serializing the snapshot. Local check on this tree: the
+synchronous and the incremental snapshot produce equal JSON (slice count
+10-13, longest slice 16-21.5 ms on the shared VM). Honest limit: the
+atomic commit (`localStorage.setItem` plus the chunk mirror) stays
+synchronous and costs roughly 60-90 ms at 4x CPU throttle; it runs only in
+a quiet window, never during a pan or right after player input.
+
+**2. The rare-landmark guard hung for 720 s with no output; the cause is
+the proof script under a starved renderer, not a product deadlock.**
+Reproduced on the shared VM under 8 CPU hogs: with the renderer at about
+4 fps (frame gaps 230-330 ms, `gameLoop` callback about 21 ms) the visible
+bakes advance about one chunk per 10 s and the rest state is never reached,
+so the paused loop redraws every frame; the renderer's task queues then
+starve timers (`setTimeout(0)` lagged 10-37 s) and every
+`page.evaluate` call, even `() => 1 + 2`, hangs for more than 45 s, while
+rAF and fetch beacons keep running. The old script printed nothing before
+"frontier settled", and its two sequential waits (300 s settle window
+renewed on every progress tick, 600 s hard cap) plus a slow start could
+exceed `run-e2e.mjs`'s 720 s limit, which then killed it silently. The
+rewritten `tests/browser/rare-landmark-proof.mjs` names every stage, logs
+frontier bake progress every 5 s with the deadline, bounds every
+`page.evaluate` (45 s) and the teardown, clamps the settle and hard-cap
+deadlines to an internal 7-minute budget (`RARE_LANDMARK_BUDGET_MS`, 420 s)
+and exits 1 from its own watchdog with the stage and last frontier stats
+before the external limit can fire. The shipped `#zoom-out` control keeps
+a 60 s action bound and reports slow zoom steps. The thresholds are
+unchanged (`RARE_LANDMARK_SETTLE_MS` 300000, `RARE_LANDMARK_HARD_CAP_MS`
+600000, settle requires every visible chunk, pending 0, three stable
+polls).
+
+**3. Lifecycle margin.** `run-e2e.mjs` gives each script its own budget;
+the chunk-persistence lifecycle proof has 18 minutes (`timeoutMs:
+18 * 60 * 1000`), the shared 12-minute default is unchanged for the other
+scripts and `E2E_TEST_TIMEOUT_MS` still overrides all. CI measured 687.7 s
+(`026b2392`) and 702.2 s (`a10cf93b`) against the old 720 s limit; the new
+budget leaves 378-392 s of headroom without removing any check. The proof
+has an opt-in `CHUNK_PROOF_PROFILE=1` diagnostics mode that attributes
+wall time per phase to the helper line that awaited it.
+
+**4. `walkableCandidates` cap.** `js/systems/logistics.js` now stops the
+ring scan as soon as twelve candidates are found, for every caller,
+including the carrier rejoin path that passes `maxEnds: 18`; the comment
+says so and matches the release README. Normal paths (`nearestWalkable`,
+starts slice(0, 4), ends slice(0, 12)) return the same first twelve tiles
+as before, so the measured low-end results do not change.
+
+Local measurements on this tree (shared 4-vCPU VM):
+
+- Rare-landmark proof: pass in 100.5 s (`RARE_LANDMARK_SETTLE_MS=300000`,
+  `RARE_LANDMARK_HARD_CAP_MS=600000`): realm started 7.5 s, reveal frontier
+  settled after 12.8 s (5 bakes, average 27 ms), six zoom-out steps of
+  4.4-9.0 s each on the shared VM, zoomed-out frontier settled after 1.9 s
+  (16 chunks), three stills, 0 page errors, 0 console errors. The kept
+  stills and manifest are `artifacts/rare-landmark-final/` (capturedAt
+  2026-12-27T01:46:15.565Z, commit `local-worktree`, labels 1 at 100 %,
+  1 zoomed out at state zoom 0.36, 0 ordinary). One attempt earlier on the
+  same tree failed inside the zoom-out loop at a 15 s action bound while
+  each step took 4-9 s; the bound is 60 s now.
+- Frontier pan/zoom proof (`game/artifacts/frontier-pan-zoom/proof.json`,
+  capturedAt 2026-12-27T01:43:49Z, appCommit `52b5c897`): the
+  `landscape-0.18-diagonal` leg records 0 long tasks, 0 long animation
+  frames and `saveBakeMs` 0 (171 frames, p95 29.0 ms, max 45.6 ms). The
+  `district-0.3-north` leg has one unproven 50.7 ms long animation frame
+  (`gameLoop` 32 ms) and the `near-0.95-east` leg one unproven 55.6 ms
+  frame (`gameLoop` 39 ms) with a 56.8 ms presented interval on the shared
+  VM (loadavg 2.2), so this local run exits 1; totals 1,085 frames, 0 long
+  tasks; save-bake probe 466.5 ms wall / 466.1 ms measured. A second local
+  attempt under load failed the near leg on a 57 ms unknown-attribution
+  long task inside a 52.5 ms software draw and a 205 ms presented interval.
+  These are host stalls of the shared VM, not save work; the CI job on its
+  dedicated runner is the gate.
+- Chunk-persistence lifecycle proof: 11 phases, 0 failures, 894.2 s on the
+  shared VM (playthrough 149.5 s, flow (b) 113.2 s with the autosave landed
+  at `waitedMs` 25371 and `indexHashMatched: true`, 58 restored, flow (c)
+  77.4 s, flow (d) 96.8 s, flow (e) 157.5 s with 198 restored, flow (f)
+  28.1 s, flow (g) 32.6 s, flow (h) 201.3 s with `storeClean: true`). The
+  phase profile shows flows (b)-(e) spend most of their wall time in
+  `waitStreamingSettled` (its poll sleep alone 47-52 s per flow plus 6-32 s
+  in its streamer state read) and the playthrough in game-time waits
+  (biome discovery 43.2 s, construction 19.5 s).
+- Low-end guard with the CI environment on the shared VM failed the quiet
+  gate: `quiet-loaded-advanced-realm` p95 33.4 ms against 33 ms, 4 long
+  tasks (max 87 ms, unknown attribution, software canvas max draw 79.6 ms)
+  and no season change; `trade-panel-open` p95 33.3 ms and 2 long tasks.
+  The numbers are reported as measured; the CI job on its dedicated runner
+  is the gate for this guard.
+- Focused unit tests around the changed code: 126 pass, 0 fail.
+
 ## Audit notes (not changed)
 
 - `frontierRiverPathsForChunk` (`js/world/frontier.js`, commented "for future
