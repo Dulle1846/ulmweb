@@ -6,7 +6,7 @@ const NOOP_PHASE = () => {};
 import { WORLD_W, WORLD_H, CELL } from '../../core/config.js';
 import { state } from '../../core/state.js';
 import { waterDetailVisibleForCell } from './water-detail.js';
-import { isLowEndPan, isLowEndRenderProfile, isLowEndThriftView, isWeakPan } from '../weak-pan.js';
+import { isLowEndPan, isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
 import { drawTabletopStripFinish } from './tabletop-finish.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
@@ -574,7 +574,7 @@ export function drawTerrain(ctx) {
         // marker layout was 336 ms of main-thread work in the 4x low-end pan
         // profile; like the hazard marks and water motion it returns on the
         // settled frame.
-        if (!lowEndPan && !isLowEndThriftView()) drawWorldContentMarkers(ctx, zoom, cam, canvas);
+        if (!lowEndPan) drawWorldContentMarkers(ctx, zoom, cam, canvas);
         return;
     }
 
@@ -620,7 +620,7 @@ export function drawTerrain(ctx) {
         if (drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
             drawFrontierFog(ctx, zoom, cam, canvas);
         }
-        if (!lowEndPan && !isLowEndThriftView()) drawWorldContentMarkers(ctx, zoom, cam, canvas);
+        if (!lowEndPan) drawWorldContentMarkers(ctx, zoom, cam, canvas);
         return;
     }
     setTerrainLayerVisible(state.terrainCanvasEl, false);
@@ -645,7 +645,7 @@ export function drawTerrain(ctx) {
     if (viewsFrontier && drawFrontierRareAccents(ctx, zoom, cam, canvas)) {
         drawFrontierFog(ctx, zoom, cam, canvas);
     }
-    if (viewsFrontier && !lowEndPan && !isLowEndThriftView()) drawWorldContentMarkers(ctx, zoom, cam, canvas);
+    if (viewsFrontier && !lowEndPan) drawWorldContentMarkers(ctx, zoom, cam, canvas);
 }
 
 // Seasonal land tint over the baked colour field. The base raster is authored
