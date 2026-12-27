@@ -32,6 +32,7 @@ import { settleOpeningMuster, warmMilitaryCaches } from "../systems/military.js"
 import { warmVillagerPaths } from "../simulation/villagers.js";
 import { startGameLoop } from "./game-loop.js";
 import { centerCamera,resize,clampCamera,setRenderScale } from "../presentation/camera.js";
+import { isLowEndRenderProfile } from "../presentation/weak-pan.js";
 import { drawTerrain, isTerrainDetailSettled } from "../presentation/rendering/terrain.js";
 import { drawWorld } from "../presentation/rendering/renderer.js";
 import { setupInput } from "../presentation/input.js";
@@ -139,8 +140,11 @@ function scenarioStoreText(definition){
 function scenarioById(id){return SCENARIO_PRESETS[id]||dataPackScenarios.find(entry=>entry.id===id)||customScenarios.find(entry=>entry.id===id)||SCENARIO_PRESETS["free-realm"];}
 let lastForestPresentationKey="";
 function applyPerformanceModeClass(){
-    const lowEnd=settings.forestPerformance===true || (Number(settings.renderScale)||1)<0.85;
-    document.documentElement.classList.toggle("ui-performance-mode",lowEnd);
+    // The low-end presentation class follows the same profile as the renderer:
+    // reduced quality preset, Performance mode, or the adaptive interaction
+    // raster of a weak high-DPR device. camera.js syncs the class when the rest
+    // promotion swaps the raster density.
+    document.documentElement.classList.toggle("ui-performance-mode",isLowEndRenderProfile());
 }
 function applyInterfaceSettings(){
     const previousForestKey=lastForestPresentationKey;

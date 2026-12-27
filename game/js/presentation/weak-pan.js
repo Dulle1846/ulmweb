@@ -33,12 +33,33 @@ export function isLowEndThriftView() {
     return isLowEndRenderProfile() && state.restSharp !== true;
 }
 
+// Adaptive interaction raster: a weak device (four or fewer hardware threads
+// or very little memory) on a high-DPR display at a full-quality setting
+// interacts at CSS density; camera.js caps the backing there and the game
+// loop promotes it to the device density when the view rests. While the capped
+// raster is active the low-end thrift path owns the moving frames; the
+// promoted rest raster clears the flag again so a settled still draws the full
+// atmosphere, daylight and detail passes.
+export function isAdaptiveInteractionRaster() {
+    const requested = Number(state.settings?.renderScale);
+    if (!(Number.isFinite(requested) && requested > 0.85)) return false;
+    const full = Math.min(2, Math.max(1, Number(globalThis.devicePixelRatio) || 1));
+    if (!(full > 1.0001)) return false;
+    const nav = globalThis.navigator || {};
+    const cores = Number(nav.hardwareConcurrency) || 8;
+    const memory = Number(nav.deviceMemory) || 8;
+    if (!(cores <= 4 || memory <= 2)) return false;
+    return (Number(state.renderScale) || 1) < full - 0.005;
+}
+
 // The shipped low-end presentation profile. A reduced backing scale (70% or
-// less) or the player's Performance mode opts out of full-screen atmosphere
-// passes that force a software compositor to blend the whole frame.
+// less), the player's Performance mode or the adaptive interaction raster of a
+// weak high-DPR device opts out of full-screen atmosphere passes that force a
+// software compositor to blend the whole frame.
 export function isLowEndRenderProfile() {
     const settingScale = Number(state.settings?.renderScale);
     return state.settings?.forestPerformance === true
         || (Number.isFinite(settingScale) && settingScale > 0 && settingScale < 0.85)
-        || (Number(state.renderScale) || 1) < 0.85;
+        || (Number(state.renderScale) || 1) < 0.85
+        || isAdaptiveInteractionRaster();
 }

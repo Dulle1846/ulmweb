@@ -1760,6 +1760,7 @@ if (summary && !stagingActive) {
     validateFrontierPlayerProof(summary);
     validateLiveP4Playtests(summary);
     validateChunkPersistenceLifecycle(summary);
+    validateDesktopLowEndGate(summary);
 
     // The evidence commit is the single commit that adds this release's live
     // artifact set. summary.evidenceCommit and summary.auditRecordCommit must
@@ -2860,6 +2861,141 @@ function validateFrontierPlayerProof(summary) {
 // named as sharing the runtime tree must have its tree hashes in the artifact
 // and match HEAD and the live proof commit. This keeps a prose-only correction
 // from drifting away from the repository and the artifact.
+// The desktop low-end player action gate: a real CI run of the P4 player
+// playthrough in a desktop context at 600x900 CSS px, DPR 2, 4x CPU throttle,
+// software canvas and the published default settings, judged by the unchanged
+// 55 ms / 50 long-task budget during real player actions. The summary block
+// mirrors the committed gate artifact and the observed CI run that produced it.
+function validateDesktopLowEndGate(summary) {
+    const label = "summary.desktopLowEndGate";
+    const block = summary.desktopLowEndGate;
+    if (!block || typeof block !== "object") {
+        fail(`${label} is missing`);
+        return;
+    }
+    if (block.gate !== "desktop-low-end-gate") fail(`${label}.gate must be desktop-low-end-gate`);
+    if (JSON.stringify(block.budget) !== JSON.stringify({ p95Ms: 55, longTasks: 50 })) {
+        fail(`${label}.budget is not the unchanged 55 ms / 50 long-task budget`);
+    }
+    if (!Number.isFinite(Date.parse(String(block.generatedAt || "")))) fail(`${label}.generatedAt must be a real timestamp`);
+    const artifactRel = "artifacts/desktop-low-end-gate.json";
+    if (block.artifact !== artifactRel) fail(`${label}.artifact must be ${artifactRel}`);
+    const artifact = requireFile(resolve(ROOT, artifactRel), `${label} artifact`) ? readJson(resolve(ROOT, artifactRel), `${label} artifact`) : null;
+    if (artifact) {
+        if (artifact.schemaVersion !== 1 || artifact.proof !== "desktop-low-end-gate") fail(`${label} artifact has the wrong proof kind`);
+        if (artifact.ok !== true || artifact.gate?.ok !== true || (artifact.gate?.failures || []).length || (artifact.failures || []).length) {
+            fail(`${label} artifact must be a green gate with no failures`);
+        }
+        if (JSON.stringify(artifact.budget) !== JSON.stringify({ p95Ms: 55, longTasks: 50 })) {
+            fail(`${label} artifact budget is not the unchanged 55 ms / 50 long-task budget`);
+        }
+        const profile = artifact.profile || {};
+        if (profile.name !== "desktop-low" || profile.context !== "desktop") fail(`${label} artifact must run in the desktop-low desktop context`);
+        if (Number(profile.viewport?.width) !== 600 || Number(profile.viewport?.height) !== 900) fail(`${label} artifact viewport must be 600x900 CSS pixels`);
+        if (Number(profile.dpr) !== 2) fail(`${label} artifact DPR must be 2`);
+        if (Number(profile.cpuThrottle) !== 4) fail(`${label} artifact CPU throttle must be 4x`);
+        if (profile.softwareCanvas !== true) fail(`${label} artifact must use the software canvas`);
+        if (Number(profile.renderScaleSetting) !== 100 || profile.settings !== "published-default") fail(`${label} artifact must run with the published default settings`);
+        const observed = profile.observedSettings || {};
+        if (Number(observed.renderScale) !== 1 || Number(observed.effectiveRenderScale) !== 1 || Number(observed.frameLimit) !== 60 || observed.forestPerformance !== false) {
+            fail(`${label} artifact observed settings are not the published defaults (renderScale 1 with the adaptive CSS-density 1x interaction raster on the low-end device class at DPR 2, frameLimit 60, forestPerformance false): ${JSON.stringify(observed)}`);
+        }
+        const measurement = artifact.measurement || {};
+        const frames = Number(measurement.frames);
+        const p95 = Number(measurement.frameP95Ms);
+        const longTasks = Number(measurement.longTasks);
+        if (!(Number.isFinite(frames) && frames >= 120)) fail(`${label} artifact recorded too few frames (${measurement.frames})`);
+        if (!(Number.isFinite(p95) && p95 >= 0 && p95 <= 55)) fail(`${label} artifact frame p95 ${measurement.frameP95Ms} ms exceeds the 55 ms budget`);
+        if (!(Number.isInteger(longTasks) && longTasks >= 0 && longTasks <= 50)) fail(`${label} artifact long tasks ${measurement.longTasks} exceed the 50 long-task budget`);
+        if (!(Number.isFinite(Number(measurement.longTaskMaxMs)) && Number(measurement.longTaskMaxMs) >= 0)) fail(`${label} artifact is missing its longest long-task duration`);
+        const marks = Array.isArray(measurement.marks) ? measurement.marks : [];
+        if (marks.length !== 4 || marks.some(mark => !(Number(mark.movedTiles) > 20))) {
+            fail(`${label} artifact must record four real player travel legs with camera movement: ${JSON.stringify(marks)}`);
+        }
+        if (!Array.isArray(artifact.screenshots) || artifact.screenshots.length < 7) fail(`${label} artifact must list its player-view stills`);
+        for (const shot of artifact.screenshots || []) {
+            if (!/^artifacts\/desktop-low-end-gate\/[^/]+\.png$/.test(String(shot))) fail(`${label} screenshot path ${shot} is not under artifacts/desktop-low-end-gate/`);
+            else requireFile(resolve(ROOT, shot), `${label} screenshot ${shot}`);
+        }
+        if (artifact.proofFile !== "artifacts/desktop-low-end-gate/desktop-low.json") fail(`${label} artifact proofFile must name the committed playtest proof`);
+        else {
+            const proofPath = resolve(ROOT, artifact.proofFile);
+            if (requireFile(proofPath, `${label} proof`)) {
+                const proof = readJson(proofPath, `${label} proof`);
+                if (proof?.proof !== "p4-player-playtest" || proof?.scenario !== "desktop-low" || proof?.ok !== true) {
+                    fail(`${label} playtest proof must be a passing desktop-low p4-player-playtest`);
+                }
+                if (String(proof?.appCommit || "").toLowerCase() !== String(artifact.commit || "").toLowerCase()) {
+                    fail(`${label} playtest proof commit does not match the gate artifact commit`);
+                }
+            }
+        }
+        const controls = artifact.negativeControls || {};
+        for (const key of ["atBudgetAccepted", "underBudgetAccepted", "overP95Rejected", "overLongTasksRejected", "tooFewFramesRejected", "missingMetricsRejected"]) {
+            if (controls[key] !== true) fail(`${label} artifact negative control ${key} must be true`);
+        }
+        if (!Array.isArray(controls.overP95Failures) || !controls.overP95Failures.some(line => /66\.7 ms/.test(String(line)) && /55 ms budget/.test(String(line)))) {
+            fail(`${label} artifact must record that the 66.7 ms frame p95 is rejected by the 55 ms budget`);
+        }
+        if (!Array.isArray(controls.overLongTasksFailures) || !controls.overLongTasksFailures.some(line => /51 long tasks/.test(String(line)) && /50 long-task budget/.test(String(line)))) {
+            fail(`${label} artifact must record that 51 long tasks are rejected by the 50 long-task budget`);
+        }
+        if (Number(block.frames) !== frames) fail(`${label}.frames does not match its artifact`);
+        if (Number(block.p95Ms) !== p95) fail(`${label}.p95Ms does not match its artifact`);
+        if (Number(block.longTasks) !== longTasks) fail(`${label}.longTasks does not match its artifact`);
+        if (block.proof !== artifact.proofFile) fail(`${label}.proof does not match its artifact`);
+        if (JSON.stringify(block.negativeControls) !== JSON.stringify(artifact.negativeControls)) fail(`${label}.negativeControls does not match its artifact`);
+    }
+
+    // The CI record names the real Game Browser E2E run at a commit whose
+    // runtime tree is identical to the measured runtime.
+    const ci = block.ciRun;
+    const ciRecord = requireFile(resolve(ROOT, "artifacts/desktop-low-end-gate-ci.json"), `${label} CI record`)
+        ? readJson(resolve(ROOT, "artifacts/desktop-low-end-gate-ci.json"), `${label} CI record`) : null;
+    if (!ci || typeof ci !== "object") {
+        fail(`${label}.ciRun is missing`);
+    } else {
+        const runId = Number(ci.runId);
+        if (!(Number.isInteger(runId) && runId > 0)) fail(`${label}.ciRun.runId must be a real workflow run id`);
+        if (ci.workflow !== "Game Browser E2E") fail(`${label}.ciRun.workflow must be Game Browser E2E`);
+        if (ci.conclusion !== "success") fail(`${label}.ciRun.conclusion must be success`);
+        const commit = String(ci.commit || "").toLowerCase();
+        if (!/^[0-9a-f]{40}$/.test(commit)) fail(`${label}.ciRun.commit must be a full commit hash`);
+        if (ci.url !== `https://github.com/Dulle1846/ulmweb/actions/runs/${runId}`) fail(`${label}.ciRun.url must name workflow run ${runId}`);
+        if (!(Number.isInteger(Number(ci.browserJobId)) && Number(ci.browserJobId) > 0)) fail(`${label}.ciRun.browserJobId must name the browser-e2e job`);
+        if (!(Number.isInteger(Number(ci.lowEndJobId)) && Number(ci.lowEndJobId) > 0)) fail(`${label}.ciRun.lowEndJobId must name the low-end-performance job`);
+        if (!/^[0-9a-f]{40}$/.test(commit)) fail(`${label}.ciRun.commit must be a full commit hash`);
+        if (artifact && commit !== String(artifact.commit || "").toLowerCase()) fail(`${label}.ciRun.commit does not match the gate artifact commit`);
+        const eqPath = resolve(ROOT, String(summary.runtimeEquivalence?.proof || ""));
+        const eq = existsSync(eqPath) ? readJson(eqPath, "runtime equivalence") : null;
+        const shared = new Set([
+            summary.measuredHostCommit, summary.measuredAppCommit, summary.runtimeCodeCommit, summary.evidenceCommit,
+            ...(Array.isArray(eq?.gitRuntimeTreeHashes?.sharedCommits) ? eq.gitRuntimeTreeHashes.sharedCommits : []),
+        ].map(value => String(value || "").toLowerCase()).filter(Boolean));
+        if (/^[0-9a-f]{40}$/.test(commit) && !shared.has(commit)) {
+            fail(`${label}.ciRun.commit ${commit} is not a runtime-equivalent commit of this register`);
+        }
+        if (ciRecord) {
+            if (Number(ciRecord.runId) !== runId) fail(`${label}.ciRun.runId does not match artifacts/desktop-low-end-gate-ci.json`);
+            if (String(ciRecord.commit || "").toLowerCase() !== commit) fail(`${label}.ciRun.commit does not match artifacts/desktop-low-end-gate-ci.json`);
+            if (ciRecord.conclusion !== "success") fail(`${label} CI record conclusion must be success`);
+            if (ciRecord.workflow !== "Game Browser E2E") fail(`${label} CI record workflow must be Game Browser E2E`);
+            if (ciRecord.artifact !== "kings-and-cards-desktop-low-end-gate") fail(`${label} CI record must name the uploaded gate artifact`);
+            if (String(ciRecord.url || "") !== String(ci.url || "")) fail(`${label}.ciRun.url does not match artifacts/desktop-low-end-gate-ci.json`);
+            if (ciRecord.browserJob?.conclusion !== "success" || Number(ciRecord.browserJob?.jobId) !== Number(ci.browserJobId)) {
+                fail(`${label} CI record must show the green browser-e2e job ${ci.browserJobId}`);
+            }
+            if (ciRecord.lowEndJob?.conclusion !== "success" || Number(ciRecord.lowEndJob?.jobId) !== Number(ci.lowEndJobId)) {
+                fail(`${label} CI record must show the green low-end-performance job ${ci.lowEndJobId}`);
+            }
+            if (!String(ciRecord.gateLogLine || "").includes("\"ok\":true")) fail(`${label} CI record must keep the green DESKTOP_LOW_END_GATE_RESULT log line`);
+            if (ciRecord.negativeControlLogLine !== undefined && !String(ciRecord.negativeControlLogLine || "").includes("\"overP95Rejected\":true")) {
+                fail(`${label} CI record negative-control log line must show rejected over-budget controls`);
+            }
+        }
+    }
+}
+
 function validateDocumentationClaims(summary) {
     if (stagingActive) {
         console.log("Evidence index staging: documentation claims will run on the final evidence commit.");

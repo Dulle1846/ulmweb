@@ -22,6 +22,10 @@ const tests = [
     // and prints a stage + frontier-bake progress report before it fails.
     { name: "Rare landmark visible-bake guard", script: "tests/browser/rare-landmark-proof.mjs" },
     { name: "Frontier pan/zoom low-end guard", script: "tests/browser/frontier-pan-zoom-proof.mjs" },
+    // Desktop low-end player action gate: the P4 player playthrough in a
+    // desktop context at 600x900 CSS px, DPR 2, 4x CPU, software canvas and
+    // the published default settings, gated at p95 <= 55 ms / <= 50 long tasks.
+    { name: "Desktop low-end player action gate", script: "tests/browser/desktop-low-end-gate.mjs", timeoutMs: 15 * 60 * 1000 },
     // The lifecycle proof drives eleven full browser lifecycles on real game
     // state. CI measured 688-702 s, so the shared 12-minute limit left only
     // 18-32 s of margin; 18 minutes keeps the same proof depth with room for a

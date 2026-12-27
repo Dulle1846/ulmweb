@@ -869,10 +869,15 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
         ctx.clip('evenodd');
     }
     ctx.imageSmoothingEnabled = true;
-    // A downscaled low-end canvas gains nothing from high-quality filtering on
-    // every chunk edge. Use the cheaper filter only for the shipped low-detail
-    // path; full resolution keeps the authored quality setting.
-    ctx.imageSmoothingQuality = (Number(state.renderScale) || 1) < 1 ? "low" : quality;
+    // A capped low-end interaction raster gains nothing from high-quality
+    // filtering on every chunk edge; on the software canvas the authored high
+    // filter made each frontier frame several times more expensive. Use the
+    // cheaper filter for a reduced backing or the low-end interaction raster
+    // (including the adaptive CSS-density raster at a full-quality setting)
+    // and keep the authored quality on a promoted or desktop full raster.
+    const lowRasterFilter = (Number(state.renderScale) || 1) < 1
+        || (isLowEndRenderProfile() && state.restSharp !== true);
+    ctx.imageSmoothingQuality = lowRasterFilter ? "low" : quality;
     for (let cy = range.y0; cy <= range.y1; cy++) {
         for (let cx = range.x0; cx <= range.x1; cx++) {
             if (chunkFullyInLegacy(cx, cy)) continue;

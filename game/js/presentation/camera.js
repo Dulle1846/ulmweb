@@ -19,6 +19,7 @@ import { paceEntityLodZoom } from '../core/entity-lod.js';
 import { frontierEnabled } from '../world/frontier.js';
 import { tileAtWorld, WORLD_COORD_LIMIT } from '../world/coordinates.js';
 import { terrainRasterViewForFallback } from './rendering/terrain.js';
+import { isLowEndRenderProfile } from './weak-pan.js';
 import { rememberStreamingJump, collectImportantPlaces, playerWorldPosition } from '../world/chunk-streamer.js';
 
 // The residency budget is measured at this floor: on a 4K viewport the far
@@ -110,6 +111,37 @@ export function renderScaleForSetting(setting, devicePixelRatio = browserDeviceP
     const density = Math.min(MAX_RENDER_SCALE, Math.max(1, Number(devicePixelRatio) || 1));
     const deviceShare = 1 + (density - 1) * Math.max(0, Math.min(1, (base - 0.5) / 0.5));
     return Math.max(0.25, Math.min(MAX_RENDER_SCALE, base * deviceShare));
+}
+
+// The interaction raster for a saved quality fraction. At 100 % on a DPR 2
+// display the full device-density raster is 2x CSS (four times the pixels of a
+// 1x raster); on a weak device (the low-end class the chunk planner already
+// budgets for: four or fewer hardware threads or a very small reported memory)
+// that is a software-raster frame of 100 ms and more. A weak device therefore
+// interacts at CSS density and keeps the device density for the settled rest
+// raster the game loop promotes to (the same rest promotion the 70 % preset
+// already uses). Desktop DPR 1 displays, the low-end preset (85 % and below)
+// and strong devices keep their full raster. The player's saved setting is
+// never rewritten.
+export function adaptiveRenderScaleForSetting(setting, devicePixelRatio = browserDevicePixelRatio(), nav = globalThis.navigator || {}) {
+    const full = renderScaleForSetting(setting, devicePixelRatio);
+    if (full <= 1.0001) return full;
+    const base = Math.max(0.25, Math.min(1, Number(setting) || 1));
+    if (base <= 0.85) return full;
+    const cores = Number(nav.hardwareConcurrency) || 8;
+    const memory = Number(nav.deviceMemory) || 8;
+    return cores <= 4 || memory <= 2 ? Math.min(full, 1) : full;
+}
+
+// True when the rest promotion in the game loop has a higher device-density
+// raster to promote to: the low-end quality preset below the device density, or
+// the adaptive interaction raster of a weak high-DPR device at a full-quality
+// setting.
+export function restSharpPromotionAvailable(devicePixelRatio = browserDevicePixelRatio(), nav = globalThis.navigator || {}) {
+    const full = Math.min(MAX_RENDER_SCALE, Math.max(1, Number(devicePixelRatio) || 1));
+    if (!(full > requestedRenderScale + 0.0001)) return false;
+    if (requestedRenderScale <= 0.85) return true;
+    return adaptiveRenderScaleForSetting(requestedRenderScale, devicePixelRatio, nav) < full - 0.0001;
 }
 
 export function worldMinZoom() {
@@ -322,7 +354,7 @@ export function resize() {
     // zoom, a dragged window between monitors). Recompute the backing store
     // before laying out the new CSS viewport so the map never stays at the old
     // density after the player changes screens or zoom.
-    const expectedScale = renderScaleForSetting(requestedRenderScale);
+    const expectedScale = adaptiveRenderScaleForSetting(requestedRenderScale);
     if (Math.abs(expectedScale - activeRenderScale()) > 0.0001) {
         setRenderScale(requestedRenderScale);
     }
@@ -361,7 +393,7 @@ export function resize() {
 // multiplied by the device pixel ratio, capped at MAX_RENDER_SCALE.
 export function setRenderScale(nextScale) {
     requestedRenderScale = Math.max(0.25, Math.min(1, Number(nextScale) || 1));
-    applyRenderScale(renderScaleForSetting(requestedRenderScale));
+    applyRenderScale(adaptiveRenderScaleForSetting(requestedRenderScale));
 }
 
 // Promote the live backing without rewriting the player's saved quality
@@ -372,10 +404,20 @@ export function setRestSharpRenderScale(activeScale) {
     applyRenderScale(Math.max(0.25, Math.min(MAX_RENDER_SCALE, Number(activeScale) || 1)));
 }
 
+// The low-end CSS presentation (no full-stage backdrop blur, no scanline/vignette
+// grain layer) follows the same render profile as the world passes. A backing
+// density change from the rest promotion or its demotion updates it here so a
+// settled full-density still gets the full presentation back.
+function syncPerformanceModeClass() {
+    if (typeof document === "undefined" || !document.documentElement) return;
+    document.documentElement.classList.toggle("ui-performance-mode", isLowEndRenderProfile());
+}
+
 function applyRenderScale(scale) {
     const canvas = state.canvas;
     if (!canvas) {
         state.renderScale = scale;
+        syncPerformanceModeClass();
         return;
     }
     const previous = activeRenderScale();
@@ -417,6 +459,7 @@ function applyRenderScale(scale) {
     }
     state.zoomLevel = resolveZoomLevel(state.zoom / scale, ZOOM_THRESHOLDS);
     clampCamera();
+    syncPerformanceModeClass();
 }
 
 // Read-only diagnostics for proofs: the saved fraction and the effective

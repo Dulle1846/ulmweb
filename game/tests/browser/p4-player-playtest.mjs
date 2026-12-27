@@ -11,6 +11,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { browserLaunchOptions, checkBrowser, printBrowserHelp } from "./browser-preflight.mjs";
+import { DESKTOP_LOW_END_PROFILE } from "./desktop-low-end-gate-rules.mjs";
 
 const ROOT = resolve(process.cwd());
 const LIVE_BASE = String(process.env.P4_BASE_URL || "").replace(/\/+$/, "");
@@ -24,19 +25,27 @@ const BUDGET_LONG_TASKS = 50;
 
 const PROFILES = {
     desktop: { name: "desktop", viewport: { width: 1440, height: 900 }, dpr: 1, cpuRate: 1, renderScale: "100", narrow: false, tag: "desktop" },
+    // Desktop low-end gate profile: desktop context, published default settings
+    // (render scale 100 %), 600x900 CSS px, DPR 2, 4x CPU throttle, software canvas.
+    "desktop-low": { name: DESKTOP_LOW_END_PROFILE.name, viewport: { ...DESKTOP_LOW_END_PROFILE.viewport }, dpr: DESKTOP_LOW_END_PROFILE.dpr, cpuRate: DESKTOP_LOW_END_PROFILE.cpuThrottle, renderScale: String(DESKTOP_LOW_END_PROFILE.renderScaleSetting), narrow: false, tag: "desktop-low" },
     "mobile-low": { name: "mobile-low", viewport: { width: 600, height: 900 }, dpr: 2, cpuRate: 4, renderScale: "70", narrow: true, tag: "mobile" },
 };
 const FAILURE_MODES = new Set(["fail-crash", "fail-error", "fail-block"]);
 const isFailure = FAILURE_MODES.has(SCENARIO);
-const profile = SCENARIO === "desktop" || SCENARIO === "fail-block" ? PROFILES.desktop : PROFILES["mobile-low"];
-if (!isFailure && SCENARIO !== "desktop" && SCENARIO !== "mobile-low") {
+if (!isFailure && !Object.hasOwn(PROFILES, SCENARIO)) {
     console.error(`Unknown P4_SCENARIO ${SCENARIO}`);
     process.exit(2);
 }
+const profile = SCENARIO === "desktop" || SCENARIO === "fail-block" ? PROFILES.desktop : PROFILES[SCENARIO] || PROFILES["mobile-low"];
 const VIEWPORT = profile.viewport;
 const DPR = profile.dpr;
 const CPU_RATE = profile.cpuRate;
 const SHOT = profile.tag;
+// The desktop low-end gate runs under a 4x CPU throttle on shared CI runners
+// where frontier chunk generation can take several seconds per chunk. The
+// settle window is proof patience, not a performance budget: frame p95 and the
+// long-task count stay judged at 55 ms / 50 tasks.
+const LEG_SETTLE_TIMEOUT_MS = profile.name === "desktop-low" ? 120000 : 45000;
 
 const mime = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -101,6 +110,18 @@ const browser = await chromium.launch({
 });
 const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: DPR, reducedMotion: "reduce" });
 const page = await context.newPage();
+if (profile.name === "desktop-low") {
+    // Low-end device class: report at most four hardware threads so the
+    // adaptive interaction raster (camera.js adaptiveRenderScaleForSetting) is
+    // deterministic on fast workstations too. This emulates the device, not the
+    // game: settings, DPR, viewport and game state stay untouched.
+    await page.addInitScript(() => {
+        try {
+            const real = Number(navigator.hardwareConcurrency) || 4;
+            Object.defineProperty(navigator, "hardwareConcurrency", { get: () => Math.min(real, 4) });
+        } catch { /* hardened browser profiles keep their reported core count */ }
+    });
+}
 const pageErrors = [];
 const consoleErrors = [];
 const consoleMessages = [];
@@ -128,10 +149,11 @@ const record = {
         name: profile.name, viewport: VIEWPORT, dpr: DPR, cpuThrottle: CPU_RATE,
         renderScaleSetting: Number(profile.renderScale), softwareCanvas: true,
     },
-    // The 55 ms / 50-task budget is defined for the throttled low-end mobile
-    // profile (4x CPU). The 1x desktop profile records the same frame p95
-    // limit and a separate, wider long-task ceiling so a software renderer on
-    // a shared machine cannot fail the desktop pass spuriously.
+    // The 55 ms / 50-task budget is defined for the throttled low-end
+    // profiles (4x CPU: mobile-low and the desktop-low CI gate). The 1x
+    // desktop profile records the same frame p95 limit and a separate, wider
+    // long-task ceiling so a software renderer on a shared machine cannot
+    // fail the desktop pass spuriously.
     budget: { p95Ms: BUDGET_P95_MS, longTasks: CPU_RATE > 1 ? BUDGET_LONG_TASKS : 100, throttled: CPU_RATE > 1 },
     seed: SEED, settings: null, keep: null,
     zoomFocus: null, zoomLod: null, legs: [], retrace: null, movingPrefetch: null, workerChecksum: null,
@@ -280,7 +302,7 @@ function streamingSettledWhy(snap) {
     for (const name of ["queued", "generating", "loading"]) if (snap?.counts?.[name]) parts.push(`${name}=${snap.counts[name]}`);
     return parts.join(", ") || "settled";
 }
-async function waitStreamingSettled(label, timeout = 45000) {
+async function waitStreamingSettled(label, timeout = LEG_SETTLE_TIMEOUT_MS) {
     const start = Date.now();
     let stable = 0, last = null, nextReport = 8000;
     while (Date.now() - start < timeout) {
@@ -531,6 +553,15 @@ try {
         check(initial.renderScale < 1, `the saved 70% setting must select the low render scale on mobile, got ${initial.renderScale}`);
         check(initialSettled.device?.tier === "low", "low-end saved render scale must select the low device profile: " + JSON.stringify(initialSettled.device));
     }
+    if (profile.name === "desktop-low") {
+        check(initial.settings.renderScale === 1 && initial.settings.frameLimit === 60 && initial.settings.forestPerformance === false,
+            "the desktop low-end gate must run with the published default settings (renderScale 1, frameLimit 60, forestPerformance false): " + JSON.stringify(initial.settings));
+        // 100 % at DPR 2 resolves to the full 2x device raster; on the low-end
+        // device class the interaction raster is capped at CSS density (1x) and
+        // the rest promotion rebuilds the 2x still when the view settles.
+        check(initial.renderScale === 1, `the desktop low-end gate must interact at the CSS-density adaptive raster of the 100% setting, got ${initial.renderScale}`);
+        check(initialSettled.device?.tier === "low", "the desktop low-end gate must run on the low-end device class: " + JSON.stringify(initialSettled.device));
+    }
     await screenshot(`${SCENARIO}-01-realm.png`);
     await probeStart();
 
@@ -619,7 +650,7 @@ try {
             }
             await waitMapIdle();
             await setPhase("settle");
-            const settled = await waitStreamingSettled(name);
+            const settled = await waitStreamingSettled(name, LEG_SETTLE_TIMEOUT_MS);
             await closeEvents();
             await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
             const after = await readState();

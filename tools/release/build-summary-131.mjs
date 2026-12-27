@@ -391,6 +391,30 @@ summary.runtimeEquivalence = {
 summary.p4ChunkStreaming = p4ChunkStreaming;
 summary.p4PlayerPlaytest = p4PlayerPlaytest;
 summary.frontierPlayerProof = frontierPlayerProof;
+
+// Desktop low-end player action gate: the committed gate artifact produced by
+// the real Game Browser E2E run at the measured runtime-equivalent commit.
+const gateArtifact = readJson("artifacts/desktop-low-end-gate.json");
+const gateCi = readJson("artifacts/desktop-low-end-gate-ci.json");
+if (gateArtifact.ok !== true || gateArtifact.gate?.ok !== true) throw new Error("desktop low-end gate artifact is not green");
+if (gateCi.conclusion !== "success" || gateCi.workflow !== "Game Browser E2E") throw new Error("desktop low-end gate CI record is not a green Game Browser E2E run");
+summary.desktopLowEndGate = {
+    generatedAt: now,
+    gate: gateArtifact.proof,
+    budget: { p95Ms: 55, longTasks: 50 },
+    artifact: "artifacts/desktop-low-end-gate.json",
+    proof: gateArtifact.proofFile,
+    ciRun: {
+        runId: gateCi.runId, runAttempt: gateCi.runAttempt ?? 1, event: gateCi.event ?? null,
+        url: gateCi.url, commit: String(gateCi.commit).toLowerCase(), workflow: gateCi.workflow, conclusion: gateCi.conclusion,
+        browserJobId: gateCi.browserJob.jobId, lowEndJobId: gateCi.lowEndJob.jobId,
+    },
+    frames: gateArtifact.measurement.frames,
+    p95Ms: gateArtifact.measurement.frameP95Ms,
+    longTasks: gateArtifact.measurement.longTasks,
+    longTaskMaxMs: gateArtifact.measurement.longTaskMaxMs,
+    negativeControls: gateArtifact.negativeControls,
+};
 writeFileSync(summaryPath, `${JSON.stringify(summary, null, 2)}\n`);
 console.log("summary written", {
     version: summary.version, measuredHostCommit: S2, evidenceCommit: S1, runs: runs.length,
@@ -402,5 +426,6 @@ console.log("summary written", {
     legacyCanonical: chunkPersistenceLifecycle.canonical.flows.legacyMigration?.savedSchema ?? null,
     frontierCanonical: frontierPlayerProof.canonical ? readJson(frontierPlayerProof.canonical.capture).actions.map(a => a.p95Ms) : null,
     prompt6LoopCanonical: frontierPlayerProof.canonical ? readJson(frontierPlayerProof.canonical.prompt6Loop).actions.map(a => ({ name: a.name, p95Ms: a.p95Ms, longTasks: a.longTasks })) : null,
+    desktopLowEndGate: { runId: summary.desktopLowEndGate.ciRun.runId, p95Ms: summary.desktopLowEndGate.p95Ms, longTasks: summary.desktopLowEndGate.longTasks, frames: summary.desktopLowEndGate.frames },
     suite: SUITE_TESTS,
 });

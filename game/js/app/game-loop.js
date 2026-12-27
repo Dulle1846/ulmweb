@@ -7,7 +7,7 @@ import { updateFriendlyMovement } from "../simulation/villagers.js";
 import { updateLogisticsMovement } from "../systems/logistics.js";
 import { drawWorld } from "../presentation/rendering/renderer.js";
 import { renderUI } from "../presentation/rendering/ui.js";
-import { updateCamera, renderScaleDiagnostics, setRenderScale, setRestSharpRenderScale } from "../presentation/camera.js";
+import { updateCamera, renderScaleDiagnostics, restSharpPromotionAvailable, setRenderScale, setRestSharpRenderScale } from "../presentation/camera.js";
 import { isTerrainDetailSettled, isTerrainOverlaySettled } from "../presentation/rendering/terrain.js";
 import { updateParticles,updateFloaters } from "../presentation/rendering/particles.js";
 import { updateMinimap } from "../presentation/rendering/minimap.js";
@@ -66,7 +66,9 @@ function updateRestSharp(timestamp){
  const diag=renderScaleDiagnostics();
  const requested=Number(diag.requested)||1;
  const full=Math.min(Number(diag.max)||2,Math.max(1,Number(diag.devicePixelRatio)||1));
- const lowEnd=requested<=0.85&&full>requested+0.0001;
+ // True for the low-end quality preset below device density and for the
+ // adaptive interaction raster of a weak high-DPR device at a full setting.
+ const lowEnd=restSharpPromotionAvailable();
  if(!lowEnd){
   if(state.restSharp){state.restSharp=false;state.restSharpSettled=false;}
   return;

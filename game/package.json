@@ -9,6 +9,7 @@
     "build:runtime": "node scripts/build-runtime.mjs",
     "test:e2e:setup": "node tests/browser/setup-e2e.mjs",
     "test:e2e": "node tests/browser/run-e2e.mjs",
+    "test:desktop-low-gate": "node tests/browser/desktop-low-end-gate.mjs",
     "test:frontier-legacy": "node tests/browser/frontier-legacy-bake-negative.mjs",
     "proof:ablation": "GITHUB_SHA=$(git rev-parse HEAD) node tests/browser/frontier-pan-ablation.mjs",
     "test:keyboard": "node tests/browser/keyboard-accessibility.mjs",

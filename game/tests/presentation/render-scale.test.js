@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MAX_RENDER_SCALE, renderScaleForSetting } from "../../js/presentation/camera.js";
+import { MAX_RENDER_SCALE, adaptiveRenderScaleForSetting, renderScaleForSetting } from "../../js/presentation/camera.js";
 
 test("render scale follows device pixels and keeps the low-end throttle real", () => {
     // Desktop and browser zoom-out must keep their old CSS resolution.
@@ -18,6 +18,30 @@ test("render scale follows device pixels and keeps the low-end throttle real", (
     assert.ok(Math.abs(renderScaleForSetting(0.85, 2) - 1.445) < 1e-9);
     assert.equal(renderScaleForSetting(0.5, 2), 0.5);
     assert.equal(renderScaleForSetting(0.25, 2), 0.25);
+});
+
+test("a weak high-DPR device interacts at CSS density while strong devices keep their full raster", () => {
+    const weak = { hardwareConcurrency: 4, deviceMemory: 8 };
+    const tiny = { hardwareConcurrency: 8, deviceMemory: 2 };
+    const strong = { hardwareConcurrency: 8, deviceMemory: 8 };
+    // 100 % on DPR 2 keeps the 2x device raster as the rest target for the game
+    // loop promotion, while the moving interaction raster is capped at 1x CSS.
+    assert.equal(adaptiveRenderScaleForSetting(1, 2, weak), 1);
+    assert.equal(adaptiveRenderScaleForSetting(1, 2, tiny), 1);
+    assert.equal(adaptiveRenderScaleForSetting(1, 2, strong), 2);
+    // DPR 1 desktops never change and the low-end preset keeps its 0.98 raster.
+    assert.equal(adaptiveRenderScaleForSetting(1, 1, weak), 1);
+    assert.ok(Math.abs(adaptiveRenderScaleForSetting(0.7, 2, weak) - 0.98) < 1e-9);
+    assert.ok(Math.abs(adaptiveRenderScaleForSetting(0.85, 2, weak) - 1.445) < 1e-9);
+    assert.ok(Math.abs(adaptiveRenderScaleForSetting(0.9, 2, weak) - 1) < 1e-9);
+    assert.ok(Math.abs(adaptiveRenderScaleForSetting(0.9, 2, strong) - 1.62) < 1e-9);
+    for (const dpr of [1, 1.5, 2, 3]) {
+        for (const setting of [0.25, 0.5, 0.7, 0.85, 1]) {
+            const scale = adaptiveRenderScaleForSetting(setting, dpr, weak);
+            assert.ok(scale <= renderScaleForSetting(setting, dpr) + 1e-9, `${setting}/${dpr} -> ${scale}`);
+            assert.ok(scale >= 0.25, `${setting}/${dpr} -> ${scale}`);
+        }
+    }
 });
 
 test("the device multiplier is capped and settings stay bounded", () => {
