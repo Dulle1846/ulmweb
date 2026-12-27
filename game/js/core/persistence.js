@@ -205,14 +205,25 @@ export function readLocalSave(profileId) {
     return null;
 }
 
+// Two realms in one browser carry the same profile name, so the archive list
+// could not tell them apart: the only difference a player saw was the save
+// time, and the row next to it was the one with DELETE on it. The envelope
+// already holds the realm name and its year, so report them with the rest of
+// the save info. `realm` is empty when an old save has no name to give.
 export function getLocalSaveInfo(profileId) {
     const value = readLocalSave(profileId);
-    return value ? {
+    if (!value) return null;
+    const snapshot = value.snapshot && typeof value.snapshot === "object" ? value.snapshot : {};
+    const realm = typeof snapshot.kingdomName === "string" ? snapshot.kingdomName.trim() : "";
+    const year = Number(snapshot.year);
+    return {
         savedAt: value.savedAt,
         version: value.version,
         migratedFrom: value.migratedFrom ?? null,
-        restoredFromBackup: Boolean(value.restoredFromBackup)
-    } : null;
+        restoredFromBackup: Boolean(value.restoredFromBackup),
+        realm,
+        year: Number.isFinite(year) && year > 0 ? Math.floor(year) : 0
+    };
 }
 
 // Realm saves are the only large thing this origin stores, and a player who

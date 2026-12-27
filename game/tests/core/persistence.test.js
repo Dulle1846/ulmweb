@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
     createLocalProfile,getActiveProfile,selectLocalProfile,listLocalProfiles,
     writeLocalSave,readLocalSave,loadSettings,saveSettings,normalizeSettings,
-    migrateSaveEnvelope,SAVE_VERSION,deleteLocalSave,localSaveUsage
+    migrateSaveEnvelope,SAVE_VERSION,deleteLocalSave,localSaveUsage,getLocalSaveInfo
 } from "../../js/core/persistence.js";
 
 function installStorage() {
@@ -284,4 +284,17 @@ test("the quota message and the usage report both name the delete path",()=>{
     const savedAt=writeLocalSave("profile-b",{worldSeed:12,tick:60,blob:"c".repeat(200)});
     assert.ok(savedAt,"after deleting the old realm the new one saves");
     assert.equal(readLocalSave("profile-b").snapshot.tick,60);
+});
+
+test("save info names the realm and its year so the archive can tell two realms apart",()=>{
+  installStorage();
+  const profile=createLocalProfile("Keeper");
+  writeLocalSave(profile.id,{kingdomName:"Testfold",year:9,tick:12});
+  const info=getLocalSaveInfo(profile.id);
+  assert.equal(info.realm,"Testfold");
+  assert.equal(info.year,9);
+  writeLocalSave(profile.id,{kingdomName:"",year:0});
+  const unnamed=getLocalSaveInfo(profile.id);
+  assert.equal(unnamed.realm,"","an old save without a realm name reports an empty label, never undefined");
+  assert.equal(unnamed.year,0);
 });

@@ -603,3 +603,18 @@ test("the founding form fields are readable and tappable on a phone",async()=>{
   assert.ok(comic.includes("min-height:2.25rem"),
     "the desktop field keeps its compact height");
 });
+
+test("the realm archive actions are thumb targets on a phone",async()=>{
+  const css=await readFile(new URL("css/hud-v3.css",root),"utf8");
+  const at=css.indexOf(".save-slot button{min-height:44px;padding:0 12px;font-size:10px;letter-spacing:0}");
+  assert.ok(at>0,"the archive DELETE measured 49x25 in 7 px type on a 390 px phone");
+  const band=css.lastIndexOf("@media",at);
+  assert.ok(css.slice(band,band+30).includes("@media(pointer:coarse)"),
+    "the taller archive action belongs to thumb devices only");
+  assert.ok(css.includes(".save-slot__delete{min-width:76px}"),
+    "the destructive action needs a width a thumb can hit, not only a height");
+  const main=await readFile(new URL("js/app/main.js",root),"utf8");
+  assert.ok(main.includes("realm+(info?.year>0?\" · YEAR \"+info.year:\"\")"),
+    "two realms in one browser were listed under the same profile name, so the row a player deletes is a guess");
+  assert.ok(main.includes("Saved realms use "),"the list never says how much room the saved realms take");
+});

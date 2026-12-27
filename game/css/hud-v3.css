@@ -1175,6 +1175,14 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
   .event-participants>span{font-size:8px}
 }
 
+/* DELETE in the realm archive is the one button in the game that destroys a
+   save, and on a 390 px phone it measured 49x25 in 7 px type. Every archive
+   action gets the same 44 px target and readable type on a coarse pointer. */
+@media(pointer:coarse){
+  .save-slot button{min-height:44px;padding:0 12px;font-size:10px;letter-spacing:0}
+  .save-slot__delete{min-width:76px}
+}
+
 /* The taller targets make the phone header two rows instead of one, which used
    to push the map under the compact workshop picker. While the sheet is open,
    size the map from the space left after the header, navigation and picker (495

@@ -1552,6 +1552,12 @@ function renderSaveSlots(){
         host.append(empty);
         return;
     }
+    // The room the saves take is the number a player needs before deciding
+    // which one to delete, so it belongs in the list itself, not only in the
+    // line a deletion writes afterwards.
+    const usage=localSaveUsage();
+    const note=document.querySelector(".settings-archive-note");
+    if(note)note.textContent="Local save slots for this browser. Saved realms use "+(usage.chars/1000000).toFixed(2)+" MB of this browser ("+usage.realms.length+" stored). Loading a slot replaces the current campaign; save first if it matters.";
     const active=getActiveProfile();
     const activeId=state.activeProfileId||active?.id||null;
     const sorted=profiles.slice().sort((a,b)=>String(a.displayName||"").localeCompare(String(b.displayName||""))||String(a.id).localeCompare(String(b.id)));
@@ -1562,9 +1568,14 @@ function renderSaveSlots(){
         const copy=document.createElement("span");
         copy.className="save-slot__copy";
         const name=document.createElement("strong");
-        name.textContent=profile.displayName||"Unnamed keeper";
+        // The realm name is what the player recognises and what DELETE acts on,
+        // so it leads the row; the keeper's profile name follows it.
+        const realm=String(info?.realm||"").trim();
+        name.textContent=realm
+            ? realm+(info?.year>0?" · YEAR "+info.year:"")
+            : profile.displayName||"Unnamed keeper";
         const date=document.createElement("small");
-        date.textContent=formatSaveDate(info?.savedAt);
+        date.textContent=(realm&&profile.displayName?profile.displayName+" · ":"")+formatSaveDate(info?.savedAt);
         const stateLabel=document.createElement("em");
         stateLabel.textContent=(profile.id===activeId?"ACTIVE PROFILE · ":"")+(info?(info.restoredFromBackup?"BACKUP RECOVERY RECORD":"LOCAL SAVE"):"NO REALM SAVED");
         copy.append(name,date,stateLabel);
@@ -1594,15 +1605,15 @@ function renderSaveSlots(){
             remove.type="button";
             remove.className="save-slot__delete";
             remove.textContent="DELETE";
-            remove.title="Delete the saved realm "+(profile.displayName||"of this local profile")+" from this browser";
+            remove.title="Delete the saved realm "+(realm||profile.displayName||"of this local profile")+" from this browser";
             remove.addEventListener("click",()=>{
-                const label=profile.displayName||"Unnamed keeper";
-                if(!globalThis.confirm("Delete the saved realm of "+label+"? This removes it from this browser and cannot be undone."))return;
+                const label=realm?realm+(profile.displayName?" · "+profile.displayName:""):profile.displayName||"Unnamed keeper";
+                if(!globalThis.confirm("Delete the saved realm "+label+"? This removes it from this browser and cannot be undone."))return;
                 try{
                     const removed=deleteLocalSave(profile.id);
                     renderSaveSlots();
                     const usage=localSaveUsage();
-                    setArchiveStatus("Deleted the saved realm of "+label+" · saved realms now use "+(usage.chars/1000000).toFixed(1)+" MB of this browser.");
+                    setArchiveStatus("Deleted the saved realm "+label+" · saved realms now use "+(usage.chars/1000000).toFixed(1)+" MB of this browser.");
                 }catch(error){
                     setArchiveStatus(error.message||"Could not delete that realm.");
                 }
