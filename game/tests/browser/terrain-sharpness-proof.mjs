@@ -1400,12 +1400,29 @@ try {
     await phone.locator("#settings-render-scale").selectOption("100");
     await phone.locator("#settings-close").click();
     await parkPointer(phone);
-    await phone.waitForFunction(async () => {
-        const { state } = await import("./js/core/state.js");
-        const camera = await import("./js/presentation/camera.js");
-        return Math.abs(Number(camera.renderScaleDiagnostics().requested) - 1) < 0.001
-            && Number(state.renderScale) >= 1.99;
-    }, null, { timeout: 30000 });
+    // A saved 100% setting on the weak DPR 2 phone reaches the device raster
+    // through the rest promotion: the view stays at the adaptive interaction
+    // raster until it has been still for the settle window. Poll from this
+    // side with a synchronous evaluate; a waitForFunction whose predicate is
+    // async resolves at once because the returned Promise is truthy, so it
+    // would read the interaction raster before the promotion happened.
+    const sharpDeadline = Date.now() + 45000;
+    let sharpBacking = null;
+    while (Date.now() < sharpDeadline) {
+        sharpBacking = await phone.evaluate(async () => {
+            const { state } = await import("./js/core/state.js");
+            const camera = await import("./js/presentation/camera.js");
+            return {
+                requested: Number(camera.renderScaleDiagnostics().requested),
+                renderScale: Number(state.renderScale) || 1,
+                restSharp: state.restSharp === true,
+            };
+        });
+        if (Math.abs(sharpBacking.requested - 1) < 0.001 && sharpBacking.renderScale >= 1.99) break;
+        await phone.waitForTimeout(150);
+    }
+    assert.ok(sharpBacking && Math.abs(sharpBacking.requested - 1) < 0.001 && sharpBacking.renderScale >= 1.99,
+        `the 100% setting must reach the device-density raster on the phone: ${JSON.stringify(sharpBacking)}`);
     const sharpScene = phoneScene;
     const sharpMetrics = await viewportMetrics(phone);
     assertBacking(sharpMetrics, "phone sharp");
