@@ -879,6 +879,9 @@ export function drawFrontierGround(ctx, zoom, cam, canvas, quality = 'high', opt
     // interaction raster (including the adaptive CSS-density raster at a
     // full-quality setting) and a moving map, and keep the authored quality on
     // a settled or desktop full raster.
+    const lowRasterFilter = (Number(state.renderScale) || 1) < 1
+        || (isLowEndRenderProfile() && state.restSharp !== true)
+        || state.mapPanning === true;
     ctx.imageSmoothingQuality = lowRasterFilter ? "low" : quality;
     for (let cy = range.y0; cy <= range.y1; cy++) {
         for (let cx = range.x0; cx <= range.x1; cx++) {
