@@ -591,3 +591,15 @@ test("dynasty states the heir situation in plain words before listing descendant
   const designated=management.indexOf("is the designated heir");
   assert.ok(designated>0);
 });
+
+test("the founding form fields are readable and tappable on a phone",async()=>{
+  const comic=await readFile(new URL("css/comic-strategy.css",root),"utf8");
+  assert.ok(comic.includes(".identity-field input{min-height:44px;font-size:16px}"),
+    "a phone player types into 8 px text in a 36 px box until the coarse-pointer rule lands");
+  const at=comic.indexOf(".identity-field input{min-height:44px;font-size:16px}");
+  const band=comic.lastIndexOf("@media",at);
+  assert.ok(comic.slice(band,band+30).includes("@media(pointer:coarse)"),
+    "the taller field belongs to thumb devices only");
+  assert.ok(comic.includes("min-height:2.25rem"),
+    "the desktop field keeps its compact height");
+});

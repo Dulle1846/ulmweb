@@ -1166,6 +1166,15 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
   }
 }
 
+/* The people named in a realm-issue dialog are buttons that open that person.
+   At their desktop padding they measure 18 px tall in 7 px type, so a thumb
+   cannot hit them and a phone cannot read them. Below 560 px give each chip a
+   real 44 px target and legible type; the chips wrap, so no width is lost. */
+@media(pointer:coarse) and (max-width:560px){
+  .event-participants button{min-height:44px;min-width:44px;padding:6px 10px;font-size:10px;letter-spacing:0}
+  .event-participants>span{font-size:8px}
+}
+
 /* The taller targets make the phone header two rows instead of one, which used
    to push the map under the compact workshop picker. While the sheet is open,
    size the map from the space left after the header, navigation and picker (495

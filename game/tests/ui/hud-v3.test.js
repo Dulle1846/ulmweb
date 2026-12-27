@@ -198,3 +198,16 @@ test("the mobile map stays stable when browser chrome changes the dynamic viewpo
   assert.ok(hud.includes("height:clamp(260px,48vh,520px);height:clamp(260px,48svh,520px)"),"the map needs a stable svh size with a vh fallback");
   assert.ok(hud.includes("min-height:100vh;min-height:100svh"),"the shell needs the same stable viewport fallback");
 });
+
+test("the people chips in a realm issue are a real thumb target on a phone",()=>{
+  assert.ok(hud.includes(".event-participants button{min-height:44px;min-width:44px"),
+    "a named person in a realm issue must be at least 44 px tall to tap");
+  assert.ok(/\.event-participants button\{[^}]*font-size:10px/.test(hud),
+    "7 px type is not readable on a phone");
+  const at=hud.indexOf(".event-participants button{min-height:44px");
+  const band=hud.lastIndexOf("@media",at);
+  assert.ok(hud.slice(band,band+50).includes("@media(pointer:coarse) and (max-width:560px)"),
+    "the bigger target and type belong to the phone band only");
+  assert.ok(hud.includes(".event-participants button{padding:3px 6px"),
+    "the desktop chip keeps its compact padding");
+});
