@@ -37,7 +37,7 @@ const tests = [
 // after 50 minutes and a green run is recorded as a failure, which blocks the
 // deploy. Every proof gets its own wall clock, and a proof that runs past it is
 // killed and named so the report says which one stalled. E2E_TEST_TIMEOUT_MS
-// overrides the default for proofs without their own budget.
+// overrides every per-proof budget and the default.
 const TEST_TIMEOUT_MS = Math.max(60_000, Number(process.env.E2E_TEST_TIMEOUT_MS) || 12 * 60 * 1000);
 
 console.log("Browser preflight passed. Running browser E2E...");

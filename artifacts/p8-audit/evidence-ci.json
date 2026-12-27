@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T03:07:00Z",
+  "generatedAt": "2026-12-27T03:24:00Z",
   "purpose": "CI and deploy runs of the Prompt 8 follow-up on ulmweb-branch: the quiet-window incremental autosave and the hardened browser proofs (runtime tree 05e6fdcc... after the snapshot contract-key fix in 20a99e82), the green Game Browser E2E matrix at 1dfd5940, the deploy of that tree to both hosts, the served-runtime-hash check on both hosts and the live p4 player check at 1dfd5940; the browser E2E job logs were read from the run artifacts",
   "runtime": {
     "runtimeCommit": "20a99e82328f5a2cf125708bb1fba090c1a06381",
@@ -354,8 +354,9 @@
     "The browser job on 63e32a8f (run 52040860187) is the first fully green Game Browser E2E matrix since 4317f417: low-end guard, Drawn river and Chromium job all success; the Chromium test step took 19.1 min (rare landmark 33.7 s, frontier 4 legs, lifecycle 564.4 s).",
     "Deploy run 52040860132 on 63e32a8f failed only at 'Run full game tests' (7 source-contract tests on the compact save-runtime text, job 160909001112); 20a99e82 restores the object-literal keys through Object.assign(body, {...}) with the same property order and unchanged snapshot JSON; CI 'Test and build runtime package' on 1dfd5940 is green (2373 tests, 2372 pass, 1 skipped, 0 fail).",
     "What the CI log on 1dfd5940 shows for the two fixes: landscape-0.18-diagonal leg 162 frames, p95 20.7 ms, max 25.4 ms, 0 long tasks, 0 long animation frames, saveBakeMs 0; near-rebake saveBakeMs 0; rare-landmark proof passed in 32.7 s with per-stage output; lifecycle proof passed in 529.0 s against the 18-minute budget (191.0 s under the old 720 s limit).",
-    "Honest limit of the save fix: the atomic localStorage commit stays synchronous in the quiet window (about 60-90 ms at 4x CPU throttle). The live mobile-low p4 run on 1dfd5940 passed (5039 frames, p95 50.1 ms, 45 long tasks against the 50 budget; largest pan-phase frame 749.9 ms on the shared 4-vCPU VM under 4x throttle); 4317f417 measured 48 long tasks and a 1083.3 ms frame max the same way.",
+    "Honest limit of the save fix: the atomic localStorage commit stays synchronous in the quiet window (about 60-90 ms at 4x CPU throttle). The live mobile-low p4 run on 1dfd5940 passed (5039 frames, overall p95 50.0 ms, pan phase p95 50.1 ms, 45 long tasks against the 50 budget; largest pan-phase frame 749.9 ms on the shared 4-vCPU VM under 4x throttle); 4317f417 measured 48 long tasks and a 1083.3 ms frame max the same way.",
     "Host runtime hash verification this pass: all 600 served runtime files were fetched from each host and hashed with the evidence gate's manifest rule (volatile spec-coverage metadata normalized); kings-and-cards.pages.dev and dulle1846.github.io/ulmweb both give 05e6fdcc... with 0 files differing from the tested tree.",
-    "The old runtime tree 991ca126... and 40b57be9... rows above are kept as history."
+    "The old runtime tree 991ca126... and 40b57be9... rows above are kept as history.",
+    "Audit follow-up commit F (docs and harness comment only, same runtime tree 05e6fdcc...): mobile-low live p95 corrected to 50.0 ms (50.1 ms is the pan phase) and the idle phase added; the 40b57be9 paragraph now says its ring scan could still return up to 27 tiles and the exact twelve-tile cap exists from 36bcce04; the save paragraph notes that saveBakeMs on a commit frame is the accumulated bake time; the E2E_TEST_TIMEOUT_MS comment in run-e2e.mjs now matches the code. The incremental-vs-synchronous snapshot equality stays a prose-checked claim (no proof-register test was added, to keep the audit sourceHash untouched)."
   ]
 }

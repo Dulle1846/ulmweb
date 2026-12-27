@@ -97,7 +97,7 @@ deployment receipt and runtime hash `05e6fdcc…` over all 600 served files
 failed only the seven source-contract tests, which `20a99e82` fixed.
 Live player check on the canonical host at `1dfd5940`
 (`artifacts/p4-playtest/live-canonical-1dfd5940/`): `mobile-low` passed
-(5,039 frames, p95 50.1 ms, 45 long tasks of 50, 9 stills, no errors) and
+(5,039 frames, p95 50.0 ms, 45 long tasks of 50, 9 stills, no errors) and
 `desktop` passed (3,310 frames, p95 50.0 ms, 20 long tasks of 100, 7
 stills, no errors). Local runs on this tree: the rare-landmark proof passes
 in 100.5 s (`artifacts/rare-landmark-final/`, capturedAt

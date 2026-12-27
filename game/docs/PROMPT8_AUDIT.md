@@ -380,9 +380,11 @@ Runtime tree `40b57be9…` (600 files, commit `6566aa7c`) changes no behaviour
 against the `991ca126…` tree: the only shipped-file change is the
 `walkableCandidates` code comment in `js/systems/logistics.js`, which now
 states that the twelve-tile cap applies to every profile and to the carrier
-rejoin path that passes `maxEnds: 18` (the function still collects at most the
-12 nearest ring tiles; the release README and the low-end section above name
-the same rule). The other two changes harden the browser proofs without
+rejoin path that passes `maxEnds: 18` (the release README and the low-end section above name
+the same rule; on this tree the ring scan still broke only after a whole
+ring, so a caller could receive up to 27 tiles — the exact twelve-tile cap
+is enforced in the scan itself from `36bcce04`, runtime tree `f46504e0…`,
+final tree `05e6fdcc…`). The other two changes harden the browser proofs without
 touching a threshold, a retry, a skip or any shipped code path. The frontier
 pan/zoom proof ends its warm-up with one held key step so the 350 ms keyboard
 settle cannot expire during the probe setup (a settled frame then paid the
@@ -608,7 +610,11 @@ synchronous and the incremental snapshot produce equal JSON (slice count
 10-13, longest slice 16-21.5 ms on the shared VM). Honest limit: the
 atomic commit (`localStorage.setItem` plus the chunk mirror) stays
 synchronous and costs roughly 60-90 ms at 4x CPU throttle; it runs only in
-a quiet window, never during a pan or right after player input.
+a quiet window, never during a pan or right after player input. The frame
+ledger writes the accumulated multi-frame bake time to
+`state.lastSaveBakeMs` on the commit frame (`commitAutoSaveSnapshot`), so
+that frame's `saveBakeMs` is the whole bake, not only the slice work of
+that frame.
 
 **2. The rare-landmark guard hung for 720 s with no output; the cause is
 the proof script under a starved renderer, not a product deadlock.**
@@ -786,10 +792,10 @@ CI on the final tree:
   (`artifacts/p4-playtest/live-canonical-1dfd5940/`, expected commit read
   from `/version.json`): `mobile-low` (600x900 viewport, DPR 2, 4x CPU
   throttle, software canvas, budget 55 ms p95 / 50 long tasks) passed
-  with 4 of 4 directional legs, 5,039 frames, p95 50.1 ms, draw p95
+  with 4 of 4 directional legs, 5,039 frames, p95 50.0 ms, draw p95
   10.6 ms, 45 long tasks, 9 stills, no page or console errors; phases
   p95: zoom 16.8 ms, zoom-LOD 50.0 ms, pan 50.1 ms, settle 50.0 ms,
-  minimap 50.0 ms; legs moved 227-522 tiles, worker checksum matched,
+  minimap 50.0 ms, idle 16.6 ms; legs moved 227-522 tiles, worker checksum matched,
   flicker samples 0 black / 0 white cells, home button returned to
   center, no failures. `desktop` (1440x900, DPR 1, no throttle, software
   canvas, budget 55 ms p95 / 100 long tasks) passed with 3,310 frames,
