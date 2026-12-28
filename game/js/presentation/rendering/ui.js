@@ -88,11 +88,16 @@ function renderTopStatus(){
         setAttr(warning,"aria-label",label);
         const warningTitle=warnings.count?warnings.summary:"No realm warnings are open";
         if(warning.title!==warningTitle)warning.title=warningTitle;
-        const target=warnings.primary?.panel||"chronicle";
+        // One warning keeps its direct deep link. Several warnings open the
+        // archive, whose OPEN WARNINGS list names every one of them; a single
+        // primary panel used to hide the rest on a touch screen, where the
+        // tooltip cannot be read.
+        const single=warnings.count===1;
+        const target=single?(warnings.primary?.panel||"chronicle"):"chronicle";
         if(warning.dataset.kacPanel!==target)warning.dataset.kacPanel=target;
-        if(warnings.primary?.buildCategory)setAttr(warning,"data-kac-build-category",warnings.primary.buildCategory);
+        if(single&&warnings.primary?.buildCategory)setAttr(warning,"data-kac-build-category",warnings.primary.buildCategory);
         else warning.removeAttribute("data-kac-build-category");
-        const waterDeck=warnings.primary?.waterDeck;
+        const waterDeck=single?warnings.primary?.waterDeck:null;
         if(waterDeck)warning.dataset.kacWaterDeck=waterDeck;
         else warning.removeAttribute("data-kac-water-deck");
     }

@@ -227,6 +227,19 @@ export function placeCurrentCard(targetX,targetY){
     }
     consumeCurrentCard();return true;
 }
+// The draw pile is a subset of the static CARD_DECK, so a save only needs the
+// ids. Rebuilding from the catalogue keeps a year-30 save about 160 KB smaller
+// and lets an older save, which carried whole card objects, load unchanged.
+export function materializeAvailableCards(saved){
+    if(!Array.isArray(saved))return [...CARD_DECK];
+    const deck=new Map(CARD_DECK.map(card=>[String(card.id),card]));
+    const cards=[];
+    for(const item of saved){
+        const card=item&&typeof item==="object"?item:deck.get(String(item));
+        if(card)cards.push({...card,cost:{...(card.cost||{})}});
+    }
+    return cards;
+}
 export function restoreHand(savedHand,selectedId,savedAvailableCards,nextDrawTick,savedRewards=[]){
     state.hand=Array.isArray(savedHand)?savedHand.map(card=>({...card,instanceId:card.instanceId||"card-"+(nextCardInstance++)})): [];
     const numericIds=state.hand.map(card=>Number(String(card.instanceId).replace("card-",""))||0);
@@ -237,7 +250,7 @@ export function restoreHand(savedHand,selectedId,savedAvailableCards,nextDrawTic
     const selected=selectedId?state.hand.find(card=>card.instanceId===selectedId):null;
     if(selected)selectCard(selected.instanceId);
     state.availableCards=Array.isArray(savedAvailableCards)
-        ? savedAvailableCards.map(card=>({...card,cost:{...(card.cost||{})}}))
+        ? materializeAvailableCards(savedAvailableCards)
         : [...CARD_DECK];
     state.cardRewardQueue=Array.isArray(savedRewards)?savedRewards.slice(0,12).map(card=>({...card,cost:{...(card.cost||{})}})):[];
     state.nextCardDrawTick=0;

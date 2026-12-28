@@ -9,6 +9,7 @@ import { getRoadConditionSnapshot } from "../systems/roads.js";
 import { getDebtPressure, getFoodCrisisSnapshot } from "../systems/economy-cycle.js";
 import { getWaterCoverage } from "../systems/health.js";
 import { waterRealmSnapshot } from "../systems/water.js";
+import { TECHNOLOGIES } from "../systems/research.js";
 
 const DETAIL_LIMIT = 120;
 let cachedRoadKey = "";
@@ -190,6 +191,34 @@ export function getRealmWarningSnapshot() {
         entries.push(entry("hazards", "HAZARDS ACTIVE · " + activeHazards.length,
             activeHazards.slice(0, 3).map(hazard => String(hazard.label || hazard.mechanic || "hazard")).join(", "),
             "hazards"));
+    }
+
+    // A drawn card waits until the player places or discards it, and nothing
+    // else in the HUD says so. On the live year-30 realm a single Sea Charts
+    // card had sat in the hand unseen.
+    const hand = Array.isArray(state.hand) ? state.hand : [];
+    if (state.hasStarted && hand.length) {
+        const card = hand[0];
+        const name = String(card?.baseName || card?.name || "A card").toUpperCase();
+        entries.push(entry("card-waiting", "CARD WAITING · " + name,
+            hand.length === 1 ? "Place it on the map or discard it" : hand.length + " cards wait in your hand",
+            "cards"));
+    }
+
+    // Points can pile up with nothing being studied. A player who never opens
+    // a project sees no progress at all, so the banked reserve itself is the
+    // warning, and it names the cheapest next study.
+    const research = state.research;
+    if (research && !research.activeTech) {
+        const reserve = Math.max(0, Math.round(Number(research.reserve) || 0));
+        const completed = research.completed || {};
+        const next = TECHNOLOGIES
+            .filter(tech => !completed[tech.id])
+            .sort((a, b) => a.cost - b.cost)[0];
+        if (next && reserve >= next.cost) {
+            entries.push(entry("research-idle", "RESEARCH IDLE · " + reserve + " POINTS",
+                "Nothing is being studied · " + next.label + " costs " + next.cost, "research"));
+        }
     }
 
     const crisis = getFoodCrisisSnapshot();

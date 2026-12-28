@@ -202,3 +202,43 @@ test("aquifer depletion raises one water-stress warning that a recovered aquifer
     assert.equal(find(getRealmWarningSnapshot().entries, "water-stress"), null,
         "a recovered aquifer must clear the warning on the next revision");
 });
+
+test("banked research points with no project are a warning that names the next study", () => {
+    setup();
+    state.research = { ...(state.research || {}), reserve: 60, activeTech: null, completed: {} };
+    const snapshot = getRealmWarningSnapshot();
+    const idle = find(snapshot.entries, "research-idle");
+    assert.ok(idle, "a banked reserve with nothing being studied must warn");
+    assert.equal(idle.panel, "research", "the warning must open the research panel");
+    assert.match(idle.label, /^RESEARCH IDLE · 60 POINTS$/);
+    assert.match(idle.detail, /Crop rotation costs 18|Herb lore costs 18|Woodland forestry costs 22/);
+
+    state.research = { ...state.research, reserve: 60, activeTech: "crop-rotation" };
+    assert.equal(find(getRealmWarningSnapshot().entries, "research-idle"), null,
+        "an active project is not idle");
+    state.research = { ...state.research, reserve: 4, activeTech: null };
+    assert.equal(find(getRealmWarningSnapshot().entries, "research-idle"), null,
+        "a reserve below the cheapest study is not worth a warning");
+});
+
+test("a card waiting in the hand is a warning that names it", () => {
+    setup();
+    state.hasStarted = true;
+    state.hand = [{ name: "Sea Charts", baseName: "Sea Charts", instanceId: "card-1" }];
+    const snapshot = getRealmWarningSnapshot();
+    const waiting = find(snapshot.entries, "card-waiting");
+    assert.ok(waiting, "a drawn card must be named in the HUD");
+    assert.equal(waiting.panel, "cards", "the warning must open the Cards panel");
+    assert.match(waiting.label, /^CARD WAITING · SEA CHARTS$/);
+    assert.match(waiting.detail, /Place it on the map or discard it/);
+
+    state.hand = [{ name: "Sea Charts" }, { name: "Cottage" }];
+    assert.match(find(getRealmWarningSnapshot().entries, "card-waiting").detail, /2 cards wait in your hand/);
+
+    state.hand = [];
+    assert.equal(find(getRealmWarningSnapshot().entries, "card-waiting"), null, "an empty hand is not a warning");
+    state.hasStarted = false;
+    state.hand = [{ name: "Sea Charts" }];
+    assert.equal(find(getRealmWarningSnapshot().entries, "card-waiting"), null,
+        "a realm that has not been founded yet does not warn");
+});

@@ -1941,6 +1941,14 @@ function bindMenu(){
         const named=shownProfile&&shownProfile.displayName&&saved?"CONTINUE · "+shownProfile.displayName:null;
         continueButton.textContent=saved?(named||"CONTINUE LAST REALM"):"NO SAVED REALM";
     }
+    // The start screen offers to continue a realm that is already in this
+    // browser, so the save chip must name that save instead of keeping the
+    // markup default of "NOT SAVED" until the player loads it.
+    if(saved){
+        const startSaveStamp=new Date(saved.savedAt).toLocaleTimeString();
+        lastSaveLabel=startSaveStamp;
+        setSaveStatus("LAST SAVED · "+startSaveStamp,"saved");
+    }
     const seedInput=document.getElementById("world-seed-input");
     if(seedInput)seedInput.value=String(randomSeed());
     // The forge opens on a connected inland frontier. The normalizer keeps its

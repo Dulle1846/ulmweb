@@ -99,3 +99,31 @@ test("weather spells are short enough to change with the season", () => {
     assert.equal(weatherDurationDays(150, 1), 8);
     assert.equal(weatherDurationDays(350, 1), 12);
 });
+
+test("weather keeps the chronicle to one line per fifteen days", async () => {
+    const { state } = await import("../../js/core/state.js");
+    const { addLog } = await import("../../js/systems/events.js");
+    state.eventLog = [];
+    state.tick = 100;
+    const run = await import("../../js/world/weather.js");
+    // Two transitions on the same day must leave one line, and the next line
+    // has to wait until the window has passed.
+    state.weather = "rain"; state.weatherTimer = 0; state.dayOfYear = 120;
+    run.updateWeather();
+    const afterFirst = state.eventLog.length;
+    state.weather = "fog"; state.weatherTimer = 0;
+    run.updateWeather();
+    assert.equal(state.eventLog.length, afterFirst, "a weather line within fifteen days must be dropped");
+    state.tick = 100 + 16;
+    // Weather picks are seeded, so try several transitions rather than assume
+    // which one the roll gives.
+    for (let attempt = 0; attempt < 40 && state.eventLog.length === afterFirst; attempt++) {
+        state.weatherTimer = 0;
+        state.dayOfYear = 100 + attempt;
+        run.updateWeather();
+    }
+    assert.ok(state.eventLog.length > afterFirst, "a weather line after the window must be recorded");
+    assert.ok(state.eventLog.some(entry => /RAIN STOPS|BEGINS TO RAIN|FOG|CLEAR|SNOW/.test(entry.text || "")));
+    addLog("MARKER", "#ffffff");
+    assert.equal(state.eventLog[0].text, "MARKER", "the log still works for every other system");
+});

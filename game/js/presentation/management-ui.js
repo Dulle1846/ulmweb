@@ -1,5 +1,6 @@
 // Strategy management command deck: government, politics, royal decisions, cards and economy.
 import { MAX_TIMELINE_EVENTS } from "../core/event-timeline.js";
+import { getRealmWarningSnapshot } from "./realm-warning-snapshot.js";
 import { state } from "../core/state.js";
 import { hasResourcesFor } from "../systems/resources.js";
 import { MANAGEMENT_TABS } from "./management-tabs.js";
@@ -1794,7 +1795,11 @@ function chronicleSectionsChunks(){
   return '<article class="chronicle-entry" data-kind="'+esc(entry.kind||"realm")+'" data-search="'+esc((text+" "+(entry.kind||"")+" "+entry.id).toLowerCase())+'"><div class="chronicle-entry-meta"><strong>'+esc(String(entry.kind||"realm").toUpperCase())+'</strong><span>RECORD '+number(entry.id)+' · TICK '+number(entry.tick)+'</span></div><p>'+esc(text)+'</p></article>';
  }).join("");
  const active=state.activeEvent?'<article class="active-issue-card"><span class="command-ribbon">CURRENTLY AWAITING THE CROWN</span><h4>'+esc(state.activeEvent.title)+'</h4><p>'+esc(state.activeEvent.description)+'</p><small>'+state.activeEvent.choices.length+' recorded choices</small><button type="button" data-command="show-active-event">OPEN ISSUE</button></article>':'<p class="command-note">No unresolved realm issue is currently awaiting a decision.</p>';
+ const warnings=getRealmWarningSnapshot();
+ const warningRows=warnings.entries.map(item=>'<article class="command-history" data-warning-panel="'+esc(item.panel)+'"><strong>'+esc(item.label)+'</strong><p>'+esc(item.detail||"—")+' · OPEN '+esc(String(item.panel||"chronicle").toUpperCase())+'</p></article>').join("");
+ const warningSection='<div class="command-section-title">OPEN WARNINGS · '+number(warnings.count)+'</div><div class="command-history-list">'+(warningRows||'<p class="command-note">No realm warning is open.</p>')+'</div>';
  return [
+  warningSection,
   '<div class="command-section-title">ACTIVE REALM ISSUE</div>'+active,
   legacySection,
   renderAiArchiveSection(),

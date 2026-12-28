@@ -72,7 +72,7 @@ import { restoreEnvironmentalHazardState, serializeEnvironmentalHazardState } fr
 import { restoreBiomeAtlasState, serializeBiomeAtlasState } from "../systems/biome-resource-state.js";
 import { restoreForestLegacyState, serializeForestLegacyState } from "../systems/forest-legacy.js";
 import { restoreBiomeFrontierState, serializeBiomeFrontierState } from "../systems/biome-frontiers.js";
-import { restoreHand } from "../systems/cards.js";
+import { materializeAvailableCards, restoreHand } from "../systems/cards.js";
 import { resolveSavedTerrainVersion } from "../world/terrain-model.js";
 import { initWorld, skipNextForestSuccessionForRestore } from "../world/world.js";
 import { canSpawnEntity, spawnEntity } from "../world/entities.js";
@@ -383,7 +383,9 @@ function* createSaveSnapshotSteps() {
     yield "cardRewardQueue";
     body.selectedCardInstanceId = state.selectedCardInstanceId;
     yield "selectedCardInstanceId";
-    body.availableCards = state.availableCards.map(card => ({ ...card, cost: { ...card.cost } }));
+    // Ids only: the draw pile is always a subset of the frozen CARD_DECK, so
+    // the full card catalogue does not need to ride in every save.
+    body.availableCards = state.availableCards.map(card => String(card.id));
     yield "availableCards";
     body.activeEvent = state.activeEvent;
     yield "activeEvent";
@@ -743,7 +745,7 @@ export function restoreSaveSnapshot(snapshot) {
     state.hiddenRealm.completedThreads = Array.isArray(state.hiddenRealm.completedThreads) ? state.hiddenRealm.completedThreads : [];
     state.ambitions = normalizeAmbitions(snapshot.ambitions);
     state.availableCards = Array.isArray(snapshot.availableCards)
-        ? snapshot.availableCards.map(card => ({ ...card, cost: { ...(card.cost || {}) } }))
+        ? materializeAvailableCards(snapshot.availableCards)
         : [];
     state.statistics = {
         totalTrades: 0, totalBuildingsBuilt: 0, totalUnitsRecruited: 0, totalEventsResolved: 0,

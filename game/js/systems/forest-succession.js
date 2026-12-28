@@ -1309,14 +1309,22 @@ export function serializeForestSuccession() {
     const model = state.forestSuccession;
     if (!validModel(model)) return null;
     const tiles = {};
+    // The region label repeats on every disturbed tile, so it is stored once
+    // per region id. A record with no region id keeps its own label.
+    const typeLabels = {};
     for (const [key, record] of Object.entries(model.tiles)) {
         if (!validKey(key) || !FOREST_DISTURBANCE_KINDS.includes(record?.kind)) continue;
+        const typeId = typeof record.typeId === "string" ? record.typeId.slice(0, 48) : null;
+        const typeLabel = typeof record.typeLabel === "string" ? record.typeLabel.slice(0, 80) : null;
+        if (typeId && typeLabel && !(typeId in typeLabels) && Object.keys(typeLabels).length < 128) {
+            typeLabels[typeId] = typeLabel;
+        }
         tiles[key] = {
             kind: record.kind,
             age: Math.max(0, Math.min(100000, Math.floor(number(record.age)))),
             containedUntil: Math.max(0, Math.floor(number(record.containedUntil))),
-            typeId: typeof record.typeId === "string" ? record.typeId.slice(0, 48) : null,
-            typeLabel: typeof record.typeLabel === "string" ? record.typeLabel.slice(0, 80) : null,
+            typeId,
+            ...(typeLabel && !typeId ? { typeLabel } : {}),
             year: Math.max(0, Math.floor(number(record.year))),
             area: Math.max(1, Math.floor(number(record.area, 1))),
             restoredDay: Math.max(0, Math.floor(number(record.restoredDay))),
@@ -1337,6 +1345,7 @@ export function serializeForestSuccession() {
     }
     return {
         version: VERSION,
+        typeLabels,
         seed: Math.max(1, Math.floor(number(model.seed, state.worldSeed || 1))),
         day: Math.max(0, Math.floor(number(model.day))),
         events: Math.max(0, Math.floor(number(model.events))),
@@ -1510,14 +1519,22 @@ export function restoreForestSuccession(snapshot) {
     if (snapshot === undefined || snapshot === null) return 0;
     validateForestSuccessionSnapshot(snapshot);
     const tiles = {};
+    const typeLabels = snapshot.typeLabels && typeof snapshot.typeLabels === "object" && !Array.isArray(snapshot.typeLabels)
+        ? snapshot.typeLabels
+        : {};
     for (const [key, record] of Object.entries(snapshot.tiles)) {
         if (!validKey(key) || !FOREST_DISTURBANCE_KINDS.includes(record.kind)) continue;
+        const typeId = typeof record.typeId === "string" ? record.typeId : null;
+        const shared = typeId && Object.prototype.hasOwnProperty.call(typeLabels, typeId)
+            ? typeLabels[typeId] : null;
         tiles[key] = {
             kind: record.kind,
             age: Math.max(0, Math.floor(number(record.age))),
             containedUntil: Math.max(0, Math.floor(number(record.containedUntil))),
-            typeId: typeof record.typeId === "string" ? record.typeId : null,
-            typeLabel: typeof record.typeLabel === "string" ? record.typeLabel : null,
+            typeId,
+            typeLabel: typeof record.typeLabel === "string"
+                ? record.typeLabel
+                : (typeof shared === "string" ? shared.slice(0, 80) : null),
             year: Math.max(0, Math.floor(number(record.year))),
             area: Math.max(1, Math.floor(number(record.area, 1))),
             restoredDay: Math.max(0, Math.floor(number(record.restoredDay))),

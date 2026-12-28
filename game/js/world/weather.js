@@ -13,6 +13,30 @@ import { getClimateDriftWeatherBias } from '../systems/climate-drift.js';
 
 const randInt = (min, max) => seededRandInt(min, max, 'weather');
 
+// Weather spells are 3 to 12 days long, so a line for every transition filled
+// the bounded chronicle with rain and frost and pushed real history out of the
+// reading window: on a live year-30 save 396 of 1,200 entries were weather and
+// the archive only reached back seven years. Keep the chronicle to one weather
+// line per 15 days, which still reads as a season turning.
+const WEATHER_LOG_MIN_DAYS = 15;
+const WEATHER_LOG_DETAIL = Object.freeze({
+    'THE RAIN STOPS': '#94a3b8',
+    'IT BEGINS TO RAIN': '#22d3ee',
+    'FOG SETTLES OVER THE LAND': '#cbd5d1',
+    'SNOW FALLS OVER THE LAND': '#e0f2fe',
+    'THE SKY CLEARS OVER THE FROST': '#dbeafe',
+    'THE SNOW TURNS TO RAIN': '#7dd3fc'
+});
+function logWeather(text) {
+    const log = Array.isArray(state.eventLog) ? state.eventLog : [];
+    for (const entry of log) {
+        if (!WEATHER_LOG_DETAIL[entry?.text]) continue;
+        if (Number(state.tick) - Number(entry.tick || 0) < WEATHER_LOG_MIN_DAYS) return;
+        break;
+    }
+    addLog(text, WEATHER_LOG_DETAIL[text] || '#94a3b8');
+}
+
 const SEASON_NAMES = ['spring', 'summer', 'autumn', 'winter'];
 
 // Climate drift tilts the same weather table without adding a second weather
@@ -111,7 +135,7 @@ export function updateWeather() {
     if (state.weather === 'snow' && !weatherAllowed('snow', state.dayOfYear, climate)) {
         state.weather = 'rain';
         state.weatherTimer = Math.min(Math.max(1, state.weatherTimer), 3);
-        addLog('THE SNOW TURNS TO RAIN', '#7dd3fc');
+        logWeather('THE SNOW TURNS TO RAIN');
         return;
     }
 
@@ -128,9 +152,9 @@ export function updateWeather() {
     if (state.weather === previousWeather) return;
     // A spell that starts and never ends read as noise: ten rain starts in one
     // log page, with no line that says the rain is over. Close the spell first.
-    if (previousWeather === 'rain' && state.weather !== 'rain') addLog('THE RAIN STOPS', '#94a3b8');
-    if (state.weather === 'rain') addLog('IT BEGINS TO RAIN', '#22d3ee');
-    if (state.weather === 'fog') addLog('FOG SETTLES OVER THE LAND', '#cbd5d1');
-    if (state.weather === 'snow') addLog('SNOW FALLS OVER THE LAND', '#e0f2fe');
-    if (state.weather === 'clear' && seasonName === 'winter') addLog('THE SKY CLEARS OVER THE FROST', '#dbeafe');
+    if (previousWeather === 'rain' && state.weather !== 'rain') logWeather('THE RAIN STOPS');
+    if (state.weather === 'rain') logWeather('IT BEGINS TO RAIN');
+    if (state.weather === 'fog') logWeather('FOG SETTLES OVER THE LAND');
+    if (state.weather === 'snow') logWeather('SNOW FALLS OVER THE LAND');
+    if (state.weather === 'clear' && seasonName === 'winter') logWeather('THE SKY CLEARS OVER THE FROST');
 }
