@@ -618,3 +618,12 @@ test("the realm archive actions are thumb targets on a phone",async()=>{
     "two realms in one browser were listed under the same profile name, so the row a player deletes is a guess");
   assert.ok(main.includes("Saved realms use "),"the list never says how much room the saved realms take");
 });
+
+test("the housing gate says that a full realm has no births either",async()=>{
+  const panel=await readFile(new URL("js/presentation/population-panel.js",root),"utf8");
+  assert.ok(panel.includes("Births need a free bed too"),
+    "the growth gate named only newcomers while chooseBirthHome also refuses every birth when every bed is taken");
+  const births=await readFile(new URL("js/systems/births.js",root),"utf8");
+  assert.ok(births.includes("if (!available.length) return null"),
+    "the panel's warning must match the rule that actually stops births");
+});

@@ -67,7 +67,11 @@ function growthGateNote(late = {}) {
     const used = Math.max(0, Number(state.economy?.growthThisYear) || 0);
     const remaining = Math.max(0, allowance - used);
     const hints = {
-        "No free housing": "Build a cottage or rebuild a timber house in stone.",
+        // A full bed count stops births as well as newcomers (chooseBirthHome in
+        // js/systems/births.js needs a home with room), so a player who reads
+        // only "no free housing" believes the loss is arrivals alone and can sit
+        // on a realm that is quietly not having children.
+        "No free housing": "Build a cottage or rebuild a timber house in stone. Births need a free bed too, so a realm with every bed taken has no children either.",
         "Household morale is too low": "Raise morale or furnish a household room.",
         "The food reserve is below the growth floor": "Secure grain or raise the crown granary reserve.",
         "No reliable water coverage": "Build a well or fund the crown waterworks.",
