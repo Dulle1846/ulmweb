@@ -16,6 +16,7 @@ import { normalizeAiChronicleState, serializeAiChronicleState } from "./ai-chron
 import { normalizeEventTimelineState, serializeEventTimelineState } from "./event-timeline.js";
 import { normalizeLayout, serializeLayout } from "../presentation/building-layout.js";
 import { restoreRoads, serializeRoads } from "../systems/roads.js";
+import { isHousingType } from "../systems/city-config.js";
 import { restoreSettlementOwners, serializeSettlementOwners } from "../systems/settlement-owners.js";
 import { restoreResourceGeography, serializeResourceGeography } from "../systems/resource-geography.js";
 import { restoreRegionalState, serializeRegionalState } from "../systems/regional-simulation.js";
@@ -390,7 +391,7 @@ function* createSaveSnapshotSteps() {
     yield "eventLog";
     body.eventSequence = state.eventSequence;
     yield "eventSequence";
-    body.statistics = { ...state.statistics };
+    body.statistics = statisticsWithMapFloor(state.statistics);
     yield "statistics";
     body.ambitions = JSON.parse(JSON.stringify(state.ambitions || {}));
     yield "ambitions";
@@ -505,6 +506,49 @@ export function prepareSaveSnapshot(snapshot) {
 // Restores a prepared snapshot into the live state. The caller is responsible
 // for resetting state and for presentation-only work such as canvas binding,
 // camera clamping, renderUI and the game loop.
+// The lifetime counters start at zero for every realm, so a realm saved before
+// they existed reads as one that never built, housed or paved anything. The
+// panel, the first-session checklist and the build/road ambitions all read
+// these numbers. A restored realm keeps whatever it recorded and is raised to
+// what it can still prove on the map.
+function statisticsWereNeverRecorded(recorded) {
+    if (!recorded || typeof recorded !== "object") return true;
+    for (const value of Object.values(recorded)) {
+        if (Math.floor(Number(value) || 0) > 0) return false;
+    }
+    return true;
+}
+
+// The counters are raised to the floor the live map proves, so a realm the
+// construction path did not count (campaign or scenario placement) records the
+// buildings, houses and road tiles that really stand, and the saved record and
+// the restored record agree.
+function statisticsWithMapFloor(source) {
+    const statistics = { ...(source && typeof source === "object" ? source : {}) };
+    const count = (value) => Math.max(0, Math.floor(Number(value) || 0));
+    let buildings = 0;
+    let houses = 0;
+    for (const entity of state.entities) {
+        if (!entity || entity.dead) continue;
+        const type = Number(entity.type);
+        const isBuilding = type < 20 || (type >= 60 && type <= 89);
+        if (!isBuilding) continue;
+        buildings += 1;
+        if (isHousingType(type)) houses += 1;
+    }
+    const roadTiles = state.roads && state.roads.tiles && typeof state.roads.tiles === "object"
+        ? Object.keys(state.roads.tiles).length
+        : 0;
+    statistics.totalBuildingsBuilt = Math.max(count(statistics.totalBuildingsBuilt), buildings);
+    statistics.totalHousesBuilt = Math.max(count(statistics.totalHousesBuilt), houses);
+    statistics.totalRoadTilesBuilt = Math.max(count(statistics.totalRoadTilesBuilt), roadTiles);
+    return statistics;
+}
+
+function backfillStatisticsFloor() {
+    state.statistics = statisticsWithMapFloor(state.statistics);
+}
+
 export function restoreSaveSnapshot(snapshot) {
     state.worldSeed = snapshot.worldSeed;
     state.worldOptions = snapshot.worldOptions || { landmass: 50, ruggedness: 55, forests: 52, water: 48 };
@@ -705,6 +749,9 @@ export function restoreSaveSnapshot(snapshot) {
         totalTrades: 0, totalBuildingsBuilt: 0, totalUnitsRecruited: 0, totalEventsResolved: 0,
         totalRoadTilesBuilt: 0, totalHousesBuilt: 0, totalCardsDrawn: 0, ...snapshot.statistics
     };
+    // Only a save that never recorded anything is repaired. A save with a real
+    // record keeps it exactly, so the round trip stays exact.
+    if (statisticsWereNeverRecorded(snapshot.statistics)) backfillStatisticsFloor();
     restoreEconomyCycleState(snapshot);
     normalizePoliticalState(snapshot.politics);
     normalizeGovernment(snapshot.government);

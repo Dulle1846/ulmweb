@@ -9,6 +9,7 @@ import { WAR_AIMS, CAMPAIGN_GOAL } from "../systems/feudal-campaigns.js";
 import { COUNCIL_BILLS } from "../systems/council-laws.js";
 import { ROYAL_CURRICULA, ROYAL_EDUCATION_LIMIT } from "../systems/royal-education.js";
 import { FEUD_ARBITRATION_COST, FEUD_STAGE_LABELS, FEUD_SETTLEMENT_COSTS } from "../systems/noble-feuds.js";
+import { CREATURE_SPECIES_LIST } from "../world/creature-species-data.js";
 
 function canAfford(state, cost) {
     return Object.entries(cost || {}).every(([resource, amount]) =>
@@ -548,6 +549,50 @@ export function getCoreCounsel(state) {
                 " · SEVERITY " + Math.round(Number(grievance.severity) || 0) + "/5 · " + FEUD_ARBITRATION_COST + " GOLD",
             actionLabel: "OPEN NOBILITY",
             panel: "nobility",
+            buildCategory: null,
+            buildType: null
+        };
+    }
+    // A realm that has a temple or a court has a chair for a scholar, and a
+    // realm that has finished no technology has never opened the research
+    // table. Without this the steady counsel only ever points at the cards, and
+    // research stays at zero for the whole life of a realm.
+    const technologies = Object.keys(state?.research?.completed || {}).length;
+    const temples = count(state, TYPE.TEMPLE);
+    const courts = count(state, TYPE.COURT);
+    if (temples + courts > 0 && technologies === 0) {
+        return {
+            id: "steady",
+            stepId: null,
+            text: "No technology is finished yet. Open Research and start one.",
+            evidence: temples + " temples · " + courts + " courts · 0 technologies finished",
+            actionLabel: "OPEN RESEARCH",
+            panel: "research",
+            buildCategory: null,
+            buildType: null
+        };
+    }
+    // A realm that could afford the cheapest creature and has never raised one
+    // can be pointed at the bestiary, the same way research is named above.
+    const gold = Number(state?.resources?.gold) || 0;
+    const realmYear = Number(state?.year) || 1;
+    const living = (Array.isArray(state?.entities) ? state.entities : [])
+        .filter(entity => !entity?.dead && entity?.creature && entity.creature.species).length;
+    let cheapest = null;
+    for (const species of CREATURE_SPECIES_LIST) {
+        const price = species.cost || {};
+        if (!cheapest || (Number(price.gold) || 0) < (Number(cheapest.gold) || 0)) cheapest = price;
+    }
+    const cheapGold = Number(cheapest?.gold) || 18;
+    const cheapFood = Number(cheapest?.food) || 30;
+    if (living === 0 && realmYear >= 3 && gold >= cheapGold && food >= cheapFood) {
+        return {
+            id: "steady",
+            stepId: null,
+            text: "No creature lives in your realm yet. Open Beasts and raise one.",
+            evidence: "0 living creatures · " + Math.round(gold) + " gold · food " + foodDisplay,
+            actionLabel: "OPEN BEASTS",
+            panel: "creatures",
             buildCategory: null,
             buildType: null
         };

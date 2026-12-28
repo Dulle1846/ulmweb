@@ -393,3 +393,42 @@ test("core counsel extends a completed opening into the live theatre campaign", 
         resetState();
     }
 });
+
+test("core counsel opens research for a steady realm that has a scholar seat and no finished technology", () => {
+    const temple = realm({
+        entities: [{ dead: false, type: TYPE.HOUSE }, { dead: false, type: TYPE.TEMPLE }],
+        research: { completed: {} }
+    });
+    const counsel = getCoreCounsel(temple);
+    assert.equal(counsel.id, "steady");
+    assert.equal(counsel.panel, "research");
+    assert.equal(counsel.actionLabel, "OPEN RESEARCH");
+
+    const finished = realm({
+        entities: [{ dead: false, type: TYPE.HOUSE }, { dead: false, type: TYPE.TEMPLE }],
+        research: { completed: { masonry: true } }
+    });
+    assert.equal(getCoreCounsel(finished).panel, "cards");
+
+    const noSeat = realm({ entities: [{ dead: false, type: TYPE.HOUSE }], research: { completed: {} } });
+    assert.equal(getCoreCounsel(noSeat).panel, "cards");
+});
+
+test("core counsel points a settled realm with no creature at the bestiary", () => {
+    const ready = realm({
+        year: 5,
+        resources: { food: 200, wood: 180, stone: 95, gold: 200 },
+        entities: [{ dead: false, type: TYPE.HOUSE }]
+    });
+    const counsel = getCoreCounsel(ready);
+    assert.equal(counsel.id, "steady");
+    assert.equal(counsel.panel, "creatures");
+    assert.equal(counsel.actionLabel, "OPEN BEASTS");
+
+    const poor = realm({
+        year: 5,
+        resources: { food: 200, wood: 180, stone: 95, gold: 2 },
+        entities: [{ dead: false, type: TYPE.HOUSE }]
+    });
+    assert.equal(getCoreCounsel(poor).panel, "cards");
+});
