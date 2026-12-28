@@ -66,6 +66,13 @@ function growthGateNote(late = {}) {
     const allowance = late.allowance ?? (late.allowance = getPopulationGrowthAllowance());
     const used = Math.max(0, Number(state.economy?.growthThisYear) || 0);
     const remaining = Math.max(0, allowance - used);
+    // A realm can be pushed over its bed count when a house is lost, and the
+    // snapshot already carries that as overcrowded. Say it as a number instead
+    // of printing "0 free beds" over a household that is one person short.
+    const over = Math.max(0, Number(gate.housing.population || 0) - Number(gate.housing.capacity || 0));
+    const bedsNote = gate.housing.overcrowded && over > 0
+        ? 'Overcrowded by ' + number(over)
+        : 'Free beds: ' + number(gate.housing.available);
     const hints = {
         // A full bed count stops births as well as newcomers (chooseBirthHome in
         // js/systems/births.js needs a home with room), so a player who reads
@@ -83,12 +90,12 @@ function growthGateNote(late = {}) {
     if (!gate.ok) {
         const hint = hints[gate.reason] || "Inspect the settlement needs, housing and workforce.";
         const offer = "offer" in late ? late.offer : (late.offer = getCrownReliefOffer());
-        return '<p id="population-growth-gate" class="command-note"><strong>GROWTH GATE · BLOCKED</strong> · ' + esc(gate.reason) + '. ' + esc(hint) + ' Free beds: ' + number(gate.housing.available) + '.</p>' + reliefAction(offer);
+        return '<p id="population-growth-gate" class="command-note"><strong>GROWTH GATE · BLOCKED</strong> · ' + esc(gate.reason) + '. ' + esc(hint) + ' ' + bedsNote + '.</p>' + reliefAction(offer);
     }
     if (remaining <= 0) {
         return '<p id="population-growth-gate" class="command-note"><strong>GROWTH GATE · THIS YEAR FILLED</strong> · ' + used + ' of ' + allowance + ' growth events already recorded. The next newcomers can arrive in the new year.</p>';
     }
-    return '<p id="population-growth-gate" class="command-note"><strong>GROWTH GATE · OPEN</strong> · ' + remaining + ' of ' + allowance + ' growth events remain this year · ' + number(gate.housing.available) + ' free beds · morale threshold ' + Math.round(gate.moraleGate) + '.</p>';
+    return '<p id="population-growth-gate" class="command-note"><strong>GROWTH GATE · OPEN</strong> · ' + remaining + ' of ' + allowance + ' growth events remain this year · ' + number(gate.housing.available) + ' · ' + bedsNote + ' · morale threshold ' + Math.round(gate.moraleGate) + '.</p>';
 }
 
 function citizenRow(citizen) {

@@ -627,3 +627,11 @@ test("the housing gate says that a full realm has no births either",async()=>{
   assert.ok(births.includes("if (!available.length) return null"),
     "the panel's warning must match the rule that actually stops births");
 });
+
+test("the growth gate counts a realm over its beds as overcrowded, not as zero free beds",async()=>{
+  const panel=await readFile(new URL("js/presentation/population-panel.js",root),"utf8");
+  assert.ok(panel.includes("Overcrowded by"),
+    "a realm pushed over its bed count by a lost house must read as overcrowded, not as 0 free beds");
+  assert.ok(panel.includes("gate.housing.overcrowded"),
+    "the note must read the overcrowded flag the housing snapshot already carries");
+});
