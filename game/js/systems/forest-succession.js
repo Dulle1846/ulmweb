@@ -1305,6 +1305,28 @@ export function suppressNearestForestDisturbance(x, y, radius = 8) {
     return suppressForestDisturbance(best.x, best.y);
 }
 
+// A disturbed tile repeats the same eight keys thousands of times, and on most
+// tiles about three of them hold a default. The reader already treats a missing
+// field as that default, so the save writes only the fields that carry
+// information. This takes roughly a third of the bytes off the largest field of
+// a mature save without changing the format or the version.
+function compactTileRecord(record, typeId, typeLabel) {
+    // age is the one field the validator always requires, so it is always written.
+    const tile = { kind: record.kind, age: Math.max(0, Math.min(100000, Math.floor(number(record.age)))) };
+    const containedUntil = Math.max(0, Math.floor(number(record.containedUntil)));
+    if (containedUntil) tile.containedUntil = containedUntil;
+    if (typeId) tile.typeId = typeId;
+    else if (typeLabel) tile.typeLabel = typeLabel;
+    const year = Math.max(0, Math.floor(number(record.year)));
+    if (year) tile.year = year;
+    const area = Math.max(1, Math.floor(number(record.area, 1)));
+    if (area > 1) tile.area = area;
+    const restoredDay = Math.max(0, Math.floor(number(record.restoredDay)));
+    if (restoredDay) tile.restoredDay = restoredDay;
+    if (record.origin === "controlled-burn") tile.origin = "controlled-burn";
+    return tile;
+}
+
 export function serializeForestSuccession() {
     const model = state.forestSuccession;
     if (!validModel(model)) return null;
@@ -1319,17 +1341,7 @@ export function serializeForestSuccession() {
         if (typeId && typeLabel && !(typeId in typeLabels) && Object.keys(typeLabels).length < 128) {
             typeLabels[typeId] = typeLabel;
         }
-        tiles[key] = {
-            kind: record.kind,
-            age: Math.max(0, Math.min(100000, Math.floor(number(record.age)))),
-            containedUntil: Math.max(0, Math.floor(number(record.containedUntil))),
-            typeId,
-            ...(typeLabel && !typeId ? { typeLabel } : {}),
-            year: Math.max(0, Math.floor(number(record.year))),
-            area: Math.max(1, Math.floor(number(record.area, 1))),
-            restoredDay: Math.max(0, Math.floor(number(record.restoredDay))),
-            origin: record.origin === "controlled-burn" ? "controlled-burn" : null,
-        };
+        tiles[key] = compactTileRecord(record, typeId, typeLabel);
     }
     const breaks = {};
     for (const [key, until] of Object.entries(model.breaks || {})) {

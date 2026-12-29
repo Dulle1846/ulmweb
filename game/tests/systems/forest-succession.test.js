@@ -543,3 +543,58 @@ test("succession saves validate and restore without inventing tiles", () => {
     assert.throws(() => validateForestSuccessionSnapshot({ version: 1, seed: 1, tiles: { "1:1": { kind: "unknown", age: 0 } } }), /tile/);
     assert.throws(() => validateForestSuccessionSnapshot({ version: 1, seed: 1, tiles: [], history: [] }), /tile map/);
 });
+
+test("a disturbed tile saves only the fields that carry information", () => {
+    const model = setup();
+    for (let i = 0; i < 10; i++) updateForestSuccession(30);
+    const keys = Object.keys(model.tiles);
+    assert.ok(keys.length > 0);
+    const snapshot = serializeForestSuccession();
+    // The live save carried eight named keys per tile, three of them empty,
+    // over thousands of tiles. A default field is left out now.
+    for (const [key, tile] of Object.entries(snapshot.tiles)) {
+        assert.equal(typeof tile.kind, "string", "kind is always written");
+        assert.ok(Number.isFinite(tile.age), "age is always written, got " + key);
+        if ("containedUntil" in tile) assert.ok(tile.containedUntil > 0, "a zero control date is left out");
+        if ("area" in tile) assert.ok(tile.area > 1, "an area of one is left out");
+        if ("restoredDay" in tile) assert.ok(tile.restoredDay > 0, "a zero restore day is left out");
+        if ("origin" in tile) assert.equal(tile.origin, "controlled-burn");
+        if ("typeId" in tile) assert.ok(tile.typeId, "an empty region id is left out");
+    }
+    const shaped = Object.values(snapshot.tiles).map(tile => Object.keys(tile).length);
+    assert.ok(Math.max(...shaped) <= 7, "no tile should carry a default field, widest was " + Math.max(...shaped));
+    assert.ok(!Object.values(snapshot.tiles).some(tile => Object.values(tile).includes(null)),
+        "a null field is left out instead of saved");
+    const explicit = JSON.stringify(Object.values(snapshot.tiles).map(tile => ({
+        kind: tile.kind, age: tile.age, containedUntil: tile.containedUntil || 0,
+        typeId: tile.typeId ?? null, year: tile.year || 0, area: tile.area || 1,
+        restoredDay: tile.restoredDay || 0, origin: tile.origin || null,
+    })));
+    assert.ok(JSON.stringify(Object.values(snapshot.tiles)).length < explicit.length,
+        "the compact form must be smaller than the explicit form");
+});
+
+test("a compact tile restores to exactly the state it was saved from", () => {
+    const model = setup();
+    for (let i = 0; i < 12; i++) updateForestSuccession(30);
+    const first = serializeForestSuccession();
+    resetForestSuccession();
+    restoreForestSuccession(first);
+    const second = serializeForestSuccession();
+    assert.deepEqual(second.tiles, first.tiles,
+        "save, restore and save again must produce the same tiles");
+    assert.deepEqual(second.activeKeys, first.activeKeys);
+    // A tile saved by the older, fully explicit writer still loads.
+    const legacy = {
+        version: 2, seed: first.seed, day: 4, events: 1, lastEventDay: 0, daysSinceEvent: 3,
+        daysSinceSpread: 0, spreadCursor: 0, spreadings: 0, suppressed: 0, planted: 0,
+        stewardshipActions: 0, lastActionDay: 0, typeLabels: {},
+        tiles: { "5:5": { kind: "burned", age: 9, containedUntil: 0, typeId: null, typeLabel: null, year: 2, area: 1, restoredDay: 0, origin: null } },
+        breaks: {}, drainage: {}, history: [], spreadHistory: [], stewardshipHistory: [],
+    };
+    resetForestSuccession();
+    assert.equal(restoreForestSuccession(legacy), 1);
+    assert.equal(state.forestSuccession.tiles["5:5"].age, 9);
+    assert.equal(state.forestSuccession.tiles["5:5"].year, 2);
+    assert.equal(state.forestSuccession.tiles["5:5"].area, 1);
+});
