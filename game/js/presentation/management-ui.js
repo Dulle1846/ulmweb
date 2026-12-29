@@ -542,7 +542,7 @@ export function resourcesParts(){
   acquire("cycle",getEconomyCycleSnapshot),
   () => intro("THE ROYAL STORES","Resource detail","Inspect every store together with its current-tick flow, the latest completed settlement and a real, bounded stock history. Charts use stored settlement points only.")+
    '<div class="command-summary"><div><small>WOOD</small><strong>'+number(state.resources.wood)+'</strong></div><div><small>STONE</small><strong>'+number(state.resources.stone)+'</strong></div><div><small>GOLD</small><strong>'+number(state.resources.gold)+'</strong></div><div><small>FOOD</small><strong>'+number(state.resources.food)+'</strong></div></div>'+
-   '<div class="command-summary"><div><small>FOOD BALANCE / LEDGER</small><strong>'+(cycle().balance>=0?'+':'')+amount(cycle().balance)+'</strong></div><div><small>STORAGE CAP</small><strong>'+number(cycle().storageCapacity)+'</strong></div><div><small>DEBT</small><strong>'+amount(cycle().debt)+'G</strong></div><div><small>CRISIS</small><strong>'+Math.round(cycle().crisis.severity*100)+'%</strong></div></div>'+
+    economySummaryStrip(cycle())+
    '<div class="resource-detail-grid">',
   ...RESOURCE_ORDER.map(key=>({into:".resource-detail-grid",html:()=>resourceCard(key,history,cycle())})),
   () => '</div>',
@@ -563,7 +563,7 @@ export function resources(){
  const cycle=getEconomyCycleSnapshot();
  return intro("THE ROYAL STORES","Resource detail","Inspect every store together with its current-tick flow, the latest completed settlement and a real, bounded stock history. Charts use stored settlement points only.")+
  '<div class="command-summary"><div><small>WOOD</small><strong>'+number(state.resources.wood)+'</strong></div><div><small>STONE</small><strong>'+number(state.resources.stone)+'</strong></div><div><small>GOLD</small><strong>'+number(state.resources.gold)+'</strong></div><div><small>FOOD</small><strong>'+number(state.resources.food)+'</strong></div></div>'+
- '<div class="command-summary"><div><small>FOOD BALANCE / LEDGER</small><strong>'+(cycle.balance>=0?'+':'')+amount(cycle.balance)+'</strong></div><div><small>STORAGE CAP</small><strong>'+number(cycle.storageCapacity)+'</strong></div><div><small>DEBT</small><strong>'+amount(cycle.debt)+'G</strong></div><div><small>CRISIS</small><strong>'+Math.round(cycle.crisis.severity*100)+'%</strong></div></div>'+
+ economySummaryStrip(cycle)+
  '<div class="resource-detail-grid">'+RESOURCE_ORDER.map(key=>resourceCard(key,history)).join("")+'</div>'+
  '<p class="command-note">Stock history contains up to 24 completed 20-day settlements. The chart is intentionally blank until two settlements exist; no interpolated or invented points are drawn.</p>'+
  goodsOverviewPanel(cycle)+
@@ -1259,7 +1259,7 @@ function economy(){
  const totals=state.economy||{};
  return intro("TREASURY & PRODUCTION","Realm economy","Live resource stocks, current-tick flows and the latest completed 20-day financial ledger. No forecasts are inferred.")+
  '<div class="command-summary"><div><small>POPULATION</small><strong>'+h.population+'</strong></div><div><small>HOUSING</small><strong>'+h.capacity+'</strong></div><div><small>FREE BEDS</small><strong>'+h.available+'</strong></div><div><small>EMPLOYED</small><strong>'+number(w.employed)+'</strong></div></div>'+
- '<div class="command-summary"><div><small>FOOD BALANCE / LEDGER</small><strong>'+(cycle.balance>=0?'+':'')+amount(cycle.balance)+'</strong></div><div><small>STORAGE CAPACITY</small><strong>'+number(cycle.storageCapacity)+'</strong></div><div><small>CROWN DEBT</small><strong>'+amount(cycle.debt)+' G</strong></div><div><small>FOOD CRISIS</small><strong>'+Math.round(cycle.crisis.severity*100)+'%</strong></div></div>'+
+ economySummaryStrip(cycle)+
  crownSupplyPanel()+'<div class="command-section-title">CURRENT ROYAL STORES · STOCK</div><div class="command-resource-grid">'+resources+'</div>'+
  '<p class="command-note">Short of timber or stone? The TRADE tab beside the event log sells both for gold.</p>'+
  '<div class="command-section-title">RESOURCE FLOW · CURRENT SIMULATION TICK</div><div class="command-resource-grid">'+flow+'</div>'+
@@ -3539,4 +3539,20 @@ $("command-panel-content")?.addEventListener("click",e=>{
  // Run before the player can start a campaign, never on an idle callback that
  // could land inside a measured cold-start window.
  warmCommandModal();
+}
+
+// The stores tab, the trade tab beside it and the treasury tab all opened with
+// the same four numbers under three sets of names: STORAGE CAP against STORAGE
+// CAPACITY, DEBT against CROWN DEBT, CRISIS against FOOD CRISIS, and the debt
+// once as 1402G and once as 1402 G. A player moving between the tabs read the
+// same figures under new labels. This is the one strip for all three.
+export function economySummaryStrip(cycle) {
+    const balance = Number(cycle?.balance) || 0;
+    const severity = Number(cycle?.crisis?.severity) || 0;
+    return '<div class="command-summary">'
+        + '<div><small>FOOD BALANCE / LEDGER</small><strong>' + (balance >= 0 ? '+' : '') + amount(balance) + '</strong></div>'
+        + '<div><small>STORAGE CAPACITY</small><strong>' + number(cycle?.storageCapacity) + '</strong></div>'
+        + '<div><small>CROWN DEBT</small><strong>' + amount(cycle?.debt) + ' G</strong></div>'
+        + '<div><small>FOOD CRISIS</small><strong>' + Math.round(severity * 100) + '%</strong></div>'
+        + '</div>';
 }
