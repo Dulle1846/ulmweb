@@ -148,7 +148,15 @@ export function writeLocalSave(profileId, snapshot) {
                 ? null
                 : localStorage.getItem(saveKey(profileId));
             localStorage.setItem(backupKey(profileId), rawPrimary || JSON.stringify(previous));
-        } catch { /* best-effort backup */ }
+        } catch {
+            // A large realm can fill the origin on its own, so the full second
+            // copy is refused. Keep a slim recovery copy instead of leaving the
+            // player with no safety net at all: the event log is the largest
+            // optional field and is rebuilt on load.
+            try {
+                localStorage.setItem(backupKey(profileId), JSON.stringify(slimEnvelope(previous)));
+            } catch { /* storage genuinely full */ }
+        }
     }
     try {
         writeJson(saveKey(profileId), envelope);
@@ -166,6 +174,13 @@ export function writeLocalSave(profileId, snapshot) {
         }
     }
     return envelope.savedAt;
+}
+
+// A recovery copy only has to restore the realm, not its reading history.
+function slimEnvelope(envelope) {
+    const snapshot = envelope?.snapshot;
+    if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return envelope;
+    return { ...envelope, snapshot: { ...snapshot, eventTimeline: null } };
 }
 
 // A backup slot is a recovery copy, never the only copy of a realm. When the

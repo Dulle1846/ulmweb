@@ -143,6 +143,17 @@ test("a full quota evicts only the recovery backup instead of losing the new sav
     assert.equal(values.has(backup),false,"the oversized backup must be evicted, not the new save");
     assert.equal(JSON.parse(values.get("kings-and-cards:save:v"+SAVE_VERSION+":profile-a")).snapshot.tick,360);
 });
+test("a realm too large for two full copies still keeps a slim recovery backup",()=>{
+    const values=installQuotaStorage(3000);
+    const backup="kings-and-cards:save-backup:v"+SAVE_VERSION+":profile-a";
+    writeLocalSave("profile-a",{worldSeed:11,tick:120,blob:"a",eventTimeline:{events:[{text:"x".repeat(2000)}]}});
+    writeLocalSave("profile-a",{worldSeed:11,tick:240,blob:"b",eventTimeline:{events:[{text:"y".repeat(2000)}]}});
+    assert.ok(values.has(backup),"the full second copy cannot fit here, so a slim copy must take its place");
+    const stored=JSON.parse(values.get(backup));
+    assert.equal(stored.snapshot.tick,120,"the slim copy must still hold the previous realm");
+    assert.equal(stored.snapshot.eventTimeline,null,"the event log is the field that is left out");
+    assert.equal(readLocalSave("profile-a").snapshot.tick,240);
+});
 test("a corrupted primary save falls back to the last valid backup",()=>{
     const values=installStorage();
     writeLocalSave("profile-a",{worldSeed:11,tick:120,entities:[]});
