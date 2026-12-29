@@ -9,7 +9,7 @@ import { getRoadConditionSnapshot } from "../systems/roads.js";
 import { getDebtPressure, getFoodCrisisSnapshot } from "../systems/economy-cycle.js";
 import { getWaterCoverage } from "../systems/health.js";
 import { waterRealmSnapshot } from "../systems/water.js";
-import { TECHNOLOGIES } from "../systems/research.js";
+import { TECHNOLOGIES, scholarCapacity } from "../systems/research.js";
 import { getWarehouseSnapshot } from "../systems/logistics.js";
 
 const DETAIL_LIMIT = 120;
@@ -237,6 +237,21 @@ export function getRealmWarningSnapshot() {
         if (next && reserve >= next.cost) {
             entries.push(entry("research-idle", "RESEARCH IDLE · " + reserve + " POINTS",
                 "Nothing is being studied · " + next.label + " costs " + next.cost, "research"));
+        }
+    }
+
+    // A realm that builds a temple or a court opens a research post and can
+    // then leave it empty for years: the live realm ran to year 14 with 0 of 29
+    // technologies and an empty post, and nothing on the HUD said so. Every
+    // other empty thing has a warning, so the empty post gets one too. A fresh
+    // realm has no post at all, so it stays quiet until a research building
+    // stands, and the row names the post count it could fill.
+    const scholarsAppointed = Array.isArray(state.research?.scholars) ? state.research.scholars.length : 0;
+    if (scholarsAppointed === 0) {
+        const posts = scholarCapacity();
+        if (posts >= 2) {
+            entries.push(entry("research-post", "RESEARCH POST EMPTY",
+                "No scholar is appointed · " + posts + " posts stand open in temples and courts", "research"));
         }
     }
 

@@ -272,3 +272,23 @@ test("a nearly full store is a warning, because refused harvests are lost silent
     assert.equal(find(getRealmWarningSnapshot().entries, "storage-full"), null,
         "a realm that has not been founded yet does not warn");
 });
+
+test("a research building with an empty post is a warning, and a scholar clears it", () => {
+    // The live realm reached year 14 with 0 of 29 technologies and no scholar,
+    // and the HUD never said the post was empty. A fresh realm has no post, so
+    // it must stay quiet until a temple or a court stands.
+    setup();
+    assert.equal(find(getRealmWarningSnapshot().entries, "research-post"), null,
+        "a realm with no research building has no post to fill");
+
+    spawnEntity(30, 30, TYPE.TEMPLE);
+    const warned = find(getRealmWarningSnapshot().entries, "research-post");
+    assert.ok(warned, "a standing temple with no scholar must warn");
+    assert.equal(warned.label, "RESEARCH POST EMPTY");
+    assert.equal(warned.panel, "research", "the row must open the research panel");
+    assert.match(warned.detail, /2 posts stand open/, "the row must name the posts it could fill");
+
+    state.research = { ...(state.research || {}), scholars: [{ personId: "p1", name: "Ada", fit: 60 }] };
+    assert.equal(find(getRealmWarningSnapshot().entries, "research-post"), null,
+        "an appointed scholar clears the warning");
+});
