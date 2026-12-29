@@ -1105,12 +1105,21 @@ function markLoadTime(name,startedAt){
 
 async function loadSnapshotIntoGame(profile,snapshot){
     let prepared;
+    // Rebuilding a mature realm (world data, hydrology, resources, the atlas and
+    // the top-down prerender) is one synchronous block that measures about 4.5 s
+    // on a 4x throttled phone with the year-34 realm. Until this point the gate
+    // went up only after the rebuild, so the player tapped CONTINUE and watched
+    // the title screen sit frozen with no sign that anything was happening.
+    // Raise it first and let it paint, then do the work behind it.
+    setRealmTransition(true);
+    await nextPaint();
     const prepareStarted=performance.now();
     try{
         prepared=prepareSaveSnapshot(snapshot);
     }catch(error){
         // Preflight failed before resetForRun. Callers must not reload a
         // rollback snapshot in this case: the active realm was never touched.
+        setRealmTransition(false);
         if(error&&typeof error==="object")error.preStateChange=true;
         throw error;
     }
