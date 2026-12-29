@@ -31,7 +31,9 @@ jobs:
   verify:
     name: Syntax, imports and game tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The full suite needs more than 10 minutes on a shared runner; this cap
+    # turned pull requests against ulmweb-branch red for no code reason.
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

@@ -25,7 +25,9 @@ jobs:
   test-and-build:
     name: Test and build runtime package
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The full suite runs in one step on a shared runner and now needs more
+    # than 15 minutes; the job was cancelled mid-suite at that limit.
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
