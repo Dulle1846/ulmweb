@@ -174,3 +174,25 @@ test("settlement initialization exposes service and household need data", () => 
     assert.ok(Number.isFinite(summary.needs.water));
     assert.ok(Number.isFinite(summary.needs.satisfaction));
 });
+
+test("a refused opening share names the good that is short, not just the share", () => {
+    foundedFixture();
+    state.resources.wood = 0;
+    state.resources.stone = 0;
+    const refused = placeDirectBuilding(TYPE.WAREHOUSE, 20, 20);
+    assert.equal(refused.ok, false);
+    assert.match(refused.reason, /^NEED .* WOOD.* FOR OPENING SHARE$/,
+        "the refusal must name the wood the opening share needs, got: " + refused.reason);
+    assert.match(refused.reason, /STONE/, "stone is short too and must be named");
+    assert.equal(state.resources.wood, 0, "a refused site charges nothing");
+
+    state.resources.wood = 200;
+    state.resources.stone = 0;
+    const onlyStone = placeDirectBuilding(TYPE.WAREHOUSE, 20, 20);
+    assert.equal(onlyStone.ok, false);
+    assert.match(onlyStone.reason, /^NEED \d+ STONE FOR OPENING SHARE$/,
+        "only the short good is named once the wood is there, got: " + onlyStone.reason);
+
+    state.resources.stone = 200;
+    assert.equal(placeDirectBuilding(TYPE.WAREHOUSE, 20, 20).ok, true, "a funded realm still builds");
+});

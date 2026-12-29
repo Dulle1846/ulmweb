@@ -44,6 +44,18 @@ function cleanCost(cost) {
 function affordable(cost) {
     return Object.entries(cleanCost(cost)).every(([key, amount]) => (Number(state.resources?.[key]) || 0) + 1e-9 >= amount);
 }
+// A realm with 1,400 gold and no wood was refused with "CANNOT AFFORD OPENING
+// SHARE" and no way to learn which good was missing. The refusal names each
+// short resource instead, so the player knows what to gather.
+function openingShareShortfall(cost) {
+    const share = cleanCost(costShare(cost, CONSTRUCTION_SHARE));
+    const short = [];
+    for (const [key, amount] of Object.entries(share)) {
+        const missing = amount - (Number(state.resources?.[key]) || 0);
+        if (missing > 1e-9) short.push(Math.ceil(missing) + " " + key.toUpperCase());
+    }
+    return short;
+}
 function chargeResources(cost) {
     if (!affordable(cost)) return false;
     const charge = cleanCost(cost);
@@ -456,7 +468,12 @@ export function placeDirectBuilding(type, tx, ty) {
     const site = canPlaceBuilding(type, tx, ty);
     if (!site.ok) return site;
     const cost = getBuildingCost(type, tx, ty);
-    if (!affordable(costShare(cost, CONSTRUCTION_SHARE))) return { ok: false, reason: "CANNOT AFFORD OPENING SHARE" };
+    if (!affordable(costShare(cost, CONSTRUCTION_SHARE))) {
+        const short = openingShareShortfall(cost);
+        return { ok: false, reason: short.length
+            ? "NEED " + short.join(" AND ") + " FOR OPENING SHARE"
+            : "CANNOT AFFORD OPENING SHARE" };
+    }
     if (!canSpawnEntity(type)) return { ok: false, reason: "REALM CAPACITY REACHED" };
     const entity = spawnEntity(tx, ty, type);
     if (!entity) return { ok: false, reason: "REALM CAPACITY REACHED" };
