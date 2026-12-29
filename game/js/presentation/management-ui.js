@@ -1261,6 +1261,7 @@ function economy(){
  '<div class="command-summary"><div><small>POPULATION</small><strong>'+h.population+'</strong></div><div><small>HOUSING</small><strong>'+h.capacity+'</strong></div><div><small>FREE BEDS</small><strong>'+h.available+'</strong></div><div><small>EMPLOYED</small><strong>'+number(w.employed)+'</strong></div></div>'+
  '<div class="command-summary"><div><small>FOOD BALANCE / LEDGER</small><strong>'+(cycle.balance>=0?'+':'')+amount(cycle.balance)+'</strong></div><div><small>STORAGE CAPACITY</small><strong>'+number(cycle.storageCapacity)+'</strong></div><div><small>CROWN DEBT</small><strong>'+amount(cycle.debt)+' G</strong></div><div><small>FOOD CRISIS</small><strong>'+Math.round(cycle.crisis.severity*100)+'%</strong></div></div>'+
  crownSupplyPanel()+'<div class="command-section-title">CURRENT ROYAL STORES · STOCK</div><div class="command-resource-grid">'+resources+'</div>'+
+ '<p class="command-note">Short of timber or stone? The TRADE tab beside the event log sells both for gold.</p>'+
  '<div class="command-section-title">RESOURCE FLOW · CURRENT SIMULATION TICK</div><div class="command-resource-grid">'+flow+'</div>'+
  '<div class="command-section-title">LATEST FINANCIAL SETTLEMENT · 20 IN-GAME DAYS</div><div class="ledger-grid">'+ledgerRows+'</div>'+
  '<div class="command-section-title">TREASURY HISTORY · '+(history.length?history.length+' COMPLETED SETTLEMENTS':'AWAITING FIRST SETTLEMENT')+'</div>'+treasuryCharts(history)+
