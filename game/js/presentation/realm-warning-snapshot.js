@@ -10,6 +10,7 @@ import { getDebtPressure, getFoodCrisisSnapshot } from "../systems/economy-cycle
 import { getWaterCoverage } from "../systems/health.js";
 import { waterRealmSnapshot } from "../systems/water.js";
 import { TECHNOLOGIES } from "../systems/research.js";
+import { getWarehouseSnapshot } from "../systems/logistics.js";
 
 const DETAIL_LIMIT = 120;
 let cachedRoadKey = "";
@@ -122,6 +123,24 @@ function waterWarning(condition) {
     return null;
 }
 
+// Store space is read fresh, because a single delivery can fill a warehouse
+// between two HUD ticks. The guard only skips the walk on a realm with no store
+// at all, so a fresh realm pays one pass over its entities, not a ledger.
+function readStoreSpace() {
+    if (!state.hasStarted) return null;
+    const entities = state.entities || [];
+    let stores = 0;
+    for (const entity of entities) {
+        if (entity && !entity.dead && entity.warehouse) stores += 1;
+        if (stores > 0) break;
+    }
+    return stores ? getWarehouseSnapshot() : null;
+}
+
+// A store with no room turns real work into nothing: a harvest or a field
+// delivery that finds every warehouse full is refused, and the goods are gone.
+// Nothing else in the HUD said so, and the production register only names the
+// blocked building after the player opens it.
 export function getRealmWarningSnapshot() {
     const entries = [];
     const activeEvent = state.activeEvent;
@@ -218,6 +237,27 @@ export function getRealmWarningSnapshot() {
         if (next && reserve >= next.cost) {
             entries.push(entry("research-idle", "RESEARCH IDLE · " + reserve + " POINTS",
                 "Nothing is being studied · " + next.label + " costs " + next.cost, "research"));
+        }
+    }
+
+    const stores = readStoreSpace();
+    if (stores && stores.capacity > 0 && stores.used > 0) {
+        const freeShare = stores.free / stores.capacity;
+        if (freeShare <= 0.1) {
+            const fullest = stores.rows.reduce((best, row) => {
+                if (!best) return row;
+                const share = row.capacity > 0 ? row.used / row.capacity : 0;
+                return share > (best.capacity > 0 ? best.used / best.capacity : 0) ? row : best;
+            }, null);
+            const detail = freeShare <= 0
+                ? "No free space in " + stores.rows.length + " store" + (stores.rows.length === 1 ? "" : "s")
+                    + " · harvests and deliveries are refused"
+                : Math.round(freeShare * 100) + "% free of " + Math.round(stores.capacity)
+                    + (fullest ? " · fullest " + String(fullest.profileLabel || "store") + " "
+                        + Math.round(fullest.used) + "/" + Math.round(fullest.capacity) : "");
+            entries.push(entry("storage-full",
+                "STORAGE · " + Math.round(100 - freeShare * 100) + "% FULL",
+                detail + " · build or extend a warehouse", "economy"));
         }
     }
 

@@ -4,6 +4,7 @@ import { resetState, state } from "../../js/core/state.js";
 import { TYPE } from "../../js/core/types.js";
 import { spawnEntity } from "../../js/world/entities.js";
 import { ensureWater } from "../../js/systems/water.js";
+import { ensureInventory } from "../../js/systems/logistics.js";
 import { getRealmWarningSnapshot } from "../../js/presentation/realm-warning-snapshot.js";
 
 function setup() {
@@ -240,5 +241,34 @@ test("a card waiting in the hand is a warning that names it", () => {
     state.hasStarted = false;
     state.hand = [{ name: "Sea Charts" }];
     assert.equal(find(getRealmWarningSnapshot().entries, "card-waiting"), null,
+        "a realm that has not been founded yet does not warn");
+});
+
+test("a nearly full store is a warning, because refused harvests are lost silently", () => {
+    setup();
+    state.hasStarted = true;
+    const store = spawnEntity(20, 20, TYPE.WAREHOUSE);
+    ensureInventory(store);
+    const room = Number(store.warehouse?.capacity) || 0;
+    assert.ok(room > 0, "a warehouse has a capacity");
+
+    store.warehouse.stored.grain = room; // one good alone fills the whole store
+    const full = getRealmWarningSnapshot();
+    const warning = find(full.entries, "storage-full");
+    assert.ok(warning, "a store with no free space must warn");
+    assert.equal(warning.panel, "economy", "the warning opens the economy panel");
+    assert.match(warning.label, /^STORAGE · 100% FULL$/);
+    assert.match(warning.detail, /refused/);
+
+    store.warehouse.stored.grain = Math.round(room * 0.9);
+    assert.ok(find(getRealmWarningSnapshot().entries, "storage-full"), "90% full still warns");
+
+    store.warehouse.stored.grain = Math.round(room * 0.4);
+    assert.equal(find(getRealmWarningSnapshot().entries, "storage-full"), null,
+        "a store with room to spare is not a warning");
+
+    store.warehouse.stored.grain = room;
+    state.hasStarted = false;
+    assert.equal(find(getRealmWarningSnapshot().entries, "storage-full"), null,
         "a realm that has not been founded yet does not warn");
 });
