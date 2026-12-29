@@ -162,3 +162,24 @@ test("the timeline presentation can rewind without changing the realm", () => {
     assert.match(renderLivingTimeline(), /NO MATERIAL CHANGE/);
     assert.equal(state.year, 2);
 });
+
+test("seasonal micro events stay in their own season", async () => {
+    const { MICRO_EVENT_TEMPLATES } = await import("../../js/systems/micro-events.js");
+    const find = id => MICRO_EVENT_TEMPLATES.find(spec => spec.id === id);
+    const bloom = find("spring-bloom");
+    const birds = find("birds-field");
+    const ribbons = find("festival-ribbon");
+    assert.ok(bloom && bloom.requires, "the first blossom must carry a season gate");
+    assert.equal(bloom.requires({ season: "Spring" }), true);
+    assert.equal(bloom.requires({ season: "Winter" }), false);
+    assert.equal(birds.requires({ season: "Spring" }), true);
+    assert.equal(birds.requires({ season: "Winter" }), false);
+    assert.equal(ribbons.requires({ season: "Winter" }), false);
+    assert.equal(ribbons.requires({ season: "Spring" }), true);
+    assert.equal(ribbons.requires({ season: "Autumn" }), true);
+    const basket = find("harvest-basket");
+    assert.equal(basket.requires({ season: "Winter" }), false);
+    assert.equal(basket.requires({ season: "Spring" }), false);
+    assert.equal(basket.requires({ season: "Summer" }), true);
+    assert.equal(basket.requires({ season: "Autumn" }), true);
+});
