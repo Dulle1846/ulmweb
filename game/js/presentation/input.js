@@ -14,6 +14,7 @@ import { getRoadBuildMode,getRoadCount,getRoadRouteStart,setRoadRouteStart,clear
 import { buildRoadNetwork } from "../systems/road-network.js";
 import { isWorkshopOpen,handleWorkshopClick,cancelWorkshopTool,closeWorkshop } from "./build-mode.js";
 import { placeDirectBuilding,constructionStatus,canPlaceBuilding } from "../systems/construction.js";
+import { buildingName } from "./rendering/building-art.js";
 import { cancelBuildPlacement } from "./build-ui.js";
 import { mapKeyboardIntent, mapModifiedKeyboardIntent, isInteractiveTarget, isTextEntryTarget, mapInputBlockedFor, roadModePaintsOnDrag } from "./keyboard-map.js";
 import { frontierEnabled, FRONTIER_LIMIT } from "../world/frontier.js";
@@ -721,7 +722,9 @@ export function setupInput(){
     function addBuildFeedback(entity){
         if(!entity)return;
         createParticle(entity.x*CELL+CELL/2,entity.y*CELL+CELL/2,"#e4bd72",18);
-        showToast("CONSTRUCTION SITE OPENED · "+entity.x+", "+entity.y);
+        // Name the building, as the REBUILD path does. Raw coordinates told the
+        // player nothing about what had just been placed.
+        showToast("CONSTRUCTION SITE OPENED · "+buildingName(entity.type));
     }
 }
 

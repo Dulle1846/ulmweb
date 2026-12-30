@@ -1280,6 +1280,16 @@ kbd {padding:4px 6px;border:1px solid rgba(221,190,126,.2);border-radius:5px;bac
         min-height: 44px;
         padding: 0 12px;
     }
+    /* A drawn card or a policy in the Royal Deck carries its own action, and
+       that button renders 54 x 34 on a touch phone (measured in the 390 x 844
+       window with a coarse pointer). It is the exact control a player taps to
+       select the card they just drew, so it takes the same 44 px floor as the
+       drawer buttons above it. */
+    html body .command-card button,
+    html body .command-policy button {
+        min-height: 44px;
+        padding: 0 12px;
+    }
     /* The map layer select is the last control under the 44 px rule on a
        touch phone (87 x 22 measured in an emulated 390 x 844 window), and it
        is the control a player uses most while reading terrain. */
@@ -1292,6 +1302,33 @@ kbd {padding:4px 6px;border:1px solid rgba(221,190,126,.2);border-radius:5px;bac
        so a thumb aimed at a volume or a frame limit lands short. */
     html body .settings-panel select,
     html body .settings-panel input[type="range"] {
+        min-height: 44px;
+    }
+}
+
+/* The neighbouring courts are the one management panel whose actions never
+   took the 44 px thumb rule: measured on a 390 px phone, SEND GIFT, GUARANTEE
+   and DECLARE WAR are 30 px tall, the trade agreement SIGN 32, the envoy
+   APPOINT and its picker 41 and 30, against the 44 px every other phone control
+   keeps. Two of them spend gold and one starts a war, so a mis-tap is not free.
+   The selectors carry html body so they win over the panel sheet's own heights;
+   the picker keeps its native type size, only the box grows. */
+@media (pointer: coarse) {
+    html body .diplomacy-actions button,
+    html body .diplomacy-envoy button,
+    html body .diplomacy-guarantee button,
+    html body .diplomacy-trade-agreement button,
+    html body .court-actions button,
+    html body .court-demand button,
+    html body .diplomacy-realm .command-inline button {
+        min-height: 44px;
+        padding-top: 0;
+        padding-bottom: 0;
+        font-size: 9px;
+    }
+    html body .diplomacy-actions select,
+    html body .diplomacy-trade-agreement select,
+    html body .diplomacy-realm .command-inline select {
         min-height: 44px;
     }
 }

@@ -292,3 +292,146 @@ test("a research building with an empty post is a warning, and a scholar clears 
     assert.equal(find(getRealmWarningSnapshot().entries, "research-post"), null,
         "an appointed scholar clears the warning");
 });
+
+test("a court drifting with no envoy and no treaty is a warning, and an envoy clears it", () => {
+    // The live year-33 realm held all four relations between 31 and 39, no envoy
+    // and no treaty, and the HUD said nothing about diplomacy at all, while a
+    // border incident only needs the relation under about 21.
+    setup();
+    assert.equal(find(getRealmWarningSnapshot().entries, "diplomacy-drift"), null,
+        "a realm without a diplomacy ledger has no court to report");
+
+    state.diplomacy = {
+        realms: [
+            { id: "northmere", relation: 34, treaty: "none", envoyId: null },
+            { id: "redpass", relation: 31, treaty: "none", envoyId: null },
+        ],
+    };
+    const warned = find(getRealmWarningSnapshot().entries, "diplomacy-drift");
+    assert.ok(warned, "a court under 35 relation with no envoy must warn");
+    assert.equal(warned.label, "COURT DRIFTING · REDPASS COMPANIES",
+        "the row must name the worst court, not the first one in the ledger");
+    assert.equal(warned.panel, "diplomacy", "the row must open the diplomacy panel");
+    assert.match(warned.detail, /Relation 31/);
+    assert.match(warned.detail, /1 more court/);
+    assert.match(warned.detail, /send a gift or appoint an envoy/,
+        "the row must name the lever the player still has");
+
+    state.diplomacy.realms[1].envoyId = "p1";
+    state.diplomacy.realms[1].envoyName = "Bryn";
+    const next = find(getRealmWarningSnapshot().entries, "diplomacy-drift");
+    assert.equal(next.label, "COURT DRIFTING · NORTHMERE GUILD",
+        "the court the player already sent an envoy to drops out of the row");
+
+    state.diplomacy.realms[0].relation = 45;
+    assert.equal(find(getRealmWarningSnapshot().entries, "diplomacy-drift"), null,
+        "a court back above 35 relation stops warning");
+});
+
+test("a sovereign past 45 with no heir and no royal child is a warning, and a child clears it", () => {
+    // The live year-35 realm had a 57 year old sovereign, no consort, no royal
+    // child and no designated heir, so the succession pass returns
+    // no-living-heir and the crown passes to no one, while the HUD showed
+    // ROAD WEAR and nothing about the line.
+    setup();
+    state.hasStarted = true;
+    const king = spawnEntity(24, 24, TYPE.VILLAGER);
+    king.isKing = true;
+    king.name = "Wren Thornfield";
+    king.age = 57;
+    state.royal = { heirId: null };
+
+    const warned = find(getRealmWarningSnapshot().entries, "no-heir");
+    assert.ok(warned, "a 57 year old sovereign with no heir must warn");
+    assert.equal(warned.label, "NO HEIR · WREN THORNFIELD");
+    assert.equal(warned.panel, "dynasty", "the row must open the dynasty panel");
+    assert.match(warned.detail, /The sovereign is 57/);
+    assert.match(warned.detail, /royal child under DECISIONS/,
+        "the row must name the path the dynasty panel names");
+
+    const child = spawnEntity(26, 26, TYPE.VILLAGER);
+    child.isRoyalFamily = true;
+    assert.equal(find(getRealmWarningSnapshot().entries, "no-heir"), null,
+        "a living royal child clears the warning");
+
+    child.dead = true;
+    state.royal = { heirId: "someone" };
+    assert.equal(find(getRealmWarningSnapshot().entries, "no-heir"), null,
+        "a designated heir clears it even without a child");
+});
+
+test("a young sovereign without children is not warned", () => {
+    setup();
+    state.hasStarted = true;
+    const king = spawnEntity(24, 24, TYPE.VILLAGER);
+    king.isKing = true;
+    king.name = "Young King";
+    king.age = 31;
+    state.royal = { heirId: null };
+    assert.equal(find(getRealmWarningSnapshot().entries, "no-heir"), null,
+        "a realm that has just founded keeps its first decades quiet");
+});
+
+test("ill residents who cannot work become one SICK HANDS warning", () => {
+    // getWorkforceSnapshot() skips anyone with illnessUntilTick ahead of the
+    // tick, so a fever, a wound or a dose of poison takes real labour away. The
+    // HUD only warned about a spreading OUTBREAK, and the live year-46 realm ran
+    // with four of 54 ill and a badge that never mentioned them.
+    setup();
+    state.hasStarted = true;
+    state.tick = 5000;
+    const crew = [];
+    for (let i = 0; i < 12; i += 1) {
+        const villager = spawnEntity(20 + i, 24, TYPE.VILLAGER);
+        villager.person = { name: "Resident " + i, immunity: 60 };
+        crew.push(villager);
+    }
+    assert.equal(find(getRealmWarningSnapshot().entries, "sick-hands"), null,
+        "a healthy realm stays quiet");
+
+    crew[0].illnessUntilTick = state.tick + 68;
+    assert.equal(find(getRealmWarningSnapshot().entries, "sick-hands"), null,
+        "one ill resident in twelve is not worth a badge");
+
+    crew[1].illnessUntilTick = state.tick + 68;
+    const warned = find(getRealmWarningSnapshot().entries, "sick-hands");
+    assert.ok(warned, "two ill residents warn");
+    assert.equal(warned.label, "SICK HANDS · 2");
+    assert.equal(warned.panel, "health", "the row must open the health panel");
+    assert.match(warned.detail, /2 of 12 residents cannot work/);
+    assert.match(warned.detail, /healers, medicine or herbs/);
+
+    crew[1].illnessUntilTick = state.tick;
+    assert.equal(find(getRealmWarningSnapshot().entries, "sick-hands"), null,
+        "a resident whose illness has run out clears the row");
+});
+
+test("one ill pair of hands still warns in a small realm", () => {
+    setup();
+    state.hasStarted = true;
+    state.tick = 500;
+    for (let i = 0; i < 5; i += 1) {
+        const villager = spawnEntity(20 + i, 24, TYPE.VILLAGER);
+        villager.person = { name: "Resident " + i, immunity: 60 };
+        if (i === 0) villager.illnessUntilTick = state.tick + 40;
+    }
+    const warned = find(getRealmWarningSnapshot().entries, "sick-hands");
+    assert.ok(warned, "one of five is a fifth of the labour");
+    assert.equal(warned.label, "SICK HANDS · 1");
+});
+
+test("a spreading outbreak keeps its own row instead of duplicating it", () => {
+    setup();
+    state.hasStarted = true;
+    state.tick = 900;
+    state.health.outbreakActive = true;
+    state.health.disease = "red-fever";
+    for (let i = 0; i < 6; i += 1) {
+        const villager = spawnEntity(20 + i, 24, TYPE.VILLAGER);
+        villager.illnessUntilTick = state.tick + 60;
+    }
+    const snapshot = getRealmWarningSnapshot();
+    assert.ok(find(snapshot.entries, "outbreak"), "the outbreak row stays");
+    assert.equal(find(snapshot.entries, "sick-hands"), null,
+        "the outbreak row already names the illness");
+});

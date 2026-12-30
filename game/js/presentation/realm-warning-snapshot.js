@@ -11,6 +11,7 @@ import { getWaterCoverage } from "../systems/health.js";
 import { waterRealmSnapshot } from "../systems/water.js";
 import { TECHNOLOGIES, scholarCapacity } from "../systems/research.js";
 import { getWarehouseSnapshot } from "../systems/logistics.js";
+import { DIPLOMATIC_REALMS } from "../systems/diplomacy-config.js";
 
 const DETAIL_LIMIT = 120;
 let cachedRoadKey = "";
@@ -22,6 +23,39 @@ let cachedWaterCondition = null;
 function limitText(value) {
     const text = String(value || "").replace(/\s+/g, " ").trim();
     return text.length > DETAIL_LIMIT ? text.slice(0, DETAIL_LIMIT - 1) + "…" : text;
+}
+
+// An heirless crown is the one state a realm cannot recover from, and nothing
+// on the HUD mentioned it: the live year-35 realm had a 57 year old sovereign, no
+// consort, no royal child and no designated heir, so the succession pass returns
+// no-living-heir and the crown passes to no one, while the warnings badge showed
+// ROAD WEAR · 1 and said nothing about the line. The scan is one bounded walk of
+// the entity array, cached by the identities that can change the answer.
+let cachedHeirKey = "";
+let cachedHeirWatch = null;
+
+function readHeirWatch() {
+    const royal = state.royal;
+    if (!royal || !state.hasStarted) return null;
+    const entities = Array.isArray(state.entities) ? state.entities : [];
+    const key = [state.worldEpoch || 0, royal.heirId || "", entities.length,
+        Number(state.year) || 0].join("|");
+    if (cachedHeirKey === key) return cachedHeirWatch;
+    let king = null;
+    let royals = 0;
+    for (const entity of entities) {
+        if (!entity || entity.dead) continue;
+        if (entity.isKing) king = entity;
+        else if (entity.isRoyalFamily) royals += 1;
+    }
+    const age = Math.round(Number(king?.age) || 0);
+    cachedHeirKey = key;
+    // A young sovereign is expected to marry and have children, so the row waits
+    // for the crown to be old enough that the line is the player's next problem.
+    cachedHeirWatch = king && !royal.heirId && royals === 0 && age >= 45
+        ? { name: String(king.name || "The sovereign"), age }
+        : null;
+    return cachedHeirWatch;
 }
 
 function entry(id, label, detail, panel, extra = {}) {
@@ -123,6 +157,25 @@ function waterWarning(condition) {
     return null;
 }
 
+// A sick resident is dropped from the workforce ledger (getWorkforceSnapshot
+// skips anyone whose illnessUntilTick is still ahead), so their workplace loses
+// real output. The HUD only said OUTBREAK for a spreading disease, so a realm
+// with a handful of wounded, poisoned or feverish people lost a fifth of its
+// labour in silence: the live year-46 realm ran with four of 54 sick and no
+// warning at all, and an expedition wound lands here too. One bounded walk over
+// the entity array, the same cost the water reader already pays per HUD tick.
+function readSickHands() {
+    const entities = Array.isArray(state.entities) ? state.entities : [];
+    let population = 0;
+    let sick = 0;
+    for (const entity of entities) {
+        if (!entity || entity.dead || entity.type !== TYPE.VILLAGER) continue;
+        population += 1;
+        if (Number(entity.illnessUntilTick) > state.tick) sick += 1;
+    }
+    return { population, sick };
+}
+
 // Store space is read fresh, because a single delivery can fill a warehouse
 // between two HUD ticks. The guard only skips the walk on a realm with no store
 // at all, so a fresh realm pays one pass over its entities, not a ledger.
@@ -154,11 +207,21 @@ export function getRealmWarningSnapshot() {
             "chronicle"
         ));
     }
-    if (state.health?.outbreakActive) {
+    const outbreakActive = Boolean(state.health?.outbreakActive);
+    if (outbreakActive) {
         entries.push(entry("outbreak", "OUTBREAK",
             (state.health.disease && state.health.disease !== "none"
                 ? String(state.health.disease).toUpperCase()
                 : "A sickness is spreading"), "health"));
+    } else if (state.hasStarted) {
+        // Not an outbreak, just people who are ill: two or more, or one in a
+        // small realm where one pair of hands is a real share of the labour.
+        const hands = readSickHands();
+        if (hands.sick >= 2 || (hands.sick >= 1 && hands.population > 0 && hands.sick / hands.population >= 0.15)) {
+            entries.push(entry("sick-hands", "SICK HANDS · " + hands.sick,
+                hands.sick + " of " + hands.population + " residents cannot work · healers, medicine or herbs shorten it",
+                "health"));
+        }
     }
     if (state.raidActive) {
         entries.push(entry("raid", "RAID", "Hostiles are inside the realm", "military"));
@@ -274,6 +337,36 @@ export function getRealmWarningSnapshot() {
                 "STORAGE · " + Math.round(100 - freeShare * 100) + "% FULL",
                 detail + " · build or extend a warehouse", "economy"));
         }
+    }
+
+    // Neighbouring courts slide in silence. The live year-33 realm carried every
+    // relation between 31 and 39, no envoy and no treaty, while a border incident
+    // only needs the relation under about 21 (20 plus the crown's dread relief),
+    // and nothing in this list mentioned diplomacy at all. A court still admits a
+    // gift, an envoy or a trade agreement, so a court with none of the three and a
+    // relation under 35 is the one row a player can still turn around by choice.
+    const courts = Array.isArray(state.diplomacy?.realms) ? state.diplomacy.realms : [];
+    const drifting = courts
+        .filter(court => court && court.treaty !== "war" && !court.envoyId
+            && Number(court.relation) < 35)
+        .sort((a, b) => Number(a.relation) - Number(b.relation));
+    if (drifting.length) {
+        const worst = drifting[0];
+        const definition = DIPLOMATIC_REALMS.find(row => row.id === worst.id);
+        const name = String(definition?.name || worst.id || "A neighbouring court").toUpperCase();
+        entries.push(entry("diplomacy-drift", "COURT DRIFTING · " + name,
+            "Relation " + Math.round(Number(worst.relation) || 0) + " · no envoy, no treaty"
+                + (drifting.length > 1 ? " · " + (drifting.length - 1) + " more court" + (drifting.length > 2 ? "s" : "") : "")
+                + " · send a gift or appoint an envoy",
+            "diplomacy"));
+    }
+
+    const heirWatch = readHeirWatch();
+    if (heirWatch) {
+        entries.push(entry("no-heir", "NO HEIR · " + heirWatch.name.toUpperCase(),
+            (heirWatch.age > 0 ? "The sovereign is " + heirWatch.age + " · " : "")
+                + "the crown passes to no one · a royal marriage or a royal child under DECISIONS keeps the line alive",
+            "dynasty"));
     }
 
     const crisis = getFoodCrisisSnapshot();

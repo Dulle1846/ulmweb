@@ -1183,6 +1183,16 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
   .save-slot__delete{min-width:76px}
 }
 
+/* The last three settings actions a thumb could not hit: measured on a 390 px
+   coarse phone with the sheet open, RUN BENCHMARK was 310x27 and EXPORT REALM
+   and IMPORT REALM were 113x34, while every other control in the sheet is 44
+   or taller. They sit in the same sheet as the archive buttons above, so they
+   get the same target. */
+@media(pointer:coarse){
+  #settings-modal #run-performance-benchmark{min-height:44px;padding:0 12px}
+  #settings-modal .settings-action-row .ui-button{min-height:44px;padding:0 12px}
+}
+
 /* The taller targets make the phone header two rows instead of one, which used
    to push the map under the compact workshop picker. While the sheet is open,
    size the map from the space left after the header, navigation and picker (495

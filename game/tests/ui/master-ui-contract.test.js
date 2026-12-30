@@ -635,3 +635,15 @@ test("the growth gate counts a realm over its beds as overcrowded, not as zero f
   assert.ok(panel.includes("gate.housing.overcrowded"),
     "the note must read the overcrowded flag the housing snapshot already carries");
 });
+
+test("the action on a drawn card is a thumb target on a phone",async()=>{
+  const at=gameCss.indexOf("html body .command-card button,");
+  assert.ok(at>0,"the SELECT button on a drawn card measured 54 x 34 in a 390 px phone window");
+  const band=gameCss.lastIndexOf("@media",at);
+  assert.ok(gameCss.slice(band,band+30).includes("pointer: coarse"),
+    "the taller card action belongs to thumb devices only, not to the desktop deck");
+  assert.ok(gameCss.slice(at,at+300).includes("min-height: 44px"),
+    "the card action needs a 44 px floor");
+  assert.ok(gameCss.slice(at,at+300).includes("html body .command-policy button"),
+    "the policy rows in the same deck share the same action buttons");
+});

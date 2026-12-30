@@ -221,6 +221,17 @@
     contain-intrinsic-size: auto 64px;
 }
 
+/* The neighbouring courts are not 64 px tall. With the 64 px placeholder the
+   four court cards lay out at 92 px while they are off-screen, so the
+   DIPLOMACY panel opens with a scroll height of 1,340 px and grows to 2,353 px
+   the moment the player scrolls, a jump of 1,013 px, and the card the scroll
+   was aimed at is no longer under the thumb. The real card measures 338 to 366
+   px at every width, so the placeholder says so; `auto` still remembers the
+   measured height after the first reveal. */
+#command-panel-content .diplomacy-realm {
+    contain-intrinsic-size: auto 340px;
+}
+
 /* Long registers stay skip-contained at every width. Earlier desktop probes
    saw a single deferred reveal pass, but the bounded part producer now inserts
    complete records over many frames: revealing them all in one pass makes
@@ -1706,4 +1717,27 @@ grove-atelier{display:block;margin:18px 0 22px;contain:layout style;}
    height only costs vertical room inside the scrollable build panel. */
 @media(pointer:coarse){
   .build-category-tabs button{min-height:44px}
+}
+
+/* The war panel and the health panel are the last two places where a thumb
+   gets a small box. Measured on the live build at 390 x 844 with a coarse
+   pointer: TRAIN, EQUIP, MOUNT and DEMOBILIZE render 29 px tall in 6 px type,
+   RECRUIT TO GARRISON and every OPEN AIM 34, the recruit picker 34, and on the
+   health side the quarantine steps, the remedies and the treatment buttons are
+   the same 29 px. TRAIN spends 7 gold and 4 food, DEMOBILIZE sends a named
+   soldier home and the quarantine steps change trade cost, so a short target
+   costs the player something. These selectors reach the military and health
+   commands only, so no other panel changes size. */
+@media(pointer:coarse){
+  html body button[data-command^="military-"],
+  html body button[data-command^="health-"],
+  html body button[data-command="campaign-aim"],
+  html body button[data-command="campaign-commit"],
+  html body button[data-command="campaign-settle"]{
+    min-height:44px;padding-top:0;padding-bottom:0;font-size:9px
+  }
+  html body #military-recruit-select,
+  html body .military-roster .command-inline select,
+  html body select[id^="campaign-theatre-"],
+  html body select[id^="campaign-house-"]{min-height:44px}
 }

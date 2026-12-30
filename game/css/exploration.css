@@ -70,3 +70,23 @@
     .exploration-legend { grid-template-columns: minmax(0, 1fr); }
     .exploration-btn { min-height: 32px; }
 }
+
+/* The wilds panel is the densest screen in the game and its controls were the
+   smallest: measured on the live build at 390 x 844 with a coarse pointer, the
+   survey buttons (CHART, SCOUT, WATCH, TRAVEL) are 32 px, APPOINT 32, SEND THE
+   PARTY 30 and the ecotone steppers 26, while every other phone control keeps
+   its 44 px. SENDING THE PARTY spends gold, food and one of eight landmarks, and the
+   SELL 1 buttons beside the goods are 24 px, so a mis-tap costs the player a
+   season or a crate. */
+@media(pointer:coarse){
+  html body .exploration-btn,
+  html body .expedition-launch,
+  html body .expedition-grid .command-choice,
+  html body .expedition-controls button,
+  html body .expedition-active button,
+  html body .transition-survey__step,
+  html body .special-good__sell{
+    min-height:44px;padding-top:0;padding-bottom:0;font-size:10.5px
+  }
+  html body .expedition-controls select{min-height:44px}
+}
