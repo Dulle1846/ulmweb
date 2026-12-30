@@ -34,6 +34,40 @@ function limitText(value) {
 let cachedHeirKey = "";
 let cachedHeirWatch = null;
 
+// A worked field can slide under its own soil ceiling and keep being worked,
+// and nothing on the HUD said so. The reading lives in that one farm's card, so
+// a player who never opens it loses yield in silence. One bounded walk of the
+// entity array, cached by the identities that can change the answer.
+let cachedFieldKey = "";
+let cachedFieldWatch = null;
+
+function readTiredFields() {
+    if (!state.hasStarted) return { count: 0, worstPercent: 0 };
+    const entities = Array.isArray(state.entities) ? state.entities : [];
+    const key = [state.worldEpoch || 0, entities.length, Number(state.year) || 0].join("|");
+    if (cachedFieldKey === key) return cachedFieldWatch;
+    let count = 0;
+    let worst = 100;
+    for (const entity of entities) {
+        if (!entity || entity.dead || entity.type !== TYPE.FARM) continue;
+        const field = entity.field;
+        if (!field || typeof field !== "object") continue;
+        // A resting or fallow field is meant to be low: that is the recovery
+        // the player already chose, so it is not a warning.
+        if (field.resting || field.stage === "fallow") continue;
+        const ceiling = Number(field.maxFertility);
+        const fertility = Number(field.fertility);
+        if (!Number.isFinite(ceiling) || ceiling <= 0 || !Number.isFinite(fertility)) continue;
+        const share = fertility / ceiling;
+        if (share >= 0.6) continue;
+        count += 1;
+        worst = Math.min(worst, Math.round(share * 100));
+    }
+    cachedFieldKey = key;
+    cachedFieldWatch = { count, worstPercent: count ? worst : 0 };
+    return cachedFieldWatch;
+}
+
 function readHeirWatch() {
     const royal = state.royal;
     if (!royal || !state.hasStarted) return null;
@@ -254,6 +288,13 @@ export function getRealmWarningSnapshot() {
             : "damaged structure";
         entries.push(entry("structure-damage", "STRUCTURE DAMAGE · " + damage.damaged,
             worst + " · " + damage.missingHp + " HP missing", "buildings"));
+    }
+
+    const tired = readTiredFields();
+    if (tired.count) {
+        entries.push(entry("tired-soil", "TIRED SOIL · " + tired.count,
+            "Lowest field at " + tired.worstPercent + "% of its soil ceiling · let it rest or rotate crops",
+            "build", { buildCategory: "production" }));
     }
 
     const water = waterWarning(readWaterCondition());

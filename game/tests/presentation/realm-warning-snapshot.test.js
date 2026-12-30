@@ -435,3 +435,34 @@ test("a spreading outbreak keeps its own row instead of duplicating it", () => {
     assert.equal(find(snapshot.entries, "sick-hands"), null,
         "the outbreak row already names the illness");
 });
+
+test("a worked field under its own soil ceiling raises one tired-soil row", () => {
+    setup();
+    state.hasStarted = true;
+    const tired = spawnEntity(20, 20, TYPE.FARM);
+    tired.field = { stage: "growing", growth: 40, fertility: 30, maxFertility: 80, resting: false };
+    const healthy = spawnEntity(22, 20, TYPE.FARM);
+    healthy.field = { stage: "growing", growth: 40, fertility: 70, maxFertility: 80, resting: false };
+    const warned = find(getRealmWarningSnapshot().entries, "tired-soil");
+    assert.ok(warned, "the low field must be named");
+    assert.equal(warned.label, "TIRED SOIL · 1", "the badge counts fields, not points of soil");
+    assert.ok(/38%/.test(warned.detail), "the detail names the worst field as a share of its ceiling");
+    assert.equal(warned.panel, "build");
+    assert.equal(warned.buildCategory, "production", "the row opens the production build tab where farms live");
+});
+
+test("a resting or fallow field is not a warning, and a low one on a low ceiling is", () => {
+    setup();
+    state.hasStarted = true;
+    const resting = spawnEntity(20, 20, TYPE.FARM);
+    resting.field = { stage: "growing", fertility: 10, maxFertility: 90, resting: true };
+    const fallow = spawnEntity(22, 20, TYPE.FARM);
+    fallow.field = { stage: "fallow", fertility: 10, maxFertility: 90, resting: false };
+    assert.equal(find(getRealmWarningSnapshot().entries, "tired-soil"), null,
+        "recovery the player already chose is not a warning");
+    const worked = spawnEntity(24, 20, TYPE.FARM);
+    worked.field = { stage: "ripe", fertility: 9, maxFertility: 20, resting: false };
+    const warned = find(getRealmWarningSnapshot().entries, "tired-soil");
+    assert.ok(warned, "a field under 60% of its own ceiling is the warning, not an absolute number");
+    assert.equal(warned.label, "TIRED SOIL · 1");
+});
