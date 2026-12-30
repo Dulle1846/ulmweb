@@ -7,6 +7,11 @@
 // per year. No per-frame or per-tick all-tile scan is introduced.
 import { state } from "../core/state.js";
 import { addLog } from "../core/event-log.js";
+// Every resource change goes through addResource so the income strip and the
+// goods book see it. These two files used to write state.resources directly,
+// which left a cleansing that cost 12 gold or a rare good sold for 40 with no
+// matching flow in front of the player.
+import { addResource } from "./resources.js";
 import {
     RARE_GOODS, RARE_GOOD_IDS, SPECIAL_BIOME_FAMILIES, SPECIAL_BIOME_FAMILY_IDS,
     SPECIAL_BIOME_MAX_REGIONS, SPECIAL_BIOME_VERSION, buildSpecialBiomeMap,
@@ -329,19 +334,19 @@ function applyAttunement(region) {
     if (family === "enchanted-wood") {
         state.morale = Math.min(100, finite(state.morale, 0) + 4);
     } else if (family === "crystal-land") {
-        state.resources.gold = Math.max(0, finite(state.resources.gold, 0) + 15);
+        addResource("gold", 15);
     } else if (family === "fungal-wilds") {
-        state.resources.food = Math.max(0, finite(state.resources.food, 0) + 20);
+        addResource("food", 20);
     } else if (family === "blighted-land") {
         if (state.politics) state.politics.legitimacy = Math.min(100, finite(state.politics.legitimacy, 0) + 3);
     } else if (family === "glass-desert") {
-        state.resources.stone = Math.max(0, finite(state.resources.stone, 0) + 15);
+        addResource("stone", 15);
     } else if (family === "mist-moor") {
         state.morale = Math.min(100, finite(state.morale, 0) + 2);
     } else if (family === "ash-shadow") {
-        state.resources.wood = Math.max(0, finite(state.resources.wood, 0) + 20);
+        addResource("wood", 20);
     } else if (family === "hollow-depths") {
-        state.resources.gold = Math.max(0, finite(state.resources.gold, 0) + 10);
+        addResource("gold", 10);
     } else if (family === "magic-mountains") {
         if (state.politics) state.politics.legitimacy = Math.min(100, finite(state.politics.legitimacy, 0) + 3);
     }
@@ -378,9 +383,9 @@ function annualRegion(region) {
         if (["fungal-wilds", "blighted-land", "ash-shadow"].includes(region.family)) {
             state.morale = Math.max(0, finite(state.morale, 0) - 1);
         } else if (["crystal-land", "glass-desert"].includes(region.family)) {
-            state.resources.wood = Math.max(0, finite(state.resources.wood, 0) - 2);
+            addResource("wood", -2);
         } else if (region.family === "mist-moor") {
-            state.resources.gold = Math.max(0, finite(state.resources.gold, 0) - 2);
+            addResource("gold", -2);
         }
         // Some hazards are illnesses, not just a scalar penalty. Seed one
         // real public-health event per hazard year at most; the existing
@@ -455,7 +460,7 @@ export function cleanseSpecialBiome(regionId) {
         return { ok: false, reason: "not-enough-resources" };
     }
     current.rareGoods["blight-resin"] -= 3;
-    state.resources.gold = Math.max(0, finite(state.resources.gold, 0) - 12);
+    addResource("gold", -12);
     region.cleansed = true;
     region.spread = 0;
     state.morale = Math.min(100, finite(state.morale, 0) + 2);
@@ -473,7 +478,7 @@ export function sellSpecialGood(goodId, quantity = 1) {
     const count = Math.max(1, Math.min(99, Math.floor(finite(quantity, 1))));
     if (current.rareGoods[goodId] < count) return { ok: false, reason: "not-enough-rare-goods" };
     current.rareGoods[goodId] -= count;
-    state.resources.gold = Math.max(0, finite(state.resources.gold, 0) + good.value * count);
+    addResource("gold", good.value * count);
     current.totalTraded = Math.min(COUNT_LIMIT, current.totalTraded + count);
     addLog("RARE GOODS SOLD · " + count + " " + good.label.toUpperCase() + " FOR " + (good.value * count) + " GOLD", "#d8bd82", "economy");
     pushHistory("trade", null, count + " " + good.label + " sold for " + good.value * count + " gold.");

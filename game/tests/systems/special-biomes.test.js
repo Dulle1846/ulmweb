@@ -194,6 +194,19 @@ test("rare goods have a real market value and never go negative", () => {
     assert.equal(sellSpecialGood("not-a-good").reason, "unknown-rare-good");
 });
 
+// A sold rare good changes the treasury, so the income strip has to show it.
+// These two actions used to write state.resources directly and leave the
+// player with a cheaper or richer treasury and no matching flow on screen.
+test("special biome gold reaches the income ledger, not just the treasury", () => {
+    const atlas = setupWorld();
+    atlas.rareGoods["star-metal"] = 2;
+    state.incomeThisTick = { wood: 0, stone: 0, gold: 0, food: 0 };
+    const gold = state.resources.gold;
+    assert.equal(sellSpecialGood("star-metal", 1).ok, true);
+    assert.equal(state.resources.gold, gold + RARE_GOODS["star-metal"].value);
+    assert.equal(state.incomeThisTick.gold, RARE_GOODS["star-metal"].value);
+});
+
 test("save serialization preserves discoveries, goods, blight and attunement", () => {
     const atlas = setupWorld();
     atlas.regions[0].discovered = true;

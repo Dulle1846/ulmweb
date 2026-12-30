@@ -14,6 +14,7 @@ import { addLog } from "../core/event-log.js";
 import { applyPoliticalEffects } from "./politics.js";
 import { armSiteChainFollowUp } from "./expeditions.js";
 import { recordResourceMovement } from "./goods-book.js";
+import { addResource } from "./resources.js";
 import { RARE_GOODS, SPECIAL_BIOME_FAMILIES, specialBiomeRegionAt } from "../world/special-biomes.js";
 
 export const SPECIAL_BIOME_COUPLING_VERSION = 1;
@@ -474,7 +475,7 @@ function spendResources(cost) {
         if (finite(cost[key]) > 0 && finite(state.resources?.[key]) < finite(cost[key])) return false;
     }
     for (const key of ["gold", "food", "wood", "stone"]) {
-        if (finite(cost[key]) > 0) state.resources[key] = Math.max(0, finite(state.resources[key]) - finite(cost[key]));
+        if (finite(cost[key]) > 0) addResource(key, -finite(cost[key]));
     }
     return true;
 }
@@ -633,7 +634,7 @@ export function resolveBiomeQuest(questId, choiceId) {
     if (!spendResources(choice.cost)) return { ok: false, reason: "not-enough-resources" };
     if (choice.rareCost) spendRareGood(rareId, choice.rareCost);
     if (choice.gold) {
-        state.resources.gold = Math.min(999999, finite(state.resources.gold) + choice.gold);
+        addResource("gold", finite(choice.gold));
     }
     if (choice.rareReward) addRareGood(rareId, choice.rareReward);
     if (choice.legitimacy) {
