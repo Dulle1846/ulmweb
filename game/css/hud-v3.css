@@ -1217,10 +1217,16 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
 
 /* The taller targets make the phone header two rows instead of one, which used
    to push the map under the compact workshop picker. While the sheet is open,
-   size the map from the space left after the header, navigation and picker (495
-   px) instead of assuming a 390x844 viewport, so a 640 px phone still leaves
-   32 px between the canvas and the picker. Other times the map keeps its full
-   height. */
+   size the map from the space left after the header, navigation and picker
+   instead of assuming a 390x844 viewport, so a 640 px phone still leaves room
+   between the canvas and the picker. Other times the map keeps its full
+   height.
+
+   The header now carries the ambition strip (44 px row + 4 px gap, measured
+   47 px at 390x844): the map top moved from y=394 to y=441, and at the old
+   495 px budget the canvas bottom (790) sat 46 px under the 744 px picker
+   top. The 542 px budget gives the strip row back, so the canvas bottom is
+   743 again at 390x844 and 539 at 390x640. */
 @media(pointer:coarse) and (max-width:720px){
   body.workshop-open .world-stage{
     min-height:0;
@@ -1229,7 +1235,7 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
        the sheet, so this temporary map height uses vh. Do not keep a 100px
        floor on short phones: 390x568 needs the map above the 92px picker, and
        a floor would put the canvas underneath it again. */
-    height:clamp(0px,calc(100vh - 495px),373px);
+    height:clamp(0px,calc(100vh - 542px),373px);
   }
 }
 
