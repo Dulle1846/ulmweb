@@ -1341,7 +1341,10 @@ kbd {padding:4px 6px;border:1px solid rgba(221,190,126,.2);border-radius:5px;bac
    44 px every panel inside the game keeps. A player setting up their realm is
    tapping a list of tiny drop-downs with a thumb, so they get the same floor.
    The selectors carry html body so they win over the sheet's own heights, and
-   the text size stays native so the picker reads the same. */
+   the text size stays native so the picker reads the same. The world sliders and
+   the data pack file field sit outside those label wrappers, so they are named
+   directly; a slider is a drag target, but 39 px still reads short next to the
+   44 px selects beside it. */
 @media (pointer: coarse) {
     html body .identity-field select,
     html body .identity-field input,
@@ -1349,7 +1352,9 @@ kbd {padding:4px 6px;border:1px solid rgba(221,190,126,.2);border-radius:5px;bac
     html body .forge-select select,
     html body .forge-select input,
     html body .scenario-editor select,
-    html body .scenario-editor input {
+    html body .scenario-editor input,
+    html body input[type="range"],
+    html body #data-pack-file {
         min-height: 44px;
     }
 }
