@@ -288,6 +288,11 @@
 .start-quickstart__button:hover:not(:disabled){background:linear-gradient(180deg,#ecd295,#bf9a5d);color:#1d150f}
 .start-quickstart__button span{font-size:14px;line-height:0;transform:translateY(1px)}
 .start-custom-button{width:100%;margin-top:2px;border-color:#846b45}
+/* The founding sheet is about five phone screens tall, so on a coarse pointer the
+   button that starts the realm stays reachable at every scroll position. */
+@media (pointer:coarse){
+    .start-custom-button{position:sticky;bottom:10px;z-index:3;box-shadow:0 -10px 22px rgba(4,9,9,.86),0 3px 10px #0006}
+}
 .start-form .profile-note{color:#8e9b8e}
 .start-form .realm-identity,.start-form .scenario-forge,.start-form .world-forge{
     border-color:rgba(216,184,117,.30);

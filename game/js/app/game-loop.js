@@ -338,8 +338,10 @@ function gameLoop(timestamp){
     ||frontierViewStats.visible<frontierViewStats.total
     ||frontierViewStats.fogPending>0
     ||state.mapPanning===true;
+   // The device benchmark pauses the simulation to measure the renderer, so a
+   // paused rest gap would hand it one frame per second instead of a frame rate.
    const restDrawGap=restSettled
-    ?(frontierNeedsDraw
+    ?(frontierNeedsDraw||state.benchmarkActive===true
      ?0
      :(state.isPaused?REST_SHARP_PAUSED_DRAW_MS:REST_SHARP_LIVE_DRAW_MS))
     :0;

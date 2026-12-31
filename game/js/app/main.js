@@ -411,6 +411,13 @@ async function runPerformanceBenchmark(){
     setBenchmarkStatus("Preparing the live scene…");
     setBenchmarkLiveStatus("Preparing the live scene…");
     state.isPaused=true;
+    // A paused, settled map is a still image: the loop only redraws it every
+    // REST_SHARP_PAUSED_DRAW_MS. Measured rows other than the first then count
+    // about one rendered frame per second and report nonsense FPS, which is how
+    // the last run scored 85/70/50 % at 0.9 fps and named 100 % the winner.
+    // The flag below keeps the simulation paused but restores the full frame
+    // cadence for the duration of the measurement.
+    state.benchmarkActive=true;
 
     try{
         // Prime the 100% surface once before scoring. Building the largest
@@ -454,6 +461,7 @@ async function runPerformanceBenchmark(){
         Object.assign(settings,originalSettings);
         applyPerformanceSettings();
         state.isPaused=wasPaused;
+        state.benchmarkActive=false;
         benchmarkRunning=false;benchmarkCancelRequested=false;
         setBenchmarkControlsDisabled(false);
         setBenchmarkLiveVisible(false);
