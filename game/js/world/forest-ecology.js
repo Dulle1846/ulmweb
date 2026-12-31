@@ -2364,7 +2364,7 @@ export function forestSnowDepthAt(stand, dayOfYear = 150, climate = 'temperate')
 // Current phenology is a view of the shared windows, not a saved calendar.
 // A survey in late spring lists the species actually flowering or fruiting on
 // that day; the window table itself stays on the stand for planning.
-export function forestPhenologyAt(stand, dayOfYear = 150, climate = 'temperate') {
+export function forestStandPhenologyAt(stand, dayOfYear = 150, climate = 'temperate') {
     if (!stand?.forest) return { season: null, flowering: [], fruiting: [] };
     const day = ((Math.floor(Number(dayOfYear) || 0) % 400) + 400) % 400;
     const season = seasonKeyFor(day, climate);
@@ -2419,7 +2419,7 @@ export function forestSurveyAt(x, y, context = {}) {
         snowDepthCm: snow.cm,
         goods: forestGoodsFor(stand, day, climate),
         fauna: forestFaunaFor(stand, day, climate, Number(context.roll ?? 0.5)),
-        phenologyNow: forestPhenologyAt(stand, day, climate),
+        phenologyNow: forestStandPhenologyAt(stand, day, climate),
         lightNow: forestLightTransmissionAt(stand, day, climate),
         mixSummary: forestMixedSummary(stand),
     };

@@ -128,7 +128,7 @@ const PROTOTYPES=[
  {id:"scout-band",category:"scouts",type:TYPE.ARCHER,name:"SCOUT BAND",desc:"Fast eyes and sharp arrows at the border.",icon:"🏹",cost:{gold:20,food:10},kind:"unit"},
  {id:"caravan-arrival",category:"caravans",name:"CARAVAN ARRIVAL",desc:"A trade caravan pays for safe passage.",icon:"🐫",cost:{food:6},kind:"effect",effect:"gold-rush"},
  {id:"sunken-temple",category:"sunken-temples",name:"SUNKEN TEMPLE",desc:"Old stones yield a reading of the waters.",icon:"🏛️",cost:{gold:8},kind:"effect",effect:"omen"},
- {id:"winter-stores",category:"first-frost",name:"WINTER STORES",desc:"Salt, grain and smoked meat for the cold.",icon:"❄️",cost:{gold:6},kind:"effect",effect:"granary-cache"}
+ {id:"winter-stores",category:"winter-stores",name:"WINTER STORES",desc:"Salt, grain and smoked meat for the cold.",icon:"❄️",cost:{gold:6},kind:"effect",effect:"granary-cache"}
 ];
 const ARCHETYPES={
  settlement:[TYPE.HOUSE,"building","🏠",{wood:26,stone:7},"A place for the realm's growing population."],

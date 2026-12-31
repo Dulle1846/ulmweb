@@ -1332,3 +1332,24 @@ kbd {padding:4px 6px;border:1px solid rgba(221,190,126,.2);border-radius:5px;bac
         min-height: 44px;
     }
 }
+
+/* The founding sheet is the first screen a player ever touches, and it is the
+   one screen whose controls never took the 44 px thumb rule. Measured on the
+   live build in a 390 x 844 window with a coarse pointer: the nine identity
+   selects and the scenario selects are 360 x 36, the two world selects 356 x 30,
+   the world sliders 356 x 39 and the data pack file field 332 x 39, against the
+   44 px every panel inside the game keeps. A player setting up their realm is
+   tapping a list of tiny drop-downs with a thumb, so they get the same floor.
+   The selectors carry html body so they win over the sheet's own heights, and
+   the text size stays native so the picker reads the same. */
+@media (pointer: coarse) {
+    html body .identity-field select,
+    html body .identity-field input,
+    html body .identity-field textarea,
+    html body .forge-select select,
+    html body .forge-select input,
+    html body .scenario-editor select,
+    html body .scenario-editor input {
+        min-height: 44px;
+    }
+}

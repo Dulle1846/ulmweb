@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {CARD_CATEGORIES,CARD_PROTOTYPES,CARD_VARIANT_DIMENSIONS,POTENTIAL_CARD_VARIANTS,createCardVariant,createCardForCategory} from "../../js/systems/card-catalog.js";
 import {EDICT_DEFINITIONS} from "../../js/systems/edicts.js";
+import {CARD_DECK} from "../../js/systems/cards.js";
 
 test("the expandable taxonomy contains five hundred distinct categories",()=>{
     assert.equal(CARD_CATEGORIES.length,500);
@@ -60,6 +61,18 @@ test("every edict is reachable through the deck, not just present in the table",
         const card=createCardForCategory(prototype.category);
         assert.equal(card.edict,id,
             "edict " + id + " has a prototype, but its category draws " + card.id + " instead");
+    }
+});
+
+test("the deck never shows two cards under one name",()=>{
+    // A category without a prototype is named after its own id, so a curated
+    // prototype parked in that category's neighbour can hand the player two
+    // cards with one name. The deck is what the player reads, so guard the deck.
+    const seen=new Map();
+    for(const card of CARD_DECK){
+        assert.equal(seen.get(card.name),undefined,
+            "card " + card.id + " repeats the name of " + seen.get(card.name) + ": " + card.name);
+        seen.set(card.name,card.id);
     }
 });
 

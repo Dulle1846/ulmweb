@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     FOREST_GOODS, FOREST_PHENOLOGY, FOREST_SPECIES, FOREST_TYPES, FOREST_TYPE_IDS,
-    SILVICULTURE_USES, forestLightTransmissionAt, forestMixedSummary, forestPhenologyAt,
+    SILVICULTURE_USES, forestLightTransmissionAt, forestMixedSummary, forestStandPhenologyAt,
     forestStandAt, forestSurveyAt, forestTreeForm, forestTypeIndex, pickSpecies,
 } from "../../js/world/forest-ecology.js";
 
@@ -212,8 +212,8 @@ test("flowering and fruiting windows are real and seasonally visible", () => {
     }
     assert.ok(starts.size >= 8, "species must not all fruit on the same day");
     const open = sample("mixed-open");
-    const spring = forestPhenologyAt(open, 60);
-    const autumn = forestPhenologyAt(open, 260);
+    const spring = forestStandPhenologyAt(open, 60);
+    const autumn = forestStandPhenologyAt(open, 260);
     assert.equal(spring.season, "spring");
     assert.ok(spring.flowering.some(entry => entry.id === "hazel"), "hazel catkins flower in early spring");
     assert.ok(autumn.fruiting.length > 0, "autumn must show a real fruit crop");

@@ -8,7 +8,7 @@
 
 import { BIOME_SOIL_TYPES } from "./cross-biome-data.js";
 import {
-    FOREST_SUCCESSION_PROFILES, forestPhenologyAt, forestRegrowthFactor, forestSuccessionStage,
+    FOREST_SUCCESSION_PROFILES, forestStandPhenologyAt, forestRegrowthFactor, forestSuccessionStage,
 } from "./forest-ecology.js";
 import {
     REGIONAL_FOREST_TYPES, REGIONAL_FOREST_TYPE_BY_ID, REGIONAL_FOREST_TYPE_BY_KEY, REGIONAL_GOODS,
@@ -508,7 +508,7 @@ export function forestAnnualCadenceFor(day = 0, intervalDays = 400) {
 }
 
 export function forestPhenologyFor(stand = {}, day = 150, climate = "temperate") {
-    const record = forestPhenologyAt(stand, day, climate) || { season: null, flowering: [], fruiting: [] };
+    const record = forestStandPhenologyAt(stand, day, climate) || { season: null, flowering: [], fruiting: [] };
     const dayOfYear = ((Math.floor(Number(day) || 0) % 400) + 400) % 400;
     const leaf = record.season === "winter" ? "bare" : record.season === "autumn" ? "turning" : "leaf-on";
     return freeze({
