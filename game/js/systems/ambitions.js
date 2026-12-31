@@ -105,8 +105,13 @@ export const AMBITIONS = Object.freeze([
         // the building count: if the fields only feed the mouths, say so.
         progressLabel: () => {
             const level = Number(state.incomeThisTick?.food || 0) <= 0;
+            // The chapter asks for growth, and population.js refuses to grow a
+            // realm in its founding year at all, so a player watching the
+            // people chip in year one is owed the reason in the same breath.
+            const founding = Number(state.year || 1) <= 1
+                ? " · people arrive once the first year turns" : "";
             return Math.floor(food()) + " / 220 food" +
-                (food() < 220 && level ? " · the fields only feed the mouths: another farmstead would tip it" : "");
+                (food() < 220 && level ? " · the fields only feed the mouths: another farmstead would tip it" : "") + founding;
         }
     }),
     Object.freeze({

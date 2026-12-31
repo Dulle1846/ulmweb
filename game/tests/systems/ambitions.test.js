@@ -42,6 +42,16 @@ test("ambition snapshots expose a bounded progress value and a future goal", () 
     assert.equal(snapshot.completedCount, 0);
 });
 
+test("the first chapter names the founding year when no resident can arrive yet", () => {
+    foundedFixture();
+    state.resources.food = 110;
+    state.year = 1;
+    state.incomeThisTick = { food: 0 };
+    assert.match(getAmbitionSnapshot().progressLabel, /people arrive once the first year turns/);
+    state.year = 2;
+    assert.doesNotMatch(getAmbitionSnapshot().progressLabel, /first year turns/);
+});
+
 test("ambition saves discard unknown ids and malformed values", () => {
     const normalized = normalizeAmbitions({
         completed: { "full-larder": 12, "unknown-goal": 4, "room-to-grow": -5 },
