@@ -952,12 +952,15 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
    it lives in the side dock that the layout stacks under the whole world: at
    390x844 the card measured y=991 on an 844 px screen, 147 px below the fold,
    so a new realm started with a world and no instructions. This strip mirrors
-   the same kicker and title in the header row on small or touch screens and
-   jumps to the full card on a tap. Measured on the live page at 390x844 with
-   the strip injected: 44 px tall at y=143, the world canvas moves from y=394
-   to y=441, and the strip holds one line with the title truncated. */
+   the same kicker and title in the header row on phone widths and jumps to the
+   full card on a tap. Measured on the live page at 390x844 with the strip
+   injected: 44 px tall at y=143, the world canvas moves from y=394 to y=441,
+   and the strip holds one line with the title truncated. It is a full-width
+   row inside the header actions, so it shows only at 560 px and below: the
+   600 px and 768 px header proofs require the actions to stay in at most two
+   rows, and at 561-900 px the strip would make a third row. */
 .ambition-strip{display:none}
-@media(pointer:coarse),(max-width:900px){
+@media(max-width:560px){
   .ambition-strip{
     display:flex;align-items:center;gap:6px;order:99;flex:1 0 100%;
     min-height:44px;justify-content:flex-start;padding:0 10px;
