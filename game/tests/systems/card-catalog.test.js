@@ -41,6 +41,28 @@ test("every edict in the realm has a card that activates it",()=>{
     }
 });
 
+test("no two prototypes claim one category, so no card is silently shadowed",()=>{
+    // createCardForCategory keeps the first prototype written for a category and
+    // drops every later one, so a duplicate category deletes a card without any
+    // error. Guard the table instead of trusting the order of the file.
+    const seen=new Map();
+    for(const prototype of CARD_PROTOTYPES){
+        assert.equal(seen.get(prototype.category),undefined,
+            "prototype " + prototype.id + " shadows " + seen.get(prototype.category) + " in category " + prototype.category);
+        seen.set(prototype.category,prototype.id);
+    }
+});
+
+test("every edict is reachable through the deck, not just present in the table",()=>{
+    for(const id of Object.keys(EDICT_DEFINITIONS)){
+        const prototype=CARD_PROTOTYPES.find(card=>card.edict===id);
+        assert.ok(prototype,"edict " + id + " has no card prototype");
+        const card=createCardForCategory(prototype.category);
+        assert.equal(card.edict,id,
+            "edict " + id + " has a prototype, but its category draws " + card.id + " instead");
+    }
+});
+
 test("second-stage randomization preserves the authored base name without duplicating context",()=>{
     const prototype=createCardForCategory("blacksmiths");
     const variant=createCardVariant(prototype,{scale:"large",rarity:"rare",context:"frontier"});
