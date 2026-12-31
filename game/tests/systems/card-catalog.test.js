@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {CARD_CATEGORIES,CARD_PROTOTYPES,CARD_VARIANT_DIMENSIONS,POTENTIAL_CARD_VARIANTS,createCardVariant,createCardForCategory} from "../../js/systems/card-catalog.js";
+import {EDICT_DEFINITIONS} from "../../js/systems/edicts.js";
 
 test("the expandable taxonomy contains five hundred distinct categories",()=>{
     assert.equal(CARD_CATEGORIES.length,500);
@@ -30,6 +31,13 @@ test("every category creates a playable archetype and all effects resolve",()=>{
         assert.equal(card.category,category.id);
         assert.ok(card.kind);
         if(card.kind==="effect")        assert.ok(["harvest","gold-rush","festival","supply-cache","granary-cache","apiary","vintage","clean-water","healers","quarantine","grand-festival","tax-levy","pilgrimage","road-works","dragon-tribute","omen","archive","edict"].includes(card.effect));
+    }
+});
+
+test("every edict in the realm has a card that activates it",()=>{
+    const playable=new Set(CARD_PROTOTYPES.filter(card=>card.effect==="edict").map(card=>card.edict));
+    for(const id of Object.keys(EDICT_DEFINITIONS)){
+        assert.ok(playable.has(id), "edict " + id + " is defined but no card can ever activate it");
     }
 });
 

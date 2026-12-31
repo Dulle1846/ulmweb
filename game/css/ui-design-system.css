@@ -614,3 +614,12 @@ html.ui-high-contrast :focus-visible{outline-width:3px;outline-offset:3px}
  .people-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
  .people-filter select{min-height:30px;padding:5px;font-size:9px}
 }
+/* The realm management panel stacks its carrier orders and its SHOW BUILDING
+   rows as full-width bands, and on a coarse pointer each one was 24 px tall in
+   9 px type: measured at 390 x 844 inside the 648 px scroll body, 37 of the 38
+   buttons in that panel were under a thumb. SUPPLY and HAUL move stock and
+   spend carriers, so a missed tap is not free. Only the chain rows grow here;
+   the panel already scrolls, so the rest of the sheet keeps its size. */
+@media (pointer: coarse) {
+    .chain-stage .command-choice { min-height: 44px; padding: 8px 9px; font-size: 10px; }
+}
