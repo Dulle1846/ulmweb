@@ -160,6 +160,12 @@ function renderAmbition(){
     setText("endless-status",endless.label+rescueSuffix);
     setText("ambition-kicker",snapshot.agenda?"ERA AGENDA · "+(snapshot.stageIndex+1)+" OF "+snapshot.stageTotal:snapshot.eternal?(snapshot.eternalLabel||"ETERNAL DEED"):snapshot.allComplete?"LEGEND COMPLETE":"NEXT CHAPTER · "+(snapshot.completedCount+1)+" OF "+snapshot.total);
     setText("ambition-title",snapshot.title);
+    // A phone stacks the side dock under the whole world, which puts the only
+    // goal a founding player gets (this chapter line) about 150 px below the
+    // fold. The strip in the header mirrors it where it is always visible and
+    // jumps to the full card on a tap.
+    setText("ambition-strip-kicker",snapshot.agenda?"ERA AGENDA · "+(snapshot.stageIndex+1)+" OF "+snapshot.stageTotal:snapshot.allComplete?"LEGEND COMPLETE":snapshot.eternal?(snapshot.eternalLabel||"ETERNAL DEED"):"NEXT CHAPTER · "+(snapshot.completedCount+1)+" OF "+snapshot.total);
+    setText("ambition-strip-title",snapshot.title);
     setText("ambition-description",snapshot.description);
     setText("ambition-progress-label",snapshot.progressLabel);
     setText("ambition-reward",snapshot.agenda?"STAGE REWARD · "+snapshot.rewardText:snapshot.eternal?"ETERNAL REWARD · "+snapshot.rewardText:snapshot.allComplete?"ALL AMBITIONS FULFILLED":"REWARD · "+snapshot.rewardText);

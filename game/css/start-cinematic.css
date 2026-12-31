@@ -583,6 +583,19 @@
     .start-loading__note{margin-top:10px}
 }
 @media(max-width:560px){
+    /* A phone is tall, so the short-window rules above never fire on 390x844:
+       the hero kept its desktop height and the three decorative YEAR vignettes
+       stacked into three full cards, which pushed the one control a brand-new
+       player must press, FOUND A NEW REALM, to y=895 on an 844 px screen, 51 px
+       under the fold, while CONTINUE was hidden for an empty profile. Measured
+       with real 390x844 device metrics and empty storage. Keep the vignettes on
+       one row and trim the art; measured again the button lands at y=717, fully
+       visible on arrival. */
+    #start-screen .start-hero-art{height:clamp(140px,26vh,180px)}
+    .start-vignettes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .start-vignette{min-height:0;padding:7px 8px}
+    .start-vignette small{display:none}
+    .start-cover__note{display:none}
     .start-cover{padding:20px 18px}
     .start-cover__mast{gap:10px}
     .start-cover .start-emblem{width:44px;height:44px;font-size:24px}

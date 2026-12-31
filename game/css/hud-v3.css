@@ -947,6 +947,28 @@ body.reduce-interface-motion .tab-button{transition:none;animation:none}
 }
 
 /* ── Royal ambitions ─────────────────────────────────────────────── */
+
+/* The chapter line is the only goal a founding player is given, and on a phone
+   it lives in the side dock that the layout stacks under the whole world: at
+   390x844 the card measured y=991 on an 844 px screen, 147 px below the fold,
+   so a new realm started with a world and no instructions. This strip mirrors
+   the same kicker and title in the header row on small or touch screens and
+   jumps to the full card on a tap. Measured on the live page at 390x844 with
+   the strip injected: 44 px tall at y=143, the world canvas moves from y=394
+   to y=441, and the strip holds one line with the title truncated. */
+.ambition-strip{display:none}
+@media(pointer:coarse),(max-width:900px){
+  .ambition-strip{
+    display:flex;align-items:center;gap:6px;order:99;flex:1 0 100%;
+    min-height:44px;justify-content:flex-start;padding:0 10px;
+    white-space:nowrap;overflow:hidden;text-align:left;
+  }
+  .ambition-strip>span{font-size:9px;letter-spacing:.12em;color:#b3a17c;flex:0 0 auto}
+  .ambition-strip>b{font-size:11px;letter-spacing:.04em;color:#e8d8b4;overflow:hidden;text-overflow:ellipsis}
+  .header-actions{flex-wrap:wrap}
+}
+.ambition-section.is-highlighted{outline:2px solid #c3a566;outline-offset:-2px}
+
 .ambition-section{
   flex:0 0 auto;padding:9px 12px 10px;
   border-bottom:1px solid #b99a5926;

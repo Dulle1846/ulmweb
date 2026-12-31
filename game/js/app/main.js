@@ -2264,6 +2264,15 @@ function init(){
     setupWinterHud();
     setupMapViewControls();
     setupModalAccessibility();
+    document.getElementById("ambition-strip")?.addEventListener("click",()=>{
+        const section=document.getElementById("ambition-section");
+        if(!section)return;
+        section.scrollIntoView({block:"center",behavior:"smooth"});
+        // A short flash, so a player who tapped the header strip sees where
+        // they landed on a screen that is twice as tall as the viewport.
+        section.classList.add("is-highlighted");
+        window.setTimeout(()=>section.classList.remove("is-highlighted"),1400);
+    });
     document.getElementById("warning-inbox-btn")?.addEventListener("click",()=>{
         if(state.activeEvent&&!state.activeEvent.dismissed)state.activeEvent.dismissed=true;
         document.getElementById("realm-event-modal")?.classList.add("hidden");
