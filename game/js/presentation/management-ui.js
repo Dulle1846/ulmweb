@@ -113,7 +113,7 @@ import { getBulkRepairSnapshot, getBuildingRepairSnapshot, getRealmDamageSnapsho
 import { CARRIER_CAPACITY, getInventorySummary, getBuildingLogisticsStatus, getBuildingSupplyReason, getCitySummary, getGoodsAudit, getLogisticsSnapshot, getPhysicalStockMap, setWarehouseProfile } from "../systems/logistics.js";
 import { getManualLogisticsSnapshot, placeManualOrder } from "./manual-logistics.js";
 import { chainTagsFor, createProductionChainSnapshotBuilder, createWarehouseProfileSnapshotBuilder, getProductionChainSnapshot, getWarehouseProfileSnapshot, warehouseProfileHint } from "./production-chain.js";
-import { BUILDING_COSTS, GOODS, GOOD_KEYS, WAREHOUSE_PROFILES } from "../systems/city-config.js";
+import { BUILDING_COSTS, BUILDING_LABELS, GOODS, GOOD_KEYS, WAREHOUSE_PROFILES } from "../systems/city-config.js";
 import { getSettlementSnapshot, getServiceReason } from "../systems/settlement.js";
 import { foresterRangeSummary } from "../systems/fields.js";
 import { renderCityPanel, renderCityPanelParts, handleCityPanelClick } from "./city-panel.js";
@@ -430,18 +430,10 @@ const groupNumber=value=>String(Math.floor(Number(value)||0)).replace(/\B(?=(\d{
 const number=value=>groupNumber(value);
 const amount=value=>{const rounded=Math.round((Number(value)||0)*100)/100;const [whole,fraction]=String(rounded).split(".");return whole.replace(/\B(?=(\d{3})+(?!\d))/g,",")+(fraction?"."+fraction:"");};
 const costLabel=cost=>Object.entries(cost||{}).filter(([,value])=>Number(value)>0).map(([key,value])=>Math.floor(Number(value))+" "+key.toUpperCase()).join(" · ");
-const BUILDING_LABELS=Object.freeze({
- [TYPE.KEEP]:"Royal Keep",[TYPE.HOUSE]:"House",[TYPE.FARM]:"Farm",[TYPE.LUMBER]:"Lumber Yard",
- [TYPE.QUARRY]:"Quarry",[TYPE.TOWER]:"Watchtower",[TYPE.WALL]:"Defensive Wall",[TYPE.TAVERN]:"Tavern",
- [TYPE.TEMPLE]:"Temple",[TYPE.BARRACKS]:"Barracks",[TYPE.MILL]:"Mill",[TYPE.STABLE]:"Stables",
- [TYPE.WONDER]:"Wonder",[TYPE.GOLDMINE]:"Gold Mine",[TYPE.BARREL]:"Storage Barrel",
- [TYPE.TENT]:"Tent",[TYPE.STONE_HOUSE]:"Stone House",[TYPE.WAREHOUSE]:"Warehouse",[TYPE.SAWMILL]:"Sawmill",
- [TYPE.BAKERY]:"Bakery",[TYPE.WELL]:"Well",[TYPE.MASON]:"Mason's Yard",[TYPE.FORESTER]:"Forester's Lodge",
- [TYPE.CLINIC]:"Clinic",[TYPE.MARKET]:"Market",[TYPE.SHRINE]:"Shrine",[TYPE.COURT]:"Court of Law",
- [TYPE.PRISON]:"Prison",[TYPE.TOWN_HALL]:"Town Hall",[TYPE.SCHOOL]:"School",[TYPE.BATHHOUSE]:"Bathhouse",
- [TYPE.BREWERY]:"Brewery",[TYPE.GUILDHALL]:"Guildhall",[TYPE.WATCHHOUSE]:"Watchhouse",
- [TYPE.SMITHY]:"Smithy",[TYPE.SCRIPTORIUM]:"Scriptorium",[TYPE.FOREST_WORKS]:"Forest Works"
-});
+// Building names come from the one table in systems/city-config.js, the same
+// one the build bar reads. A private copy here drifted: it called the farm a
+// Farm while the build menu said Farmstead, and it knew nothing of the ten
+// buildings added after Flood Dam, so the management deck wrote Building 81.
 function setNavigationActive(target){
  document.querySelectorAll(".realm-nav-button").forEach(button=>{
   const active=button.dataset.kacPanel===target;
