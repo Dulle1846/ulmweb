@@ -10,7 +10,7 @@
 This is the canonical release and change record for the game. It is intentionally stored at the root of `game/`, not buried in the technical documentation folder. The live `deployment-receipt.json` and `version.json` are authoritative for the exact deployed commit, test totals and authenticated CI links; the browser gate may name an earlier runtime head on a docs-only push.
 
 <!-- release-facts:start -->
-_This build is not a finalized release, so these facts stay provisional. `release-manifest.mjs` writes them once the manifest is finalized; until then it is the branch head, not a release._
+_This build is not a finalized release, so these facts stay provisional. `release-manifest.json` is written by hand, not by a script, and a finalized record also needs its two optical proofs captured from this exact version; until then this page describes the branch head, not a release._
 <!-- release-facts:end -->
 
 ## 3.132.0-dev — World Content and Exploration (Prompt 7)

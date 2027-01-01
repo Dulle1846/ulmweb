@@ -46,8 +46,14 @@ const TEST_TIMEOUT_MS = Math.max(60_000, Number(process.env.E2E_TEST_TIMEOUT_MS)
 
 console.log("Browser preflight passed. Running browser E2E...");
 const failures = [];
+// Each proof prints its own wall clock so the run report says where the gate's
+// time goes: reading nine separate scripts out of one log cannot tell 20 s from
+// ten minutes, and the deploy waits on this job.
+const timings = [];
+const runStarted = Date.now();
 for (const test of tests) {
     console.log(`\n=== ${test.name} ===`);
+    const proofStarted = Date.now();
     const code = await new Promise((resolveExit, reject) => {
         const child = spawn(process.execPath, [resolve(gameRoot, test.script)], {
             cwd: gameRoot,
@@ -76,8 +82,15 @@ for (const test of tests) {
             resolveExit(status ?? 1);
         });
     });
+    const seconds = Math.round((Date.now() - proofStarted) / 100) / 10;
+    timings.push({ name: test.name, seconds, code });
+    console.log(`=== ${test.name} took ${seconds}s (exit ${code}) ===`);
     if (code !== 0) failures.push(`${test.name} (exit ${code})`);
 }
+
+const slowest = [...timings].sort((a, b) => b.seconds - a.seconds);
+console.log(`\nBrowser E2E proof times, slowest first (total ${Math.round((Date.now() - runStarted) / 1000)}s):`);
+for (const timing of slowest) console.log(`- ${timing.name}: ${timing.seconds}s`);
 
 if (failures.length) {
     console.error("\nBrowser E2E failed:");

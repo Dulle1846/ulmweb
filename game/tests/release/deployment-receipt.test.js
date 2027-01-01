@@ -618,6 +618,23 @@ test("the deploy gate path contract mirrors the E2E workflow", async () => {
     }
 });
 
+test("two script paths run the gate without moving the certified runtime", async () => {
+    const patterns = await workflowPathPatterns();
+    // The workflow runs the gameplay gate for the evidence index and for the
+    // generated coverage module, but neither is shipped runtime, so the deploy
+    // helper still certifies the last runtime ancestor. Deliberate: the gate may
+    // over-run, it must never under-run.
+    for (const file of ["game/scripts/verify-evidence-index.mjs", "game/js/generated/spec-coverage.js"]) {
+        const matches = patterns.reduce((matched, pattern) => {
+            if (pattern.startsWith("!")) return globMatches(file, pattern.slice(1)) ? false : matched;
+            return globMatches(file, pattern) ? true : matched;
+        }, false);
+        assert.equal(matches, true, `the E2E workflow must run the gate for ${file}`);
+        assert.equal(browserMatrixRequired([file]), false, `${file} is not shipped runtime`);
+        assert.equal(runtimeChangeRequired([file]), false, `${file} must not move the certified runtime`);
+    }
+});
+
 async function serveRecord(payload) {
     const server = createServer((request, response) => {
         response.setHeader("content-type", "application/json");

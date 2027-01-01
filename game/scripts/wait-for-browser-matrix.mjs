@@ -23,6 +23,12 @@ export const PRODUCTION_BRANCH = "ulmweb-branch";
 // No GitHub API call may outlive this; the loop polls again instead of hanging.
 const REQUEST_TIMEOUT_MS = 20000;
 
+// Two entries here are not in the workflow's own paths filter, and that
+// difference is deliberate: game/scripts/verify-evidence-index.mjs and
+// game/js/generated/spec-coverage.js still trigger a gameplay browser gate, but
+// neither is shipped runtime, so this helper certifies the last runtime ancestor
+// instead of claiming a runtime change. The gate may over-run; it must never
+// under-run. tests/release/deployment-receipt.test.js pins both halves.
 const EXCLUDED_GAME_SCRIPTS = new Set([
     "game/scripts/full-test-summary.mjs",
     "game/scripts/suite-summary.mjs",
