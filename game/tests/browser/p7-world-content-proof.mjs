@@ -1116,7 +1116,13 @@ try {
     record.domPanel = { openMs: Date.now() - openedStarted };
     await scrollPanelTo(null);
     await screenshot("02-explore-panel-top.png");
-    const panelTop = await page.locator("#command-panel-content").innerText().catch(() => "");
+    // Off-screen panel chunks use content-visibility:auto, so innerText leaves
+    // them out. Keep the visible text at the front and append the DOM text so
+    // the deck below the fold (CHARTED REGIONS) can be asserted before scrolling.
+    const panelTop = await page.evaluate(() => {
+        const content = document.querySelector("#command-panel-content");
+        return content ? content.innerText + "\n" + content.textContent : "";
+    }).catch(() => "");
     record.domPanel.topText = panelTop.slice(0, 2600);
     check(/WORLD SURVEY & EXPLORATION/.test(panelTop), "the Explore tab must open on the WORLD SURVEY & EXPLORATION section");
     check(/KNOWLEDGE & FOG TIERS/.test(panelTop), "the six-tier fog legend must be visible near the top of the Explore tab");
