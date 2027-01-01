@@ -433,9 +433,14 @@ export function drawWorld() {
         // Build the string key only when a rebuild is actually due. It was
         // previously built on every pan frame and discarded unused, which was
         // 328 kB of short-lived strings per leg.
+        // Re-arm the deadline on every check, not only when the key changed.
+        // Armed inside the change branch, a resting camera never reached the
+        // deadline again and rebuilt the same string on every still frame,
+        // which is the work this guard exists to skip.
+        visibleEntitiesUntil=now+100;
         const cacheKey=[state.entities.length,state.forestVisualRevision||0,state.terrainVersion||0,Math.floor(camera.x/(CELL*2)),Math.floor(camera.y/(CELL*2)),canvas.width,canvas.height,state.zoomLevel].join(":");
         if(cacheKey!==visibleEntitiesKey){
-        visibleEntitiesKey=cacheKey;visibleEntitiesUntil=now+100;
+        visibleEntitiesKey=cacheKey;
         visibleEntitiesCache=state.entities.filter(e=>{
             if(e.dead)return false;
             const x=e.x*cellPx,y=e.y*cellPx;
