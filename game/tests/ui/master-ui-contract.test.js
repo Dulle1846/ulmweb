@@ -647,3 +647,32 @@ test("the action on a drawn card is a thumb target on a phone",async()=>{
   assert.ok(gameCss.slice(at,at+300).includes("html body .command-policy button"),
     "the policy rows in the same deck share the same action buttons");
 });
+
+test("a drawn building card names the structure it will place",()=>{
+  // A card's own name is a variant title ("GRAND SHIPYARDS OF THE HIGHLANDS")
+  // while the placed structure carries the catalog label ("Water Mill"), so the
+  // hand must say which kind the player is paying for.
+  assert.ok(/BUILDING_LABELS\[c\.type\]/.test(management),"the card face reads the placed label from the one building table");
+  assert.ok(management.includes("command-card-places"),"the card face needs its own places line");
+  assert.ok(/placesLine\(c\)/.test(management),"every hand card renders the places line");
+});
+
+test("hand cards are readable on a coarse pointer",()=>{
+  // The legacy layers set a card's small line to 8px and its description to 9px.
+  // On a phone that is a caption, so the design system raises both.
+  assert.ok(css.includes("html body .command-card small { font-size: 11px"),"coarse pointers need a readable card caption");
+  assert.ok(css.includes("html body .command-card p { font-size: 11px"),"coarse pointers need a readable card description");
+});
+
+test("the save chip warns about save space before the autosave fails",()=>{
+  // PASS 2280: a live realm kept running while its autosave failed, because the
+  // origin holds about 5 MB of saves and two mature realms plus one recovery
+  // copy pass that. The success line must warn while there is still room.
+  assert.ok(main.includes("SAVE_SPACE_WARN_CHARS"),"the save path needs a named space budget");
+  assert.ok(/localSaveUsage\(\)/.test(main),"the warning must read the real usage in this browser");
+  assert.ok(/SAVE SPACE LOW/.test(main),"the player needs the words that name the problem");
+  const calls=(main.match(/setSaveStatus\("AUTOSAVED · "\+lastSaveLabel\+saveSpaceNote\(\),"saved"\)/g)||[]).length;
+  assert.equal(calls,2,"both autosave paths must carry the space note");
+  assert.ok(/showStatus\("Realm saved · "\+lastSaveLabel\+spaceNote\)/.test(main),
+    "a manual save must carry the same note in its toast");
+});

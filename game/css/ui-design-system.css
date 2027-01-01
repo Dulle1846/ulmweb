@@ -623,3 +623,14 @@ html.ui-high-contrast :focus-visible{outline-width:3px;outline-offset:3px}
 @media (pointer: coarse) {
     .chain-stage .command-choice { min-height: 44px; padding: 8px 9px; font-size: 10px; }
 }
+
+/* Hand cards are read on a phone, not glanced at. The legacy layers set the
+   card's small line to 8px and its description to 9px, which is a caption on a
+   desktop and unreadable on a 390px screen; the name is the only line a player
+   could read. Grow the text on a coarse pointer only, and keep every other
+   sheet at its current size. */
+@media (pointer: coarse) {
+    html body .command-card strong { font-size: 14px; }
+    html body .command-card small { font-size: 11px; line-height: 1.45; }
+    html body .command-card p { font-size: 11px; line-height: 1.45; }
+}

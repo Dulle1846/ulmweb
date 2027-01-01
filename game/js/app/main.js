@@ -1091,8 +1091,9 @@ function saveCurrentGame(){
         lastSavedTick=Number(state.tick)||0;
         lastSaveAtMs=Date.now();
         lastAutoSaveAt=Date.now();
-        showStatus("Realm saved · "+new Date(savedAt).toLocaleTimeString());
         lastSaveLabel=new Date(savedAt).toLocaleTimeString();
+        const spaceNote=saveSpaceNote();
+        showStatus("Realm saved · "+lastSaveLabel+spaceNote);
         unsavedWatchShown=false;
         setSaveStatus("LAST SAVED · "+lastSaveLabel,"saved");
         addLog("GAME SAVED","#a3d6a7","system");
@@ -1301,6 +1302,21 @@ function showStatus(message){
     if(status){status.textContent=message;status.classList.add("is-visible");}
 }
 
+// The browser gives this origin a hard save budget (about 5 MB of
+// localStorage), and a player only ever learned it from the failure line, after
+// the autosave had already stopped working while the realm kept running. Two
+// mature realms plus one recovery copy pass that budget (PASS 2280 measured
+// 5,005 KB of saves in a live browser, PASS 2278 the 2.4 MB single realm), so
+// the success line now warns while there is still room to act. This runs on the
+// save path only, never on the frame path.
+const SAVE_SPACE_WARN_CHARS=4000000;
+function saveSpaceNote(){
+    try{
+        const chars=Number(localSaveUsage()?.chars)||0;
+        if(chars<SAVE_SPACE_WARN_CHARS)return "";
+        return " · SAVE SPACE LOW — "+(chars/1000000).toFixed(1)+" MB of about 5 MB used · delete an old realm in LOAD";
+    }catch{return "";}
+}
 function setSaveStatus(message,kind=""){
     const status=document.getElementById("save-status");
     if(!status)return;
@@ -1491,7 +1507,7 @@ function commitAutoSaveSnapshot(snapshot,bakeMs){
         lastSaveLabel=new Date(savedAt).toLocaleTimeString();
         lastAutoSaveAt=Date.now();
         unsavedWatchShown=false;
-        setSaveStatus("AUTOSAVED · "+lastSaveLabel,"saved");
+        setSaveStatus("AUTOSAVED · "+lastSaveLabel+saveSpaceNote(),"saved");
         renderSaveSlots();
         return true;
     }catch(error){
@@ -1520,7 +1536,7 @@ function autoSaveNow(urgent=false){
         lastSaveLabel=new Date(savedAt).toLocaleTimeString();
         lastAutoSaveAt=Date.now();
         unsavedWatchShown=false;
-        setSaveStatus("AUTOSAVED · "+lastSaveLabel,"saved");
+        setSaveStatus("AUTOSAVED · "+lastSaveLabel+saveSpaceNote(),"saved");
         renderSaveSlots();
         return true;
     }catch(error){

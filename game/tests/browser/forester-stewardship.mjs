@@ -111,8 +111,8 @@ async function readForesterRecord(foresterId){
     // The register container mounts before its rows: the panel hydrates records
     // across scheduled chunks. Wait for this Forester's row rather than reading
     // the empty container as if the building were missing.
-    await page.waitForFunction(id=>[...document.querySelectorAll("#command-panel-content .building-record")].some(node=>node.textContent.includes(id)),foresterId,{timeout:10000});
-    const record=page.locator("#command-panel-content .building-record").filter({hasText:foresterId});
+    await page.waitForFunction(id=>Boolean(document.querySelector(`#command-panel-content .building-record[data-building-id="${id}"]`)),foresterId,{timeout:10000});
+    const record=page.locator(`#command-panel-content .building-record[data-building-id="${foresterId}"]`);
     assert.equal(await record.count(),1,"the Forester must have exactly one building-register row");
     await record.scrollIntoViewIfNeeded();
     if(!await record.evaluate(element=>element.open))await record.locator("summary").click();

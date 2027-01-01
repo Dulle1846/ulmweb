@@ -273,7 +273,10 @@ async function refreshBuildingRegister() {
 
 async function readForesterRecord(foresterId) {
     await refreshBuildingRegister();
-    const record = page.locator("#command-panel-content .building-record").filter({hasText: foresterId});
+    // The register row no longer prints the entity id (the 09:20 batch dropped it
+    // from the summary line), so the row is found by the attribute that still
+    // carries it.
+    const record = page.locator(`#command-panel-content .building-record[data-building-id="${foresterId}"]`);
     await record.first().waitFor({state: "attached", timeout: 10000});
     assert.equal(await record.count(), 1, "the Forester must have exactly one building-register row");
     await record.scrollIntoViewIfNeeded();

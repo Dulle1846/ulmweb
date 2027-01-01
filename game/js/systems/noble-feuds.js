@@ -283,10 +283,16 @@ export function updateNobleFeuds() {
     const canOpen = living.size >= 2 && active.length < NOBLE_ACTIVE_FEUD_LIMIT &&
         (!active.length || year % 3 === 0) && Number(nobility.lastFeudYear || 0) < year;
     if (canOpen) createFeud(nobility, snapshot);
-    nobility.feudPenalty = active.length
-        ? Math.max(...active.map(feud => nobleFeudPenalty(feud)))
+    // Recount after a feud may have opened on this pass, so the stored count and
+    // penalty always describe the list they are stored next to. The last build
+    // counted the list from before the new feud, so the panel showed a penalty
+    // that left the fresh feud out until the next year, and a save plus reload
+    // silently corrected both through normalizeNobilityState (PASS 2277).
+    const counted = nobility.feuds.filter(feud => feud.status === "active");
+    nobility.feudPenalty = counted.length
+        ? Math.max(...counted.map(feud => nobleFeudPenalty(feud)))
         : 0;
-    nobility.activeFeuds = active.length;
+    nobility.activeFeuds = counted.length;
     compactFeuds(nobility);
     return getNobleFeudSnapshot();
 }

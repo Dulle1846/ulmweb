@@ -61,6 +61,29 @@ test("noble feuds arise deterministically from real houses and bounded causes", 
     );
 });
 
+test("a feud that opens this year is already counted in the stored penalty and count", () => {
+    // PASS 2277: the annual pass used to count the active feuds before creating
+    // this year's feud, so state.nobility.activeFeuds and feudPenalty described
+    // the previous list while the panel and the save carried the new one.
+    startRealm();
+    updateNobility();
+    state.nobility.feuds = [];
+    state.nobility.activeFeuds = 0;
+    state.nobility.feudPenalty = 0;
+    state.nobility.lastFeudYear = 0;
+    const snapshot = updateNobleFeuds();
+    const listed = state.nobility.feuds.filter(feud => feud.status === "active");
+    assert.equal(listed.length, 1, "the year must open exactly one new feud");
+    assert.equal(state.nobility.activeFeuds, listed.length,
+        "the stored count must match the feud that just opened");
+    assert.equal(snapshot.active, listed.length, "the panel must report the feud that just opened");
+    assert.equal(state.nobility.feudPenalty, nobleFeudPenalty(listed[0]),
+        "the stored penalty must cover the feud that just opened");
+    assert.equal(normalizeNobilityState(JSON.parse(JSON.stringify(state.nobility))).feudPenalty,
+        state.nobility.feudPenalty,
+        "a save plus reload must not change the penalty derived from the same list");
+});
+
 test("feuds escalate over time and reduce real dues, levy and defence contributions", () => {
     startRealm();
     updateNobility();
