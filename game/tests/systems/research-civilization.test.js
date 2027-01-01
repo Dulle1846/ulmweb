@@ -233,6 +233,10 @@ test("the save, load, simulation and UI source contracts include the civilizatio
     assert.ok(["research", "worldmap", "biome", "forest", "hazards", "explore", "atelier", "city", "items", "nobility", "espionage"].every(id => MANAGEMENT_TABS.some(tab => tab.id === id)), "the shared contract must expose the civilization, world and court panels");
     assert.ok(html.includes('id="realm-culture"'), "the founding form must exist");
     assert.ok(ui.includes("research:researchPanel") && ui.includes("research-start") && ui.includes("research-appoint"), "the research panel and its actions must be wired");
+    // An empty academy names its open posts. The old line told a player that
+    // temples open further posts while three of three posts stood empty.
+    assert.ok(!ui.includes("No scholar holds a post. Temples and courts open further posts."), "an empty academy must not claim every post needs a temple");
+    assert.ok(ui.includes("research post") && ui.includes("Appoint a resident below"), "an empty academy must name the open post and the action");
     assert.ok(ui.includes("getLegacySnapshot()") && ui.includes("LEGACY ·"), "the chronicle must show the legacy record");
     assert.ok(simulation.includes("updateResearch()"), "research must run from the yearly simulation");
 });

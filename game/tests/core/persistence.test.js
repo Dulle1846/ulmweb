@@ -182,6 +182,24 @@ test("a realm too large for two full copies still keeps a slim recovery backup",
     assert.equal(stored.snapshot.eventTimeline,null,"the event log is the field that is left out");
     assert.equal(readLocalSave("profile-a").snapshot.tick,240);
 });
+test("a cut-off primary save never overwrites the last valid backup",()=>{
+    // A write that stops in the middle leaves text that still opens with the
+    // version field, so a prefix test alone would copy it into the recovery slot
+    // and lose the last good realm. The new save must leave that backup alone.
+    const values=installStorage();
+    const primaryKey="kings-and-cards:save:v"+SAVE_VERSION+":profile-a";
+    const backupKey="kings-and-cards:save-backup:v"+SAVE_VERSION+":profile-a";
+    writeLocalSave("profile-a",{worldSeed:11,tick:120,entities:[]});
+    writeLocalSave("profile-a",{worldSeed:11,tick:240,entities:[]});
+    const goodBackup=JSON.parse(values.get(backupKey));
+    values.set(primaryKey,values.get(primaryKey).slice(0,-10));
+    writeLocalSave("profile-a",{worldSeed:11,tick:360,entities:[]});
+    assert.equal(JSON.parse(values.get(backupKey)).snapshot.tick,goodBackup.snapshot.tick,
+        "the cut-off primary must not replace the recovery copy");
+    assert.equal(goodBackup.snapshot.tick,120);
+    assert.equal(readLocalSave("profile-a").snapshot.tick,360);
+});
+
 test("a corrupted primary save falls back to the last valid backup",()=>{
     const values=installStorage();
     writeLocalSave("profile-a",{worldSeed:11,tick:120,entities:[]});

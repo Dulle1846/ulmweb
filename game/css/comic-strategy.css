@@ -1741,3 +1741,14 @@ grove-atelier{display:block;margin:18px 0 22px;contain:layout style;}
   html body select[id^="campaign-theatre-"],
   html body select[id^="campaign-house-"]{min-height:44px}
 }
+
+/* Touch targets: the decree, edict and council buttons in the management
+   sheet sit at 34 px because of the min-height below, which a diamond of a
+   thumb cannot hit. On a coarse pointer they keep the 44 px rule of the HUD. */
+@media (pointer: coarse) {
+  .command-policy button,
+  .command-card button,
+  .command-inline button,
+  .command-actions button,
+  .command-deck button { min-height: 44px; min-width: 44px; }
+}

@@ -26,8 +26,14 @@ function writeJson(key, value) {
 // The stored text that writeJson produces for a current-version envelope always
 // opens with the version field, so the save writer can recognise that text and
 // copy it to the backup slot without parsing a multi-megabyte realm first.
+// A cut-off write can still open with the version field, so the closing brace is
+// part of the test: a text that does not end there is not an envelope the writer
+// may copy over the recovery slot. Writing truncated text into the backup would
+// destroy the last good realm at exactly the moment the backup is needed.
 function isRawCurrentEnvelope(raw) {
-    return typeof raw === "string" && raw.startsWith('{"version":' + SAVE_VERSION + ",");
+    return typeof raw === "string" &&
+        raw.startsWith('{"version":' + SAVE_VERSION + ",") &&
+        raw.endsWith("}");
 }
 
 function readRawSave(profileId) {
