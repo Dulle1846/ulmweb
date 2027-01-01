@@ -120,6 +120,13 @@ export function getCoreCounsel(state) {
     const cottage = houseCost();
     const road = roadCost();
     const foodLine = Math.max(40, people * 3);
+    // A ledger that ends short means the fields do not cover the mouths, and a
+    // founding realm holds one farmstead whose harvest leaves a wide gap: it
+    // reaches the comfort line only in the second half of year one. Reading the
+    // flow as well as the level lets the counsel name the farmstead before the
+    // stores are thin, instead of spending the first minutes on a dirt path.
+    const foodBalance = Number(state?.economy?.lastLedger?.foodBalance) || 0;
+    const foodDraining = foodBalance < 0 && food < foodLine * 2;
     const foodDisplay = Math.round(food);
     const shortageDisplay = Math.round(shortage);
     let ambitionSnapshot = null;
@@ -140,7 +147,7 @@ export function getCoreCounsel(state) {
             buildType: null
         };
     }
-    if (shortage > 0 || food < foodLine) {
+    if (shortage > 0 || food < foodLine || foodDraining) {
         if (!canAfford(state, farm)) {
             if (marketCanBuy(state, "food")) {
                 const price = Number(state.market?.prices?.food) || 2;
@@ -164,6 +171,19 @@ export function getCoreCounsel(state) {
                 panel: "cards",
                 buildCategory: null,
                 buildType: null
+            };
+        }
+        if (food >= foodLine) {
+            return {
+                id: "food",
+                stepId: null,
+                text: "The fields do not cover the mouths. Raise another farmstead before the stores run down.",
+                evidence: "Granary " + foodDisplay + " food · " + people + " residents · last settlement " +
+                    (foodBalance < 0 ? "-" : "+") + Math.abs(Math.round(foodBalance)) + " food · comfort line " + foodLine,
+                actionLabel: "BUILD FARM",
+                panel: "build",
+                buildCategory: "production",
+                buildType: TYPE.FARM
             };
         }
         return {

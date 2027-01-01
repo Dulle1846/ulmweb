@@ -432,3 +432,37 @@ test("core counsel points a settled realm with no creature at the bestiary", () 
     });
     assert.equal(getCoreCounsel(poor).panel, "cards");
 });
+
+test("core counsel names the farmstead while the fields still fall short, before the stores are thin", () => {
+    // A founding realm holds one farmstead and eats about 8 food per 20 days
+    // while one harvest adds about 55 a year, so the ledger ends short from the
+    // first settlement. The stores are still well above the comfort line, and
+    // the counsel must name the farmstead instead of a dirt path.
+    const villagers = Array.from({ length: 23 }, () => ({ dead: false, type: TYPE.VILLAGER }));
+    const houses = Array.from({ length: 24 }, () => ({ dead: false, type: TYPE.HOUSE }));
+    const counsel = getCoreCounsel(realm({
+        resources: { food: 94, wood: 188, stone: 99, gold: 101 },
+        entities: [...villagers, ...houses],
+        statistics: { totalRoadTilesBuilt: 0 },
+        economy: { lastLedger: { foodShortage: 0, foodBalance: -7.8 } }
+    }));
+    assert.equal(counsel.id, "food");
+    assert.equal(counsel.actionLabel, "BUILD FARM");
+    assert.equal(counsel.buildType, TYPE.FARM);
+    assert.match(counsel.text, /fields do not cover the mouths/);
+    assert.match(counsel.evidence, /-8 food/);
+    assert.match(counsel.evidence, /comfort line/);
+});
+
+test("core counsel keeps the dirt path while the stores are deep and the ledger holds", () => {
+    const villagers = Array.from({ length: 23 }, () => ({ dead: false, type: TYPE.VILLAGER }));
+    const houses = Array.from({ length: 24 }, () => ({ dead: false, type: TYPE.HOUSE }));
+    const counsel = getCoreCounsel(realm({
+        resources: { food: 200, wood: 188, stone: 99, gold: 101 },
+        entities: [...villagers, ...houses],
+        statistics: { totalRoadTilesBuilt: 0 },
+        economy: { lastLedger: { foodShortage: 0, foodBalance: 0 } }
+    }));
+    assert.equal(counsel.id, "roads");
+    assert.equal(counsel.actionLabel, "LAY ROAD");
+});
