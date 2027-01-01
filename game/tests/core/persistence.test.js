@@ -122,6 +122,34 @@ test("settings are clamped and persisted with safe defaults",()=>{
         "the quarter-hour twilight setting must survive the settings round-trip");
 });
 
+test("a second save copies the stored primary text instead of parsing it again",()=>{
+    // A mature realm is many megabytes. The autosave write is not sliced, so
+    // re-reading the primary slot through JSON.parse put the whole previous
+    // realm into one blocking task on a low-end phone. The backup must still
+    // hold that previous realm, taken from the text already in storage.
+    const values=installStorage();
+    writeLocalSave("profile-a",{worldSeed:11,tick:120,entities:[],eventTimeline:{events:[{text:"x".repeat(4096)}]}});
+    const primaryKey="kings-and-cards:save:v"+SAVE_VERSION+":profile-a";
+    const storedPrimary=values.get(primaryKey);
+    assert.ok(storedPrimary.length>4096);
+    const realParse=JSON.parse;
+    let reParsedPrimary=0;
+    JSON.parse=(text,...rest)=>{
+        if(text===storedPrimary) reParsedPrimary+=1;
+        return realParse(text,...rest);
+    };
+    let savedAt;
+    try {
+        savedAt=writeLocalSave("profile-a",{worldSeed:11,tick:240,entities:[]});
+    } finally {
+        JSON.parse=realParse;
+    }
+    assert.ok(savedAt);
+    assert.equal(reParsedPrimary,0,"the save writer must not parse the previous realm on the ordinary path");
+    const backup=realParse(values.get("kings-and-cards:save-backup:v"+SAVE_VERSION+":profile-a"));
+    assert.equal(backup.snapshot.tick,120,"the recovery copy still holds the realm it replaced");
+});
+
 test("a second save preserves the previous valid realm as a recovery backup",()=>{
     const values=installStorage();
     writeLocalSave("profile-a",{worldSeed:11,tick:120,entities:[]});

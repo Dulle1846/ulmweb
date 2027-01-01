@@ -365,9 +365,24 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 }
 
+// A child that fails prints its own reasons before it exits. Carry those lines
+// into this report: "harness exited 1" alone says nothing about what broke.
+function harnessReasons(run) {
+    const lines = String(run.stderr || "").split("\n");
+    const start = lines.findIndex((line) => line.includes("LOW-END PERFORMANCE AUDIT FAILED"));
+    if (start < 0) return [];
+    return lines.slice(start + 1).map((line) => line.trim()).filter(Boolean);
+}
+
 const failures = [];
-if (savanna.run.status !== 0) failures.push("savanna harness exited " + savanna.run.status);
-if (swamp.run.status !== 0) failures.push("swamp harness exited " + swamp.run.status);
+if (savanna.run.status !== 0) {
+    failures.push("savanna harness exited " + savanna.run.status);
+    for (const reason of harnessReasons(savanna.run)) failures.push("savanna " + reason);
+}
+if (swamp.run.status !== 0) {
+    failures.push("swamp harness exited " + swamp.run.status);
+    for (const reason of harnessReasons(swamp.run)) failures.push("swamp " + reason);
+}
 if ((savanna.report.pageErrors || []).length) failures.push("savanna page errors: " + savanna.report.pageErrors.join(" | "));
 if ((swamp.report.pageErrors || []).length) failures.push("swamp page errors: " + swamp.report.pageErrors.join(" | "));
 if ((savanna.report.consoleErrors || []).length) failures.push("savanna console errors: " + savanna.report.consoleErrors.join(" | "));

@@ -23,6 +23,21 @@ function writeJson(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
 }
 
+// The stored text that writeJson produces for a current-version envelope always
+// opens with the version field, so the save writer can recognise that text and
+// copy it to the backup slot without parsing a multi-megabyte realm first.
+function isRawCurrentEnvelope(raw) {
+    return typeof raw === "string" && raw.startsWith('{"version":' + SAVE_VERSION + ",");
+}
+
+function readRawSave(profileId) {
+    try {
+        return localStorage.getItem(saveKey(profileId));
+    } catch {
+        return null;
+    }
+}
+
 export function listLocalProfiles() {
     const profiles=readJson(PROFILE_KEY, []);
     return Array.isArray(profiles)?profiles.filter(profile=>profile&&typeof profile==="object"&&typeof profile.id==="string"):[];
@@ -135,26 +150,30 @@ export function writeLocalSave(profileId, snapshot) {
     };
     // Preserve the last readable save (current or legacy) before replacing the
     // primary slot. A quota failure on the backup never blocks the new save.
-    const current = readLocalSave(profileId);
-    if (current) {
-        const { restoredFromBackup, ...previous } = current;
+    //
+    // The stored primary text of a current-version envelope IS the envelope the
+    // backup must hold, so the common path copies that text straight across and
+    // never parses the old realm. JSON.parse of a multi-megabyte mature save was
+    // the largest single task of the autosave write on a low-end device: the
+    // frame ledger timed the sliced bake but not this blocking read. Only a
+    // missing, legacy, recovered or unreadable primary is parsed and rebuilt.
+    const rawPrimary = readRawSave(profileId);
+    const fastBackup = isRawCurrentEnvelope(rawPrimary);
+    const current = fastBackup ? null : readLocalSave(profileId);
+    if (fastBackup || current) {
+        const { restoredFromBackup, ...previous } = current || {};
         try {
-            // The readable save of a current-version primary slot is already
-            // the envelope the backup must hold: copying the stored text avoids
-            // parsing and re-serialising a multi-megabyte save on the main
-            // thread. Migrated or recovered saves serialise the normalised
-            // envelope as before.
-            const rawPrimary = restoredFromBackup || current.migratedFrom != null
-                ? null
-                : localStorage.getItem(saveKey(profileId));
-            localStorage.setItem(backupKey(profileId), rawPrimary || JSON.stringify(previous));
+            localStorage.setItem(backupKey(profileId), fastBackup ? rawPrimary : JSON.stringify(previous));
         } catch {
             // A large realm can fill the origin on its own, so the full second
             // copy is refused. Keep a slim recovery copy instead of leaving the
             // player with no safety net at all: the event log is the largest
-            // optional field and is rebuilt on load.
+            // optional field and is rebuilt on load. This path does parse the
+            // previous realm, because the slim copy needs the envelope itself.
             try {
-                localStorage.setItem(backupKey(profileId), JSON.stringify(slimEnvelope(previous)));
+                const source = fastBackup ? readLocalSave(profileId) : current;
+                const { restoredFromBackup: slimRestored, ...slimPrevious } = source || {};
+                localStorage.setItem(backupKey(profileId), JSON.stringify(slimEnvelope(slimPrevious)));
             } catch { /* storage genuinely full */ }
         }
     }
