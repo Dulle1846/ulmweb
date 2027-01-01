@@ -218,8 +218,11 @@ function startRoad(type){
 }
 function startBuilding(type){
     const cost=getBuildingCost(type);
-    if(!affordable(costShare(cost,CONSTRUCTION_SHARE))){
-        setStatus("CANNOT AFFORD "+BUILDING_LABELS[type].toUpperCase()+" · NEED "+formatCost(cost),"error");
+    const openingShare=costShare(cost,CONSTRUCTION_SHARE);
+    if(!affordable(openingShare)){
+        // Only the opening share is due at placement, so name that in the refusal.
+        // The full price would send a player off to gather materials they do not need yet.
+        setStatus("CANNOT AFFORD "+BUILDING_LABELS[type].toUpperCase()+" · STARTING THE SITE NEEDS "+formatCost(openingShare)+" · FULL COST "+formatCost(cost),"error");
         return;
     }
     state.directBuildType=type;
