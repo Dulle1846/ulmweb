@@ -1,0 +1,115 @@
+name: Terrain atlas rebuild validation
+# Re-run this validation at the latest tested source head.
+
+on:
+  push:
+    branches:
+      - art/illustrated-atlas-final
+    paths:
+      - ".github/workflows/terrain-atlas-validation.yml"
+      - "game/js/presentation/rendering/**"
+      - "game/tests/rendering/**"
+      - "game/scripts/stage-runtime-evidence.mjs"
+      - "game/scripts/spec-audit.mjs"
+      - "game/docs/TERRAIN_ART_CHECKLIST.md"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: terrain-atlas-validation-art-illustrated-atlas-rebuild
+  cancel-in-progress: true
+
+jobs:
+  full-validation:
+    name: Full game suite and illustrated terrain references
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out repository with complete evidence history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up browser test dependencies
+        uses: ./.github/actions/setup-game-e2e
+      - name: Regenerate specification audit for this exact source tree
+        working-directory: game
+        run: npm run spec:audit
+      - name: Refresh exact live-capture staging marker
+        working-directory: game
+        run: node scripts/stage-runtime-evidence.mjs
+      - name: Commit generated audit and staged runtime fingerprint
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/docs/SPEC_COVERAGE_AUDIT.md game/docs/spec-coverage.json game/js/generated/spec-coverage.js artifacts/player-session-final/summary.json
+          if git diff --cached --quiet; then
+            echo "Generated audit and staging fingerprint are already current."
+            exit 0
+          fi
+          git commit -m "Stage illustrated atlas runtime for live verification"
+          git push origin "$GITHUB_REF_NAME"
+      - name: Run full game test suite and syntax checks
+        working-directory: game
+        run: npm test
+      - name: Verify the exact staged runtime fingerprint
+        working-directory: game
+        run: npm run verify:evidence
+      - name: Terrain renderer reference
+        working-directory: game
+        env:
+          TERRAIN_REFERENCE_OUT: artifacts/atlas-validation/terrain
+        run: npm run test:terrain-reference
+      - name: Player camera and zoom references
+        working-directory: game
+        env:
+          PLAYER_VIEW_OUT: artifacts/atlas-validation/player
+        run: npm run test:player-reference
+      - name: Seasonal biome identity references
+        working-directory: game
+        run: npm run test:biome-identity-seasons
+      - name: Full-year seasonal rendering
+        working-directory: game
+        run: npm run test:season-year
+      - name: Climate visual matrix
+        working-directory: game
+        run: npm run test:climate-reference
+      - name: Desert terrain reference
+        working-directory: game
+        run: npm run test:desert-reference
+      - name: Tundra terrain reference
+        working-directory: game
+        run: npm run test:tundra-reference
+      - name: Forest terrain reference
+        working-directory: game
+        run: npm run test:forest-reference
+      - name: Savanna terrain reference
+        working-directory: game
+        run: npm run test:savanna-reference
+      - name: Tropical terrain reference
+        working-directory: game
+        run: npm run test:tropical-reference
+      - name: Rare biome seasonal illustration
+        working-directory: game
+        run: npm run test:biome-seasonal
+      - name: Rare biome frontier rendering
+        working-directory: game
+        run: npm run test:biome-frontiers
+      - name: Mountain terrain rendering
+        working-directory: game
+        run: npm run test:mountain-live
+      - name: Swamp terrain rendering
+        working-directory: game
+        run: npm run test:swamp-live
+
+      - name: Upload illustrated atlas visual proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: illustrated-atlas-visual-proof
+          path: |
+            game/artifacts/atlas-validation/
+            game/artifacts/biome-seasons/
+          if-no-files-found: warn
+          retention-days: 7

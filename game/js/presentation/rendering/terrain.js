@@ -8,6 +8,7 @@ import { state } from '../../core/state.js';
 import { waterDetailVisibleForCell } from './water-detail.js';
 import { isLowEndPan, isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
 import { drawTabletopStripFinish } from './tabletop-finish.js';
+import { drawMapPigment, mapPigmentMaterial } from './map-pigment-pass.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, isExploredAt, worldWidth, worldHeight } from '../../world/world.js';
@@ -3885,6 +3886,21 @@ function drawGroundInk(ctx, zoom, cam, canvas, cursor = null, deadline = Infinit
     return true;
 }
 
+// Read the compact, generated biome identity map used by the atlas. This
+// makes the illustration pass follow the actual biome regions rather than
+// guessing a climate from one height/moisture threshold.
+function illustratedBiomeAt(x, y, height, moisture, temperature, sea) {
+    const map = state.biomeIndexMap;
+    if (map?.ids?.length && map.width > 0 && map.height > 0) {
+        const stride = Math.max(1, Number(map.stride) || 4);
+        const column = Math.max(0, Math.min(map.width - 1, Math.floor(x / stride)));
+        const row = Math.max(0, Math.min(map.height - 1, Math.floor(y / stride)));
+        const key = BIOME_MAP_ORDER[map.ids[row * map.width + column]];
+        if (key) return key;
+    }
+    return mapPigmentMaterial(height, moisture, temperature, sea);
+}
+
 // Close-up pen work on the meadow. Three short curved blades per sampled tile
 // give the green wash an authored hand-drawn texture; occasional flowers and
 // stones break up the lattice. Everything is deterministic and only drawn in
@@ -4011,7 +4027,14 @@ function drawGroundGrain(ctx, zoom, cam, canvas, cursor = null, deadline = Infin
             const px = x * cellPx - cam.x;
             const py = y * cellPx - cam.y;
 
-            if (lodZoom >= 0.85) drawGroundPen(ctx, px, py, cellPx, a, b, m, temp, season);
+            if (lodZoom >= 0.62) {
+                const material = illustratedBiomeAt(x, y, h, m, temp, sea);
+                drawMapPigment(ctx, px, py, cellPx, seed, material, lodZoom,
+                    Number.isInteger(Number(season?.season)) ? Number(season.season) : Number(state.seasonIndex) || 1);
+                // Fine meadow blades remain an extra close-up layer. The
+                // biome painting fades in earlier to avoid a sudden detail pop.
+                if (lodZoom >= 0.85 && (material === "meadow" || material === "steppe")) drawGroundPen(ctx, px, py, cellPx, a, b, m, temp, season);
+            }
         }
         if (cursor) cursor.x = x + 1;
         y = startY;

@@ -289,7 +289,7 @@ jobs:
   live-proofs:
     name: Live hazard, swamp and mountain proofs
     needs: low-end-performance
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
