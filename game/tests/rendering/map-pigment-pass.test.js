@@ -13,8 +13,8 @@ test("terrain pigment material selection follows water, climate and landform", (
     assert.equal(mapPigmentMaterial(0.38, 0.90, 0.60, 0.33), "wetland");
     assert.equal(mapPigmentMaterial(0.55, 0.12, 0.80, 0.33), "desert");
     assert.equal(mapPigmentMaterial(0.55, 0.72, 0.60, 0.33), "forest");
-    assert.equal(mapPigmentMaterial(0.55, 0.42, 0.60, 0.33), "grass");
-    assert.equal(mapPigmentMaterial(NaN, 0.4, 0.4, 0.33), "grass");
+    assert.equal(mapPigmentMaterial(0.55, 0.42, 0.60, 0.33), "meadow");
+    assert.equal(mapPigmentMaterial(NaN, 0.4, 0.4, 0.33), "meadow");
 });
 
 function makeContext() {
@@ -31,6 +31,7 @@ function makeContext() {
         fill() { calls.push(["fill"]); },
         stroke() { calls.push(["stroke"]); },
         ellipse(...args) { calls.push(["ellipse", ...args]); },
+        arc(...args) { calls.push(["arc", ...args]); },
     };
     return { ctx, calls };
 }
@@ -57,6 +58,18 @@ test("pigment pass is zoom-gated and has a distinct water treatment", () => {
     assert.equal(water.calls.filter(call => call[0] === "stroke").length, 2);
     assert.equal(water.calls.filter(call => call[0] === "fill").length, 0);
     assert.deepEqual(mapPigmentPaletteNames().sort(), [
-        "desert", "forest", "grass", "rock", "snow", "water", "wetland",
+        "beach", "desert", "forest", "meadow", "rock", "snow", "steppe", "swamp", "taiga", "tundra", "water",
     ]);
+});
+
+test("every registered biome has a distinct illustrated ground treatment", () => {
+    const expected = ["water", "beach", "snow", "rock", "tundra", "taiga", "swamp", "desert", "steppe", "meadow", "forest"];
+    assert.deepEqual(mapPigmentPaletteNames().sort(), expected.slice().sort());
+    for (const biome of expected) {
+        const { ctx, calls } = makeContext();
+        assert.equal(drawMapPigment(ctx, 0, 0, 56, 77123, biome, 1, 2), true, biome);
+        assert.ok(calls.some(call => call[0] === "stroke" || call[0] === "fill"), biome);
+        assert.equal(calls[0][0], "save", biome);
+        assert.equal(calls.at(-1)[0], "restore", biome);
+    }
 });
