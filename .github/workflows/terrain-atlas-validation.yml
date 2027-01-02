@@ -10,6 +10,7 @@ on:
       - "game/js/presentation/rendering/**"
       - "game/tests/rendering/**"
       - "game/scripts/stage-runtime-evidence.mjs"
+      - "game/scripts/spec-audit.mjs"
 
 permissions:
   contents: write
