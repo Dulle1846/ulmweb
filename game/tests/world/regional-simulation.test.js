@@ -8,7 +8,7 @@ import {
     REGIONAL_ANNUAL_BUDGET, advanceRegionalSimulation, chunkBaseline, createRegionalState,
     getChunkRegionalProfile, getRegionalChunk, getRegionalChunkSummary, getRegionalSnapshot,
     materializeRegionalChunk, normalizeRegionalSnapshot, regionalChunkDeltaRows, resetRegionalSimulation,
-    restoreRegionalState, serializeRegionalState, validateRegionalSnapshot,
+    ensureRegionalState, restoreRegionalState, serializeRegionalState, validateRegionalSnapshot,
 } from "../../js/systems/regional-simulation.js";
 import { buildWorldChunkRecords, collectChunkDeltas, buildWorldEnvelope, validateChunkRecord } from "../../js/world/world-envelope.js";
 import { createWorldMapState } from "../../js/systems/world-map.js";
@@ -108,6 +108,26 @@ test("unloaded chunks advance in bounded yearly slices, skip loaded chunks and s
     assert.ok(snapshot.trackedChunks >= 2);
     assert.ok(snapshot.regions.length >= 1);
     assert.ok(snapshot.totals.food > 0 && snapshot.totals.timber > 0 && snapshot.totals.goods > 0);
+});
+
+test("the annual rollover advance with no argument follows the realm year instead of freezing at year one", () => {
+    setupRealm();
+    const chunks = dryFrontierChunks(3);
+    for (const chunk of chunks) setFrontierExploredAt(chunk.cx * 32 + 16, chunk.cy * 32 + 16, true);
+    // The shipped annual task calls advanceRegionalSimulation() with no year,
+    // which read Number(null) === 0 and pinned the ledger to year 1 forever.
+    state.year = 2;
+    advanceRegionalSimulation();
+    const firstNoArg = { lastUpdatedYear: ensureRegionalState().lastUpdatedYear, years: ensureRegionalState().totals.years };
+    assert.equal(firstNoArg.lastUpdatedYear, 2, "the rollover advance must read the realm year");
+    state.year = 3;
+    advanceRegionalSimulation();
+    const secondNoArg = ensureRegionalState();
+    assert.equal(secondNoArg.lastUpdatedYear, 3, "the next realm year must advance the frontier again");
+    assert.equal(secondNoArg.totals.years, firstNoArg.years + 1, "each realm year simulates one bounded slice");
+    for (const chunk of chunks) {
+        assert.equal(secondNoArg.chunks[chunk.cx + "," + chunk.cy].lastYear, 3, "every explored chunk is caught up to the realm year");
+    }
 });
 
 test("annual ecology grows forest, regenerates deposits and records deterministic hazards", () => {

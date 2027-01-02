@@ -851,7 +851,13 @@ function migrateWildlife(records, year, regional, loaded = new Set()) {
 // deterministic round robin. Idempotent for the same year and realm state.
 export function advanceRegionalSimulation({ year = null, budget = REGIONAL_ANNUAL_BUDGET } = {}) {
     const regional = ensureRegionalState();
-    const currentYear = Math.max(1, Math.floor(finite(year, state.year)));
+    // The annual rollover calls this with no year, and `finite(null, x)` is 0
+    // because Number(null) is 0, so the fallback has to be read explicitly:
+    // otherwise the ledger pinned itself to year 1 and the frontier stopped
+    // living after its first slice.
+    const requestedYear = Number(year);
+    const fallbackYear = Math.max(1, Math.floor(finite(state.year, 1)));
+    const currentYear = Math.max(1, Math.floor(Number.isFinite(requestedYear) && requestedYear > 0 ? requestedYear : fallbackYear));
     if (regional.lastUpdatedYear >= currentYear) return regional;
     const loaded = loadedChunkKeys();
     const eligible = exploredFrontierChunks().filter(key => !loaded.has(key));
