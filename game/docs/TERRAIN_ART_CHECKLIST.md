@@ -86,3 +86,30 @@ npm run test:climate-reference
 ```
 
 `npm test` covers atlas seams, channel variance, season curves and blending, weather season-gating, climate shifts, per-tree foliage timing, occlusion, wear, the resolution-independent shore-distance encoding and the sand/crest shader paths. The Playwright reference produces the 16-cell season sheet, the autumn-to-spring transition strip and the actual-woodland grove strip with the production Canvas2D renderer; `TERRAIN_REFERENCE_RENDERER=webgl` builds the optional shader audit instead. The full-year audit drives 400 real weather updates and writes `season-year.json`, then checks that summer stays snow-free, conifers never go bare, oaks hold leaves and the northern/arid climates differ from the temperate baseline. The climate run adds the 5 × 4 same-grove matrix, five live day-330 screenshots from separate 400-day weather audits, and assertions on summer snow, weather variability, oak marcescence, northern/arid snow timing and conifer-versus-birch snow retention.
+
+
+## Hand-inked pigment pass — initial implementation
+
+The close terrain raster now adds a deterministic, material-aware illustration
+pass on top of the existing biome ground. It does not replace the terrain
+simulation, height field, WebGL/Canvas base, or the specialized biome renderers.
+
+- Grass and woodland receive offset translucent pigment washes, broken ink
+  edges, small leaf/grass marks and light flecks.
+- Desert ground receives warm washes and short curved wind-ripple strokes.
+- Rocky ground receives broken stone washes, cracks and short hatch marks.
+- Wet ground receives darker washes and reed-like strokes.
+- Snow receives pale drift strokes and restrained blue-grey under-ink.
+- Open water receives a sparse pair of hand-drawn ripple strokes rather than
+  land vegetation marks.
+- Material selection is derived from the existing height, moisture,
+  temperature and sea-level fields. It creates no simulation state.
+- Every mark is deterministic from the world tile seed. The pass is gated to
+  the existing close-detail raster and is therefore cached with the ground.
+
+This improves the *surface illustration* across several materials, but it is
+not a substitute for the actual 2-Minute Tabletop asset collection. The
+repository still has no documented 2-Minute Tabletop source pack. The target
+asset style is hand-drawn ink and watercolour; the separate Grove Atelier
+Nature Free Sample is pixel/isometric artwork and is intentionally not used as
+a replacement for that target.
