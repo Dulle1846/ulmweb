@@ -112,6 +112,14 @@ terrain raster and gated by zoom. Overlapping translucent washes intentionally
 cross tile boundaries so the surface reads as one continuous painted landmass
 rather than a grid of repeated stamps.
 
+Rare biome families also receive a dedicated region-scale painted underlay
+beneath their discovered landmarks: enchanted wood, crystal land, fungal
+wilds, blighted land, glass desert, mist moor, ash shadow, hollow depths and
+magic mountains. Each has a separate palette and mark language (motes,
+facets, glowcap clusters, blight cracks, glass shards, fog ribbons, cinders,
+mineral veins or star-metal strokes). The underlay remains hidden until the
+region is discovered and is removed when that region is cleansed.
+
 This is a procedural illustration rebuild of the ground-surface layer. It is
 not yet a claim that every mountain silhouette, river bank, forest canopy,
 road, field, building or settlement has been replaced with a hand-authored
