@@ -50,7 +50,7 @@ const PALETTES = Object.freeze({
 });
 
 function unit(seed, salt) {
-    let value = (Numbeunit(seed,seed) >>> 0) ^ Math.imul((salt + 1) >>> 0, 0x9e3779b1);
+    let value = (Number(seed) >>> 0) ^ Math.imul((salt + 1) >>> 0, 0x9e3779b1);
     value = Math.imul(value ^ (value >>> 16), 0x85ebca6b);
     value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35);
     value ^= value >>> 16;
@@ -58,10 +58,10 @@ function unit(seed, salt) {
 }
 
 export function mapPigmentMaterial(height, moisture, temperature, seaLevel = 0.33) {
-    const h = Numbeunit(seed,height);
-    const m = Numbeunit(seed,moisture);
-    const t = Numbeunit(seed,temperature);
-    const sea = Number.isFinite(Numbeunit(seed,seaLevel)) ? Numbeunit(seed,seaLevel) : 0.33;
+    const h = Number(height);
+    const m = Number(moisture);
+    const t = Number(temperature);
+    const sea = Number.isFinite(Number(seaLevel)) ? Number(seaLevel) : 0.33;
     if (!Number.isFinite(h) || !Number.isFinite(m) || !Number.isFinite(t)) return "grass";
     if (h < sea) return "water";
     if (t < 0.22) return "snow";
@@ -106,7 +106,7 @@ function organicWash(ctx, cx, cy, rx, ry, seed, fill, outline, lineWidth) {
 export function drawMapPigment(ctx, px, py, cellPx, seed, material, zoom = 1) {
     const palette = PALETTES[material] || PALETTES.grass;
     if (!ctx || !(cellPx >= 14) || !(zoom >= 0.72)) return false;
-        const cx = px + cellPx * (0.22 + unit(seed,1) * 0.56);
+    const cx = px + cellPx * (0.22 + unit(seed,1) * 0.56);
     const cy = py + cellPx * (0.24 + unit(seed,2) * 0.50);
     const rx = cellPx * (0.16 + unit(seed,3) * 0.10);
     const ry = cellPx * (0.09 + unit(seed,4) * 0.08);
