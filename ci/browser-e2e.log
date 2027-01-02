@@ -1,0 +1,1879 @@
+
+> kings-and-cards@3.131.0 test:e2e
+> node tests/browser/run-e2e.mjs
+
+Browser preflight passed. Running browser E2E...
+
+=== Browser gameplay smoke ===
+Terrain hash snapshot: {"heightMap":{"kind":"Float32Array","length":495616,"hashA":"3e4ac960","hashB":"9f746908"},"moistureMap":{"kind":"Float32Array","length":495616,"hashA":"f9f1ef2a","hashB":"e39bc174"},"temperatureMap":{"kind":"Float32Array","length":495616,"hashA":"46e1ece6","hashB":"93bab876"},"explored":{"kind":"array","length":176,"hashA":"85630140","hashB":"0ec23b08"}}
+Military/public-health E2E: {"militaryAfterRecruit":{"population":22,"soldiers":3,"recruit":"Ysra Oakenshield"},"drill":{"name":"Elric Wintermere","remaining":37},"sanitationAfter":{"score":47,"latrines":1},"publicHealthAfter":{"quarantine":1,"healers":["Dain Ravencrest"],"medicine":7,"sanitation":47}}
+Faith/justice E2E: {"shrineSite":{"id":"ec29kg-1l","stage":0},"courtSite":{"id":"ec29kg-1m","stage":0},"faith":{"clergy":1,"history":2,"festival":"harvest"},"justice":{"judges":1,"history":4,"cases":2,"fines":1}}
+Creature dossier fixture: {"gold":196.71519007020595,"food":215,"dragons":["Stormmaw"]}
+Creature species fixture: [{"species":"dragon","isDragon":true,"icon":"🐉"},{"species":"wyvern","isDragon":false,"icon":"🦇"}]
+Forest product button E2E: {"buildingId":"ec29kg-b","buildingType":3,"original":{"x":86,"y":85},"node":{"x":86,"y":85},"day":81,"goods":["timber","firewood","wild-garlic","herbs","beech-timber","elm-timber","linden-timber","maple-timber","oak-timber","maple-syrup","wood-sorrel","honey","linden-flower","willow-withies","game","beeswax","moss","fur","mushrooms","lichen","hides","bone"],"moved":false,"initialDay":81,"dayOfYear":81,"before":{"stock":{"herbs":9,"lichen":4},"total":13,"history":0,"nodeStock":137},"after":{"stock":{"herbs":13,"lichen":4,"timber":2,"firewood":2,"wild-garlic":4,"beech-timber":2},"total":27,"history":1,"nodeStock":131},"toast":"GATHERED 2 Timber · 2 Firewood · 4 Wild garlic · 4 Herbs · 2 Beech timber"}
+Herb and lichen gold delivery E2E: {"before":{"gold":164.83898018028034,"herbs":4,"lichen":3,"expectedGold":10},"after":{"gold":174.83898018028034,"herbs":0,"lichen":0,"toast":"DELIVERED 4 SOLD FOR 6G · 3 SOLD FOR 4G"}}
+Conifer renderer E2E: {"ids":["spruce","fir","pine","larch","juniper","yew","dwarf-pine","podocarpus","redwood","sitka","hemlock","aleppo-pine"],"hashes":{"spruce":"bb33ab8c","fir":"af08bbc8","pine":"383f98eb","larch":"3bcfe79f","juniper":"dda60611","yew":"5f8d730e","dwarf-pine":"3b21e890","podocarpus":"66c57ba3","redwood":"84a34a0a","sitka":"a5ab5d42","hemlock":"345074ab","aleppo-pine":"fbb7a240"}}
+phone 390x844 header proof: {"viewport":{"width":390,"height":844},"targets":22,"minTargetWidth":44,"minTargetHeight":44,"layerHits":["select","select","select"]}
+phone 390x844 picker proof: {"visible":true,"picking":true,"panelTop":744.0625,"canvasBottom":743,"meta":"Select any structure on the map to inspect and reshape it."}
+phone 390x640 picker proof: {"panelTop":540.0625,"canvasBottom":539,"mapHit":true}
+phone 390x844 open-sheet proof: {"emptyMapPoint":{"x":156,"y":481}}
+Drag diagnostic: {"lastTarget":"canvas","selectedCard":"ORDINANCE HALLS OF HIGH SUMMER","handBefore":5,"handAfter":4,"toast":"CARD PLACED","placement":"CARD PLACED · SELECT ANOTHER CARD TO PLACE","eventVisible":false}
+phone 390x844 card tap proof: {"target":{"x":87,"y":81,"sx":50.5,"sy":441.0546875},"handBefore":5,"handAfter":4}
+Ecology save/load E2E: {"colonies":264,"colonyId":"i5-5-ant","herbalDoses":2,"herbalTreated":2,"disease":"e2e-herbal-fever","soldiers":4,"healers":1,"medicineBrewed":7,"forestDay":92}
+Legacy-save and large-order E2E passed: {"legacyTick":869,"backupTick":413,"queue":72,"roundTrip":72}
+viewport proof: {"width":390,"height":844,"viewport":390,"documentWidth":390,"topbarWidth":390,"topbarClientWidth":390,"dockWidth":390,"dockLeft":0,"dockRight":390,"groups":4,"overlaps":0,"clippedActions":0}
+document-flow panel proof: {"width":390,"height":844,"before":{"clientHeight":1065,"scrollHeight":1065,"scrollRange":0,"overflowY":"visible"},"pageScroll":{"docH":2024,"clientH":844,"overflowY":"auto"},"cardReachability":{"top":396,"bottom":572,"visibleBottom":781,"reachable":true}}
+overlay proof: {"width":390,"height":844,"label":"management shell","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":774,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management kingdom","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":684,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management government","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management politics","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management diplomacy","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management explore","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management decisions","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management cards","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":684,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management economy","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":684,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management resources","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management buildings","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management dynasty","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":1516,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management creatures","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"management chronicle","audit":{"x":16,"y":12,"width":358,"height":832,"right":374,"bottom":844,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":653,"bodyScrollHeight":653,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"character roster and dossier","audit":{"x":16,"y":6,"width":358,"height":832,"right":374,"bottom":838,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":706,"bodyScrollHeight":706,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"construction panel","audit":{"x":16,"y":6,"width":358,"height":832,"right":374,"bottom":838,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":248,"bodyScrollHeight":248,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"settings panel","audit":{"x":16,"y":6,"width":358,"height":832,"right":374,"bottom":838,"documentWidth":390,"bodyClientWidth":356,"bodyScrollWidth":356,"bodyClientHeight":830,"bodyScrollHeight":2281,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":390,"height":844,"label":"event decision panel","audit":{"x":16,"y":154.40625,"width":358,"height":535.1875,"right":374,"bottom":689.59375,"documentWidth":390,"bodyClientWidth":317,"bodyScrollWidth":317,"bodyClientHeight":394,"bodyScrollHeight":394,"overflowX":"auto","overflowY":"auto"}}
+viewport proof: {"width":768,"height":1024,"viewport":768,"documentWidth":768,"topbarWidth":768,"topbarClientWidth":768,"dockWidth":768,"dockLeft":0,"dockRight":768,"groups":4,"overlaps":0,"clippedActions":0}
+document-flow panel proof: {"width":768,"height":1024,"before":{"clientHeight":1029,"scrollHeight":1029,"scrollRange":0,"overflowY":"visible"},"pageScroll":{"docH":1851,"clientH":1024,"overflowY":"auto"},"cardReachability":{"top":589,"bottom":765,"visibleBottom":974,"reachable":true}}
+overlay proof: {"width":768,"height":1024,"label":"management shell","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":7587,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management kingdom","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management government","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management politics","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management diplomacy","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management explore","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management decisions","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management cards","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management economy","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management resources","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management buildings","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management dynasty","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management creatures","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"management chronicle","audit":{"x":24,"y":61.4375,"width":720,"height":901.109375,"right":744,"bottom":962.546875,"documentWidth":768,"bodyClientWidth":660,"bodyScrollWidth":660,"bodyClientHeight":484,"bodyScrollHeight":484,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"character roster and dossier","audit":{"x":24,"y":12,"width":720,"height":1000,"right":744,"bottom":1012,"documentWidth":768,"bodyClientWidth":636,"bodyScrollWidth":636,"bodyClientHeight":877,"bodyScrollHeight":877,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"construction panel","audit":{"x":24,"y":215.109375,"width":720,"height":593.765625,"right":744,"bottom":808.875,"documentWidth":768,"bodyClientWidth":644,"bodyScrollWidth":644,"bodyClientHeight":118,"bodyScrollHeight":118,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"settings panel","audit":{"x":124,"y":12,"width":520,"height":1000,"right":644,"bottom":1012,"documentWidth":768,"bodyClientWidth":503,"bodyScrollWidth":503,"bodyClientHeight":998,"bodyScrollHeight":2109,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":768,"height":1024,"label":"event decision panel","audit":{"x":89,"y":285.703125,"width":590,"height":452.59375,"right":679,"bottom":738.296875,"documentWidth":768,"bodyClientWidth":506,"bodyScrollWidth":506,"bodyClientHeight":311,"bodyScrollHeight":311,"overflowX":"auto","overflowY":"auto"}}
+viewport proof: {"width":1280,"height":720,"viewport":1280,"documentWidth":1280,"topbarWidth":1280,"topbarClientWidth":1280,"dockWidth":1280,"dockLeft":0,"dockRight":1280,"groups":4,"overlaps":0,"clippedActions":0}
+overlay proof: {"width":1280,"height":720,"label":"management shell","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":7706,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management kingdom","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management government","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management politics","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management diplomacy","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management explore","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management decisions","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management cards","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management economy","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management resources","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management buildings","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management dynasty","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management creatures","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"management chronicle","audit":{"x":60,"y":43.203125,"width":1160,"height":633.59375,"right":1220,"bottom":676.796875,"documentWidth":1280,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":291,"bodyScrollHeight":291,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"character roster and dossier","audit":{"x":100,"y":12,"width":1080,"height":696,"right":1180,"bottom":708,"documentWidth":1280,"bodyClientWidth":996,"bodyScrollWidth":996,"bodyClientHeight":573,"bodyScrollHeight":573,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"construction panel","audit":{"x":230,"y":63.109375,"width":820,"height":593.765625,"right":1050,"bottom":656.875,"documentWidth":1280,"bodyClientWidth":744,"bodyScrollWidth":744,"bodyClientHeight":118,"bodyScrollHeight":118,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"settings panel","audit":{"x":380,"y":12,"width":520,"height":696,"right":900,"bottom":708,"documentWidth":1280,"bodyClientWidth":503,"bodyScrollWidth":503,"bodyClientHeight":694,"bodyScrollHeight":2109,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":1280,"height":720,"label":"event decision panel","audit":{"x":345,"y":133.703125,"width":590,"height":452.59375,"right":935,"bottom":586.296875,"documentWidth":1280,"bodyClientWidth":506,"bodyScrollWidth":506,"bodyClientHeight":311,"bodyScrollHeight":311,"overflowX":"auto","overflowY":"auto"}}
+viewport proof: {"width":1366,"height":768,"viewport":1366,"documentWidth":1366,"topbarWidth":1366,"topbarClientWidth":1366,"dockWidth":1366,"dockLeft":0,"dockRight":1366,"groups":4,"overlaps":0,"clippedActions":0}
+overlay proof: {"width":1366,"height":768,"label":"management shell","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management kingdom","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management government","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management politics","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management diplomacy","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management explore","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management decisions","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management cards","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management economy","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management resources","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management buildings","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management dynasty","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":496,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management creatures","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":706,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"management chronicle","audit":{"x":103,"y":46.078125,"width":1160,"height":675.828125,"right":1263,"bottom":721.90625,"documentWidth":1366,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":333,"bodyScrollHeight":333,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"character roster and dossier","audit":{"x":143,"y":12,"width":1080,"height":744,"right":1223,"bottom":756,"documentWidth":1366,"bodyClientWidth":996,"bodyScrollWidth":996,"bodyClientHeight":621,"bodyScrollHeight":621,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"construction panel","audit":{"x":273,"y":87.109375,"width":820,"height":593.765625,"right":1093,"bottom":680.875,"documentWidth":1366,"bodyClientWidth":744,"bodyScrollWidth":744,"bodyClientHeight":118,"bodyScrollHeight":118,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"settings panel","audit":{"x":423,"y":12,"width":520,"height":744,"right":943,"bottom":756,"documentWidth":1366,"bodyClientWidth":503,"bodyScrollWidth":503,"bodyClientHeight":742,"bodyScrollHeight":2109,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":1366,"height":768,"label":"event decision panel","audit":{"x":388,"y":157.703125,"width":590,"height":452.59375,"right":978,"bottom":610.296875,"documentWidth":1366,"bodyClientWidth":506,"bodyScrollWidth":506,"bodyClientHeight":311,"bodyScrollHeight":311,"overflowX":"auto","overflowY":"auto"}}
+viewport proof: {"width":1600,"height":900,"viewport":1600,"documentWidth":1600,"topbarWidth":1600,"topbarClientWidth":1600,"dockWidth":1600,"dockLeft":0,"dockRight":1600,"groups":4,"overlaps":0,"clippedActions":0}
+overlay proof: {"width":1600,"height":900,"label":"management shell","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":7888,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management kingdom","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":449,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management government","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management politics","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management diplomacy","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management explore","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management decisions","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":449,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management cards","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":556,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management economy","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management resources","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management buildings","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":690,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management dynasty","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":449,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management creatures","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":449,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"management chronicle","audit":{"x":220,"y":54,"width":1160,"height":792,"right":1380,"bottom":846,"documentWidth":1600,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":449,"bodyScrollHeight":984,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"character roster and dossier","audit":{"x":260,"y":12,"width":1080,"height":876,"right":1340,"bottom":888,"documentWidth":1600,"bodyClientWidth":996,"bodyScrollWidth":996,"bodyClientHeight":753,"bodyScrollHeight":753,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"construction panel","audit":{"x":390,"y":153.109375,"width":820,"height":593.765625,"right":1210,"bottom":746.875,"documentWidth":1600,"bodyClientWidth":744,"bodyScrollWidth":744,"bodyClientHeight":118,"bodyScrollHeight":118,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"settings panel","audit":{"x":540,"y":12,"width":520,"height":876,"right":1060,"bottom":888,"documentWidth":1600,"bodyClientWidth":503,"bodyScrollWidth":503,"bodyClientHeight":874,"bodyScrollHeight":2109,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":1600,"height":900,"label":"event decision panel","audit":{"x":505,"y":223.703125,"width":590,"height":452.59375,"right":1095,"bottom":676.296875,"documentWidth":1600,"bodyClientWidth":506,"bodyScrollWidth":506,"bodyClientHeight":311,"bodyScrollHeight":311,"overflowX":"auto","overflowY":"auto"}}
+viewport proof: {"width":1920,"height":1080,"viewport":1920,"documentWidth":1920,"topbarWidth":1920,"topbarClientWidth":1920,"dockWidth":1920,"dockLeft":0,"dockRight":1920,"groups":4,"overlaps":0,"clippedActions":0}
+overlay proof: {"width":1920,"height":1080,"label":"management shell","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management kingdom","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":1943,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management government","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management politics","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management diplomacy","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management explore","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management decisions","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management cards","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":666,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management economy","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management resources","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management buildings","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":633,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management dynasty","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management creatures","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":607,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"management chronicle","audit":{"x":380,"y":64.796875,"width":1160,"height":950.390625,"right":1540,"bottom":1015.1875,"documentWidth":1920,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":607,"bodyScrollHeight":984,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"character roster and dossier","audit":{"x":420,"y":12,"width":1080,"height":1056,"right":1500,"bottom":1068,"documentWidth":1920,"bodyClientWidth":996,"bodyScrollWidth":996,"bodyClientHeight":933,"bodyScrollHeight":933,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"construction panel","audit":{"x":550,"y":243.109375,"width":820,"height":593.765625,"right":1370,"bottom":836.875,"documentWidth":1920,"bodyClientWidth":744,"bodyScrollWidth":744,"bodyClientHeight":118,"bodyScrollHeight":118,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"settings panel","audit":{"x":700,"y":12,"width":520,"height":1056,"right":1220,"bottom":1068,"documentWidth":1920,"bodyClientWidth":503,"bodyScrollWidth":503,"bodyClientHeight":1054,"bodyScrollHeight":2109,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":1920,"height":1080,"label":"event decision panel","audit":{"x":665,"y":313.703125,"width":590,"height":452.59375,"right":1255,"bottom":766.296875,"documentWidth":1920,"bodyClientWidth":506,"bodyScrollWidth":506,"bodyClientHeight":311,"bodyScrollHeight":311,"overflowX":"auto","overflowY":"auto"}}
+viewport proof: {"width":2560,"height":1440,"viewport":2560,"documentWidth":2560,"topbarWidth":2560,"topbarClientWidth":2560,"dockWidth":2560,"dockLeft":0,"dockRight":2560,"groups":4,"overlaps":0,"clippedActions":0}
+overlay proof: {"width":2560,"height":1440,"label":"management shell","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":8070,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management kingdom","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management government","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management politics","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management diplomacy","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management explore","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management decisions","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management cards","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management economy","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management resources","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management buildings","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management dynasty","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management creatures","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":924,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"management chronicle","audit":{"x":700,"y":86.40625,"width":1160,"height":1267.1875,"right":1860,"bottom":1353.59375,"documentWidth":2560,"bodyClientWidth":1084,"bodyScrollWidth":1084,"bodyClientHeight":924,"bodyScrollHeight":984,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"character roster and dossier","audit":{"x":740,"y":121.65625,"width":1080,"height":1196.6875,"right":1820,"bottom":1318.34375,"documentWidth":2560,"bodyClientWidth":996,"bodyScrollWidth":996,"bodyClientHeight":1074,"bodyScrollHeight":1074,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"construction panel","audit":{"x":870,"y":423.109375,"width":820,"height":593.765625,"right":1690,"bottom":1016.875,"documentWidth":2560,"bodyClientWidth":744,"bodyScrollWidth":744,"bodyClientHeight":118,"bodyScrollHeight":118,"overflowX":"auto","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"settings panel","audit":{"x":1020,"y":12,"width":520,"height":1416,"right":1540,"bottom":1428,"documentWidth":2560,"bodyClientWidth":503,"bodyScrollWidth":503,"bodyClientHeight":1414,"bodyScrollHeight":2109,"overflowX":"hidden","overflowY":"auto"}}
+overlay proof: {"width":2560,"height":1440,"label":"event decision panel","audit":{"x":985,"y":493.703125,"width":590,"height":452.59375,"right":1575,"bottom":946.296875,"documentWidth":2560,"bodyClientWidth":506,"bodyScrollWidth":506,"bodyClientHeight":311,"bodyScrollHeight":311,"overflowX":"auto","overflowY":"auto"}}
+600 px header proof: {"topbarWidth":600,"actionsWidth":564,"actionsLeft":18,"actionsRight":582,"rows":2,"minimapTextGap":34,"minimapFrameWidth":156,"minimapFrameBottom":896.59375,"minimapToolsBottom":888.59375,"minimapToolOverflow":[],"viewportHeight":900,"documentWidth":600,"topbarPaddingLeft":"18px","media900":true,"fonts":"loaded"}
+768 px coarse header proof: {"coarse":true,"topbarWidth":768,"topbarHeight":262,"actionsWidth":748,"rows":2,"documentWidth":768}
+viewport boundary stress: [{"pass":1,"width":599,"viewport":599,"documentWidth":599,"topbarWidth":599,"actionsWidth":579,"actionsLeft":10,"actionsRight":589,"topbarPaddingLeft":"10px"},{"pass":1,"width":600,"viewport":600,"documentWidth":600,"topbarWidth":600,"actionsWidth":580,"actionsLeft":10,"actionsRight":590,"topbarPaddingLeft":"10px"},{"pass":1,"width":601,"viewport":601,"documentWidth":601,"topbarWidth":601,"actionsWidth":581,"actionsLeft":10,"actionsRight":591,"topbarPaddingLeft":"10px"},{"pass":1,"width":767,"viewport":767,"documentWidth":767,"topbarWidth":767,"actionsWidth":476.96875,"actionsLeft":280.03125,"actionsRight":757,"topbarPaddingLeft":"10px"},{"pass":1,"width":768,"viewport":768,"documentWidth":768,"topbarWidth":768,"actionsWidth":477.96875,"actionsLeft":280.03125,"actionsRight":758,"topbarPaddingLeft":"10px"},{"pass":1,"width":769,"viewport":769,"documentWidth":769,"topbarWidth":769,"actionsWidth":478.96875,"actionsLeft":280.03125,"actionsRight":759,"topbarPaddingLeft":"10px"},{"pass":1,"width":899,"viewport":899,"documentWidth":899,"topbarWidth":899,"actionsWidth":608.96875,"actionsLeft":280.03125,"actionsRight":889,"topbarPaddingLeft":"10px"},{"pass":1,"width":900,"viewport":900,"documentWidth":900,"topbarWidth":900,"actionsWidth":609.96875,"actionsLeft":280.03125,"actionsRight":890,"topbarPaddingLeft":"10px"},{"pass":1,"width":901,"viewport":901,"documentWidth":901,"topbarWidth":901,"actionsWidth":865,"actionsLeft":18,"actionsRight":883,"topbarPaddingLeft":"18px"},{"pass":2,"width":599,"viewport":599,"documentWidth":599,"topbarWidth":599,"actionsWidth":563,"actionsLeft":18,"actionsRight":581,"topbarPaddingLeft":"18px"},{"pass":2,"width":600,"viewport":600,"documentWidth":600,"topbarWidth":600,"actionsWidth":580,"actionsLeft":10,"actionsRight":590,"topbarPaddingLeft":"10px"},{"pass":2,"width":601,"viewport":601,"documentWidth":601,"topbarWidth":601,"actionsWidth":581,"actionsLeft":10,"actionsRight":591,"topbarPaddingLeft":"10px"},{"pass":2,"width":767,"viewport":767,"documentWidth":767,"topbarWidth":767,"actionsWidth":476.96875,"actionsLeft":280.03125,"actionsRight":757,"topbarPaddingLeft":"10px"},{"pass":2,"width":768,"viewport":768,"documentWidth":768,"topbarWidth":768,"actionsWidth":477.96875,"actionsLeft":280.03125,"actionsRight":758,"topbarPaddingLeft":"10px"},{"pass":2,"width":769,"viewport":769,"documentWidth":769,"topbarWidth":769,"actionsWidth":478.96875,"actionsLeft":280.03125,"actionsRight":759,"topbarPaddingLeft":"10px"},{"pass":2,"width":899,"viewport":899,"documentWidth":899,"topbarWidth":899,"actionsWidth":608.96875,"actionsLeft":280.03125,"actionsRight":889,"topbarPaddingLeft":"10px"},{"pass":2,"width":900,"viewport":900,"documentWidth":900,"topbarWidth":900,"actionsWidth":609.96875,"actionsLeft":280.03125,"actionsRight":890,"topbarPaddingLeft":"10px"},{"pass":2,"width":901,"viewport":901,"documentWidth":901,"topbarWidth":901,"actionsWidth":865,"actionsLeft":18,"actionsRight":883,"topbarPaddingLeft":"18px"},{"pass":3,"width":599,"viewport":599,"documentWidth":599,"topbarWidth":599,"actionsWidth":563,"actionsLeft":18,"actionsRight":581,"topbarPaddingLeft":"18px"},{"pass":3,"width":600,"viewport":600,"documentWidth":600,"topbarWidth":600,"actionsWidth":580,"actionsLeft":10,"actionsRight":590,"topbarPaddingLeft":"10px"},{"pass":3,"width":601,"viewport":601,"documentWidth":601,"topbarWidth":601,"actionsWidth":581,"actionsLeft":10,"actionsRight":591,"topbarPaddingLeft":"10px"},{"pass":3,"width":767,"viewport":767,"documentWidth":767,"topbarWidth":767,"actionsWidth":476.96875,"actionsLeft":280.03125,"actionsRight":757,"topbarPaddingLeft":"10px"},{"pass":3,"width":768,"viewport":768,"documentWidth":768,"topbarWidth":768,"actionsWidth":477.96875,"actionsLeft":280.03125,"actionsRight":758,"topbarPaddingLeft":"10px"},{"pass":3,"width":769,"viewport":769,"documentWidth":769,"topbarWidth":769,"actionsWidth":478.96875,"actionsLeft":280.03125,"actionsRight":759,"topbarPaddingLeft":"10px"},{"pass":3,"width":899,"viewport":899,"documentWidth":899,"topbarWidth":899,"actionsWidth":608.96875,"actionsLeft":280.03125,"actionsRight":889,"topbarPaddingLeft":"10px"},{"pass":3,"width":900,"viewport":900,"documentWidth":900,"topbarWidth":900,"actionsWidth":609.96875,"actionsLeft":280.03125,"actionsRight":890,"topbarPaddingLeft":"10px"},{"pass":3,"width":901,"viewport":901,"documentWidth":901,"topbarWidth":901,"actionsWidth":865,"actionsLeft":18,"actionsRight":883,"topbarPaddingLeft":"18px"}]
+Tabletop Atlas on/off/reload proof: {"on":{"setting":true,"chrome":{"visible":true,"title":"THE TABLETOP ATLAS","realm":"GREYHARBOR","legendRows":6},"stats":{"builds":1,"draws":1105,"plateDraws":12,"width":704,"height":704},"layer":{"display":"block","opacity":"0.82"}},"off":{"setting":false,"chrome":{"visible":false,"title":"THE TABLETOP ATLAS","realm":"GREYHARBOR","legendRows":6},"stats":{"builds":1,"draws":1107,"plateDraws":14,"width":704,"height":704},"layer":{"display":"none","opacity":"0"}},"reloaded":{"setting":false,"chrome":{"visible":false,"title":"THE TABLETOP ATLAS","realm":"ELDRIA","legendRows":6},"stats":{"builds":0,"draws":0,"plateDraws":0,"width":0,"height":0},"layer":null}}
+Browser E2E passed: world forge, seed, guardian/ward dossier links, memorial archive, on-demand card draw, safe card selection, real drag placement, settings, pause/resume, save/load; no page errors.
+=== Browser gameplay smoke took 124.3s (exit 0) ===
+
+=== Rare landmark visible-bake guard ===
+[rare 0.0s] stage: browser preflight
+[rare 0.2s] stage: load realm
+[rare 0.3s] stage: open game
+[rare 4.8s] realm started
+[rare 4.8s] stage: reveal rare region
+[rare 5.1s] rare region: {"id":"great-wonder","label":"Great wonder","x":203.98285790693456,"y":92.25879756591053,"radius":62.721840244191796}
+[rare 5.6s] reveal: waiting for visible bakes {"elapsedS":0,"visible":1,"total":2,"pending":1,"bakes":1,"evictions":0,"lastBakeMs":0,"deadlineInS":120,"lastProgress":{"at":5.6,"bakes":1,"pending":1}}
+[rare 7.7s] reveal: frontier settled after 2.1s: {"near":3,"far":0,"total":3,"peak":3,"bakes":3,"evictions":0,"lastBakeMs":26.9,"averageBakeMs":19.6,"lastDrawMs":1.1}
+[rare 8.8s] at 100%: wrote rare-landmark-100.png
+[rare 8.8s] stage: zoom out
+[rare 14.4s] zoomed out: waiting for visible bakes {"elapsedS":0,"visible":9,"total":9,"pending":0,"bakes":17,"evictions":0,"lastBakeMs":4.8,"deadlineInS":120,"lastProgress":{"at":14.4,"bakes":17,"pending":0}}
+[rare 15.0s] zoomed out: frontier settled after 0.6s: {"near":10,"far":7,"total":17,"peak":17,"bakes":17,"evictions":0,"lastBakeMs":4.8,"averageBakeMs":13.7,"lastDrawMs":0.1}
+[rare 16.4s] zoomed out: wrote rare-landmark-zoomed-out.png
+[rare 16.4s] stage: ordinary contrast
+[rare 18.0s] ordinary contrast: wrote ordinary-region-100.png
+{
+  "schemaVersion": 1,
+  "capturedAt": "2027-01-02T12:07:44.686Z",
+  "commit": "local-worktree",
+  "seed": 351,
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "region": {
+    "id": "great-wonder",
+    "label": "Great wonder",
+    "note": "A rare natural landmark that travellers name from afar.",
+    "x": 203.98285790693456,
+    "y": 92.25879756591053,
+    "radius": 62.721840244191796
+  },
+  "labels": {
+    "at100": [
+      {
+        "id": "great-wonder",
+        "label": "Great wonder",
+        "x": 203.98285790693456,
+        "y": 92.25879756591053
+      }
+    ],
+    "zoomedOut": [
+      {
+        "id": "great-wonder",
+        "label": "Great wonder",
+        "x": 203.98285790693456,
+        "y": 92.25879756591053
+      }
+    ],
+    "zoomedOutZoom": 0.18,
+    "ordinary": 0
+  },
+  "screenshots": {
+    "at100": "artifacts/rare-landmark-final/rare-landmark-100.png",
+    "zoomedOut": "artifacts/rare-landmark-final/rare-landmark-zoomed-out.png",
+    "ordinary": "artifacts/rare-landmark-final/ordinary-region-100.png"
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+[rare 18.0s] proof passed
+=== Rare landmark visible-bake guard took 19.8s (exit 0) ===
+
+=== Frontier pan/zoom low-end guard ===
+LOAF-CALIBRATION {"supported":true,"entries":[{"duration":87.39999999996508,"startTime":16676.400000000023,"scripts":1}]}
+SETUP {"label":"near","frozen":true,"heapBefore":185533176,"heapAfter":193973232,"taskMs":318.1}
+SETUP {"label":"near-settle","frozen":true,"heapBefore":153815280,"heapAfter":161227136,"taskMs":258.5}
+PHASES {"max":{"preDraw":0.6,"hazardRefresh":0.6,"optical":0.8,"terrain":12.3,"tabletop":0.8,"roads":1.1,"fields":0.3,"mapLayer":0.7,"stewardship":0.9,"hazards":0.8,"logistics":0.6,"waterMotion":0.4,"entityFilter":0.7,"entityDraw":3.1,"entities":0.5,"tide":0.9,"rareLabels":0.9,"particles":0.7,"forestVisibility":0.9,"atmosphere":0.8},"slow":[]}
+LOAF_ATTRIBUTION [{"startTime":34295.2,"duration":123.3,"blockingDuration":0,"drawMs":1.4,"frameIntervalMs":129.2,"renderDelay":119,"scriptMs":0,"scripts":[{"name":"none","url":null,"ms":0}],"proven":true,"cdpCallsDuringWindow":2}]
+LEG near {"name":"near-0.95-east","tier":"near","zoom":0.95,"stateZoom":1.9,"start":{"tx":89,"ty":102,"chunkX":2,"chunkY":3,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95},"end":{"tx":358,"ty":114,"chunkX":11,"chunkY":3,"zoom":1.9,"renderScale":2,"effectiveZoom":0.95},"probe":{"phases":{"max":{"preDraw":0.6,"hazardRefresh":0.6,"optical":0.8,"terrain":12.3,"tabletop":0.8,"roads":1.1,"fields":0.3,"mapLayer":0.7,"stewardship":0.9,"hazards":0.8,"logistics":0.6,"waterMotion":0.4,"entityFilter":0.7,"entityDraw":3.1,"entities":0.5,"tide":0.9,"rareLabels":0.9,"particles":0.7,"forestVisibility":0.9,"atmosphere":0.8},"slow":[]},"frames":469,"p95Ms":18.3,"p99Ms":26.2,"slowFrames":[{"timestamp":34301.9,"presentedAt":34417.7,"intervalMs":129.2,"rafIntervalMs":16.7,"drawMs":1.4,"worldDrawMs":1.4,"simMs":0,"uiMs":0,"terrainBuildMs":0,"tick":61,"day":61,"season":0,"zoom":0.475,"modalOpen":false,"paused":false,"panning":true,"chunkPruneMs":0,"saveBakeMs":0}],"maxMs":129.2,"averageMs":16.9,"p95WorldDrawMs":1.8,"maxWorldDrawMs":13.6,"p95WorkMs":1.8,"maxWorkMs":13.6,"attribution":[{"at":34301.9,"phase":"compositor-render-start","intervalMs":129.2,"drawMs":1.4,"worldDrawMs":1.4,"terrainBuildMs":0,"simMs":0,"uiMs":0,"chunkPruneMs":0,"saveBakeMs":0,"panning":true,"loafMs":123.29999999998836,"loafScript":null,"loafScriptUrl":null,"renderDelayMs":119,"loafClass":"render-start-after-idle"}],"schedulerAttribution":[{"at":34418.5,"gapMs":116.6,"phase":"compositor-render-start","frameAt":34301.9,"loafClass":"render-start-after-idle"}],"longTasks":0,"gameLongTasks":0,"longTaskEntries":[],"loafFrames":[{"startTime":34295.20000000001,"duration":123.29999999998836,"blockingDuration":0,"renderStart":34414.40000000002,"styleAndLayoutStart":34418.5,"firstUIEventTimestamp":0,"scripts":[],"sources":[]}],"loafAttribution":[{"startTime":34295.2,"duration":123.3,"blockingDuration":0,"drawMs":1.4,"frameIntervalMs":129.2,"renderDelay":119,"scriptMs":0,"scripts":[{"name":"none","url":null,"ms":0}],"proven":true,"cdpCallsDuringWindow":2}],"loafSupported":true,"schedulerGaps":468,"schedulerOver50":1,"schedulerMaxMs":116.6,"schedulerP95Ms":16.8,"slowScheduler":[116.6],"maxLoafMs":123.29999999998836,"maxLongTaskMs":0,"longTaskSupported":true,"heapDuringPan":{"heapBefore":166855568,"heapAfter":153695484,"heapDelta":-13160084,"taskMs":1377.8,"scriptMs":889.7,"cdpSnapshot":"before-ledger-and-after-stop","pageHeapBefore":199000000,"pageHeapAfter":199000000,"pageHeapDelta":0},"phaseTotals":{"chunkBakeMs":0,"chunkPruneMs":1.9,"saveBakeMs":0,"frameDrawMs":469.8,"simMs":0,"hudMs":0},"phaseFrames":{"chunkPrune":0,"saveBake":0},"detailBudget":{"rebuilds":0,"paintedFrames":0,"totalBuildMs":0,"buildMsMax":0,"maxRebuilds":120,"maxTotalBuildMs":600},"harness":{"cdpSnapshot":"before-ledger-and-after-stop","cdpCallsDuringWindow":2,"cdpCallKinds":["Runtime.evaluate:pan-driver","Runtime.evaluate:ledger-stop"],"harnessPhases":[{"name":"pan-driver","window":"measured","counted":true},{"name":"ledger-stop","window":"measured-end","counted":true},{"name":"frame-snapshot","window":"before-and-after","counted":false}],"ablationArm":"cdp-snapshots"},"setup":{"label":"near-settle","frozen":true,"heapBefore":153815280,"heapAfter":161227136,"taskMs":258.5}},"bakes":{"visible":{"visible":1,"total":1,"pending":0,"fogPending":0},"all":{"near":7,"far":0,"total":7,"peak":7,"bakes":7,"evictions":0,"lastBakeMs":153.7,"averageBakeMs":22,"lastDrawMs":0.4}}}
+SETUP {"label":"district","frozen":true,"heapBefore":164020272,"heapAfter":163710276,"taskMs":355}
+SETUP {"label":"district-settle","frozen":true,"heapBefore":164339348,"heapAfter":165310112,"taskMs":350.7}
+PHASES {"max":{"preDraw":0.1,"hazardRefresh":0.6,"optical":0.8,"terrain":7.4,"tabletop":1.1,"roads":0.9,"fields":0.6,"mapLayer":0.6,"stewardship":0.9,"hazards":0.5,"logistics":0.7,"waterMotion":0.5,"entityFilter":0.8,"entityDraw":0.9,"entities":0.5,"tide":0.7,"rareLabels":0.5,"particles":0.8,"forestVisibility":0.8,"atmosphere":0.9},"slow":[]}
+LEG district {"name":"district-0.3-north","tier":"far","zoom":0.3,"stateZoom":0.6,"start":{"tx":358,"ty":127,"chunkX":11,"chunkY":3,"zoom":0.15,"renderScale":0.5,"effectiveZoom":0.3},"end":{"tx":358,"ty":-353,"chunkX":11,"chunkY":-12,"zoom":0.6,"renderScale":2,"effectiveZoom":0.3},"probe":{"phases":{"max":{"preDraw":0.1,"hazardRefresh":0.6,"optical":0.8,"terrain":7.4,"tabletop":1.1,"roads":0.9,"fields":0.6,"mapLayer":0.6,"stewardship":0.9,"hazards":0.5,"logistics":0.7,"waterMotion":0.5,"entityFilter":0.8,"entityDraw":0.9,"entities":0.5,"tide":0.7,"rareLabels":0.5,"particles":0.8,"forestVisibility":0.8,"atmosphere":0.9},"slow":[]},"frames":265,"p95Ms":19.4,"p99Ms":21,"slowFrames":[],"maxMs":26.4,"averageMs":16.7,"p95WorldDrawMs":2,"maxWorldDrawMs":8.3,"p95WorkMs":2,"maxWorkMs":8.3,"attribution":[],"schedulerAttribution":[],"longTasks":0,"gameLongTasks":0,"longTaskEntries":[],"loafFrames":[],"loafAttribution":[],"loafSupported":true,"schedulerGaps":264,"schedulerOver50":0,"schedulerMaxMs":16.8,"schedulerP95Ms":16.7,"slowScheduler":[],"maxLoafMs":0,"maxLongTaskMs":0,"longTaskSupported":true,"heapDuringPan":{"heapBefore":166487920,"heapAfter":170279548,"heapDelta":3791628,"taskMs":650,"scriptMs":527.1,"cdpSnapshot":"before-ledger-and-after-stop","pageHeapBefore":199000000,"pageHeapAfter":199000000,"pageHeapDelta":0},"phaseTotals":{"chunkBakeMs":0,"chunkPruneMs":1.2,"saveBakeMs":0,"frameDrawMs":266.6,"simMs":0,"hudMs":26.5},"phaseFrames":{"chunkPrune":0,"saveBake":0},"detailBudget":{"rebuilds":0,"paintedFrames":0,"totalBuildMs":0,"buildMsMax":0,"maxRebuilds":120,"maxTotalBuildMs":600},"harness":{"cdpSnapshot":"before-ledger-and-after-stop","cdpCallsDuringWindow":4,"cdpCallKinds":["Runtime.evaluate:pan-driver","Runtime.evaluate:ledger-stop","Runtime.evaluate:pan-driver","Runtime.evaluate:ledger-stop"],"harnessPhases":[{"name":"pan-driver","window":"measured","counted":true},{"name":"ledger-stop","window":"measured-end","counted":true},{"name":"frame-snapshot","window":"before-and-after","counted":false}],"ablationArm":"cdp-snapshots"},"setup":{"label":"district-settle","frozen":true,"heapBefore":164339348,"heapAfter":165310112,"taskMs":350.7}},"bakes":{"visible":{"visible":4,"total":4,"pending":0,"fogPending":0},"all":{"near":0,"far":21,"total":21,"peak":24,"bakes":39,"evictions":18,"lastBakeMs":20.8,"averageBakeMs":11,"lastDrawMs":0}}}
+SETUP {"label":"landscape","frozen":true,"heapBefore":182513128,"heapAfter":163374688,"taskMs":1347.7}
+SETUP {"label":"landscape-settle","frozen":true,"heapBefore":174770304,"heapAfter":172363420,"taskMs":442.7}
+PHASES {"max":{"preDraw":0,"hazardRefresh":0.1,"optical":0.8,"terrain":11.4,"tabletop":0.7,"roads":0.8,"fields":0.1,"mapLayer":0.4,"stewardship":0.9,"hazards":0.7,"logistics":0.2,"waterMotion":0.1,"entityFilter":0.7,"entityDraw":0.9,"entities":0.5,"tide":0.8,"rareLabels":0.7,"particles":0.7,"forestVisibility":0.1,"atmosphere":0.9},"slow":[]}
+LEG landscape {"name":"landscape-0.18-diagonal","tier":"far","zoom":0.18,"stateZoom":0.36,"start":{"tx":336,"ty":-353,"chunkX":10,"chunkY":-12,"zoom":0.09,"renderScale":0.5,"effectiveZoom":0.18},"end":{"tx":825,"ty":-842,"chunkX":25,"chunkY":-27,"zoom":0.36,"renderScale":2,"effectiveZoom":0.18},"probe":{"phases":{"max":{"preDraw":0,"hazardRefresh":0.1,"optical":0.8,"terrain":11.4,"tabletop":0.7,"roads":0.8,"fields":0.1,"mapLayer":0.4,"stewardship":0.9,"hazards":0.7,"logistics":0.2,"waterMotion":0.1,"entityFilter":0.7,"entityDraw":0.9,"entities":0.5,"tide":0.8,"rareLabels":0.7,"particles":0.7,"forestVisibility":0.1,"atmosphere":0.9},"slow":[]},"frames":162,"p95Ms":23.6,"p99Ms":29.5,"slowFrames":[],"maxMs":29.8,"averageMs":16.6,"p95WorldDrawMs":6.3,"maxWorldDrawMs":12,"p95WorkMs":6.3,"maxWorkMs":12,"attribution":[],"schedulerAttribution":[],"longTasks":0,"gameLongTasks":0,"longTaskEntries":[],"loafFrames":[],"loafAttribution":[],"loafSupported":true,"schedulerGaps":161,"schedulerOver50":0,"schedulerMaxMs":16.8,"schedulerP95Ms":16.7,"slowScheduler":[],"maxLoafMs":0,"maxLongTaskMs":0,"longTaskSupported":true,"heapDuringPan":{"heapBefore":167416480,"heapAfter":167683084,"heapDelta":266604,"taskMs":634.9,"scriptMs":543.6,"cdpSnapshot":"before-ledger-and-after-stop","pageHeapBefore":199000000,"pageHeapAfter":199000000,"pageHeapDelta":0},"phaseTotals":{"chunkBakeMs":0,"chunkPruneMs":0.3,"saveBakeMs":0,"frameDrawMs":271.2,"simMs":0,"hudMs":0},"phaseFrames":{"chunkPrune":0,"saveBake":0},"detailBudget":{"rebuilds":0,"paintedFrames":0,"totalBuildMs":0,"buildMsMax":0,"maxRebuilds":120,"maxTotalBuildMs":600},"harness":{"cdpSnapshot":"before-ledger-and-after-stop","cdpCallsDuringWindow":5,"cdpCallKinds":["Runtime.evaluate:pan-driver","Runtime.evaluate:ledger-stop","Runtime.evaluate:pan-driver","Runtime.evaluate:ledger-stop","Runtime.evaluate:ledger-stop"],"harnessPhases":[{"name":"pan-driver","window":"measured","counted":true},{"name":"ledger-stop","window":"measured-end","counted":true},{"name":"frame-snapshot","window":"before-and-after","counted":false}],"ablationArm":"cdp-snapshots"},"setup":{"label":"landscape-settle","frozen":true,"heapBefore":174770304,"heapAfter":172363420,"taskMs":442.7}},"bakes":{"visible":{"visible":6,"total":6,"pending":0,"fogPending":0},"all":{"near":0,"far":20,"total":20,"peak":32,"bakes":112,"evictions":86,"lastBakeMs":32.3,"averageBakeMs":7.2,"lastDrawMs":0.7}}}
+SETUP {"label":"rebake","frozen":true,"heapBefore":186510828,"heapAfter":199652284,"taskMs":496.9}
+SETUP {"label":"rebake-settle","frozen":true,"heapBefore":207834984,"heapAfter":192701188,"taskMs":455.3}
+PHASES {"max":{"preDraw":0.1,"hazardRefresh":0.3,"optical":0.7,"terrain":6.4,"tabletop":0.7,"roads":0.8,"fields":0.5,"mapLayer":0.7,"stewardship":0.9,"hazards":0.1,"logistics":0.1,"waterMotion":0.1,"entityFilter":0.5,"entityDraw":2.6,"entities":0.1,"tide":0.6,"rareLabels":0.8,"particles":0.8,"forestVisibility":0.1,"atmosphere":0.9},"slow":[]}
+LEG rebake {"name":"near-rebake","tier":"near","zoom":0.95,"stateZoom":1.9,"start":{"tx":821,"ty":-842,"chunkX":25,"chunkY":-27,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95},"end":{"tx":888,"ty":-842,"chunkX":27,"chunkY":-27,"zoom":1.9,"renderScale":2,"effectiveZoom":0.95},"probe":{"phases":{"max":{"preDraw":0.1,"hazardRefresh":0.3,"optical":0.7,"terrain":6.4,"tabletop":0.7,"roads":0.8,"fields":0.5,"mapLayer":0.7,"stewardship":0.9,"hazards":0.1,"logistics":0.1,"waterMotion":0.1,"entityFilter":0.5,"entityDraw":2.6,"entities":0.1,"tide":0.6,"rareLabels":0.8,"particles":0.8,"forestVisibility":0.1,"atmosphere":0.9},"slow":[]},"frames":119,"p95Ms":18,"p99Ms":19.6,"slowFrames":[],"maxMs":22.6,"averageMs":16.7,"p95WorldDrawMs":1.9,"maxWorldDrawMs":6.8,"p95WorkMs":1.9,"maxWorkMs":6.8,"attribution":[],"schedulerAttribution":[],"longTasks":0,"gameLongTasks":0,"longTaskEntries":[],"loafFrames":[],"loafAttribution":[],"loafSupported":true,"schedulerGaps":118,"schedulerOver50":0,"schedulerMaxMs":16.8,"schedulerP95Ms":16.8,"slowScheduler":[],"maxLoafMs":0,"maxLongTaskMs":0,"longTaskSupported":true,"heapDuringPan":{"heapBefore":197726888,"heapAfter":203034524,"heapDelta":5307636,"taskMs":280.3,"scriptMs":221.3,"cdpSnapshot":"before-ledger-and-after-stop","pageHeapBefore":199000000,"pageHeapAfter":199000000,"pageHeapDelta":0},"phaseTotals":{"chunkBakeMs":0,"chunkPruneMs":0.5,"saveBakeMs":0,"frameDrawMs":145.1,"simMs":0,"hudMs":0},"phaseFrames":{"chunkPrune":0,"saveBake":0},"detailBudget":{"rebuilds":0,"paintedFrames":0,"totalBuildMs":0,"buildMsMax":0,"maxRebuilds":120,"maxTotalBuildMs":600},"harness":{"cdpSnapshot":"before-ledger-and-after-stop","cdpCallsDuringWindow":7,"cdpCallKinds":["Runtime.evaluate:pan-driver","Runtime.evaluate:ledger-stop","Runtime.evaluate:pan-driver","Runtime.evaluate:ledger-stop","Runtime.evaluate:ledger-stop","Runtime.evaluate:pan-driver","Runtime.evaluate:ledger-stop"],"harnessPhases":[{"name":"pan-driver","window":"measured","counted":true},{"name":"ledger-stop","window":"measured-end","counted":true},{"name":"frame-snapshot","window":"before-and-after","counted":false}],"ablationArm":"cdp-snapshots"},"setup":{"label":"rebake-settle","frozen":true,"heapBefore":207834984,"heapAfter":192701188,"taskMs":455.3}},"bakes":{"visible":{"visible":1,"total":1,"pending":0,"fogPending":0},"all":{"near":7,"far":11,"total":18,"peak":32,"bakes":119,"evictions":91,"lastBakeMs":85.7,"averageBakeMs":11,"lastDrawMs":1.1}}}
+RETURN 100 {"tx":471,"ty":-842,"chunkX":14,"chunkY":-27,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95}
+RETURN 200 {"tx":92,"ty":-800,"chunkX":2,"chunkY":-25,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95}
+RETURN 300 {"tx":92,"ty":-379,"chunkX":2,"chunkY":-12,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95}
+RETURN 400 {"tx":92,"ty":42,"chunkX":2,"chunkY":1,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95}
+SAVE-BAKE-PROBE {"wallMs":441.6,"measuredMs":441.1,"bytes":2378260}
+STRIP_MOVE {"before":{"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95,"camera":{"x":1867.8882944056168,"y":1797.328392665131},"paused":false,"mapPanning":false,"canvas":{"width":300,"height":279},"tier":"far"},"after":{"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95,"camera":{"x":1963.8882944056168,"y":1893.328392665131},"paused":false,"mapPanning":true,"canvas":{"width":300,"height":279},"tier":"far"},"centerBefore":{"tx":88,"ty":84,"chunkX":2,"chunkY":2,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95},"centerAfter":{"tx":92,"ty":89,"chunkX":2,"chunkY":2,"zoom":0.475,"renderScale":0.5,"effectiveZoom":0.95}}
+{
+  "schemaVersion": 1,
+  "capturedAt": "2027-01-02T12:11:32.090Z",
+  "hostLoad": {
+    "at": "2027-01-02T12:11:32.383Z",
+    "loadavg": [
+      1.54,
+      1.3,
+      0.72
+    ],
+    "uptimeSec": 596,
+    "cpus": 4,
+    "top": [
+      "105  3.9 headless_shell",
+      "12.4  0.6 headless_shell",
+      "3.2  0.7 provjobd1410846",
+      "1.4  0.7 headless_shell",
+      "1.4  0.6 node"
+    ]
+  },
+  "loafCalibration": {
+    "supported": true,
+    "entries": [
+      {
+        "duration": 87.39999999996508,
+        "startTime": 16676.400000000023,
+        "scripts": 1
+      }
+    ]
+  },
+  "appCommit": "93c60edd29a49a81941efc686a9311542bf52588",
+  "host": "local-browser-proof",
+  "detail": {
+    "renderScale": 0.5,
+    "frameLimit": 60,
+    "forestPerformance": true
+  },
+  "seed": 351,
+  "viewport": {
+    "width": 600,
+    "height": 900
+  },
+  "dpr": 2,
+  "cpuThrottle": 4,
+  "budget": {
+    "frameP95Ms": 55,
+    "longTasks": 50,
+    "proofP95Ms": 45,
+    "proofP95WorkMs": 40,
+    "proofMaxFrameMs": 50,
+    "proofLongTasks": 0
+  },
+  "zoomLevels": [
+    0.95,
+    0.3,
+    0.18
+  ],
+  "tiers": [
+    "near",
+    "far"
+  ],
+  "chunkBorders": {
+    "horizontal": 9,
+    "vertical": 15,
+    "diagonalX": 15,
+    "diagonalY": 15
+  },
+  "legs": [
+    {
+      "name": "near-0.95-east",
+      "zoom": 0.95,
+      "stateZoom": 1.9,
+      "tier": "near",
+      "start": {
+        "tx": 89,
+        "ty": 102,
+        "chunkX": 2,
+        "chunkY": 3,
+        "zoom": 0.475,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.95
+      },
+      "end": {
+        "tx": 358,
+        "ty": 114,
+        "chunkX": 11,
+        "chunkY": 3,
+        "zoom": 1.9,
+        "renderScale": 2,
+        "effectiveZoom": 0.95
+      },
+      "frames": 469,
+      "heapStartBytes": 166855568,
+      "heapEndBytes": 153695484,
+      "heapDuringPan": {
+        "heapBefore": 166855568,
+        "heapAfter": 153695484,
+        "heapDelta": -13160084,
+        "taskMs": 1377.8,
+        "scriptMs": 889.7,
+        "cdpSnapshot": "before-ledger-and-after-stop",
+        "pageHeapBefore": 199000000,
+        "pageHeapAfter": 199000000,
+        "pageHeapDelta": 0
+      },
+      "setup": {
+        "label": "near-settle",
+        "frozen": true,
+        "heapBefore": 153815280,
+        "heapAfter": 161227136,
+        "taskMs": 258.5
+      },
+      "p95Ms": 18.3,
+      "p99Ms": 26.2,
+      "slowFrames": [
+        {
+          "timestamp": 34301.9,
+          "presentedAt": 34417.7,
+          "intervalMs": 129.2,
+          "rafIntervalMs": 16.7,
+          "drawMs": 1.4,
+          "worldDrawMs": 1.4,
+          "simMs": 0,
+          "uiMs": 0,
+          "terrainBuildMs": 0,
+          "tick": 61,
+          "day": 61,
+          "season": 0,
+          "zoom": 0.475,
+          "modalOpen": false,
+          "paused": false,
+          "panning": true,
+          "chunkPruneMs": 0,
+          "saveBakeMs": 0
+        }
+      ],
+      "maxMs": 129.2,
+      "averageMs": 16.9,
+      "p95WorldDrawMs": 1.8,
+      "maxWorldDrawMs": 13.6,
+      "p95WorkMs": 1.8,
+      "maxWorkMs": 13.6,
+      "phases": {
+        "max": {
+          "preDraw": 0.6,
+          "hazardRefresh": 0.6,
+          "optical": 0.8,
+          "terrain": 12.3,
+          "tabletop": 0.8,
+          "roads": 1.1,
+          "fields": 0.3,
+          "mapLayer": 0.7,
+          "stewardship": 0.9,
+          "hazards": 0.8,
+          "logistics": 0.6,
+          "waterMotion": 0.4,
+          "entityFilter": 0.7,
+          "entityDraw": 3.1,
+          "entities": 0.5,
+          "tide": 0.9,
+          "rareLabels": 0.9,
+          "particles": 0.7,
+          "forestVisibility": 0.9,
+          "atmosphere": 0.8
+        },
+        "slow": []
+      },
+      "loafAttribution": [
+        {
+          "startTime": 34295.2,
+          "duration": 123.3,
+          "blockingDuration": 0,
+          "drawMs": 1.4,
+          "frameIntervalMs": 129.2,
+          "renderDelay": 119,
+          "scriptMs": 0,
+          "scripts": [
+            {
+              "name": "none",
+              "url": null,
+              "ms": 0
+            }
+          ],
+          "proven": true,
+          "cdpCallsDuringWindow": 2
+        }
+      ],
+      "gameLongTasks": 0,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "loafFrames": [
+        {
+          "startTime": 34295.20000000001,
+          "duration": 123.29999999998836,
+          "blockingDuration": 0,
+          "renderStart": 34414.40000000002,
+          "styleAndLayoutStart": 34418.5,
+          "firstUIEventTimestamp": 0,
+          "scripts": [],
+          "sources": []
+        }
+      ],
+      "loafSupported": true,
+      "longTaskSupported": true,
+      "attribution": [
+        {
+          "at": 34301.9,
+          "phase": "compositor-render-start",
+          "intervalMs": 129.2,
+          "drawMs": 1.4,
+          "worldDrawMs": 1.4,
+          "terrainBuildMs": 0,
+          "simMs": 0,
+          "uiMs": 0,
+          "chunkPruneMs": 0,
+          "saveBakeMs": 0,
+          "panning": true,
+          "loafMs": 123.29999999998836,
+          "loafScript": null,
+          "loafScriptUrl": null,
+          "renderDelayMs": 119,
+          "loafClass": "render-start-after-idle"
+        }
+      ],
+      "schedulerAttribution": [
+        {
+          "at": 34418.5,
+          "gapMs": 116.6,
+          "phase": "compositor-render-start",
+          "frameAt": 34301.9,
+          "loafClass": "render-start-after-idle"
+        }
+      ],
+      "harness": {
+        "cdpSnapshot": "before-ledger-and-after-stop",
+        "cdpCallsDuringWindow": 2,
+        "cdpCallKinds": [
+          "Runtime.evaluate:pan-driver",
+          "Runtime.evaluate:ledger-stop"
+        ],
+        "harnessPhases": [
+          {
+            "name": "pan-driver",
+            "window": "measured",
+            "counted": true
+          },
+          {
+            "name": "ledger-stop",
+            "window": "measured-end",
+            "counted": true
+          },
+          {
+            "name": "frame-snapshot",
+            "window": "before-and-after",
+            "counted": false
+          }
+        ],
+        "ablationArm": "cdp-snapshots"
+      },
+      "phaseTotals": {
+        "chunkBakeMs": 0,
+        "chunkPruneMs": 1.9,
+        "saveBakeMs": 0,
+        "frameDrawMs": 469.8,
+        "simMs": 0,
+        "hudMs": 0
+      },
+      "phaseFrames": {
+        "chunkPrune": 0,
+        "saveBake": 0
+      },
+      "schedulerGaps": 468,
+      "schedulerOver50": 1,
+      "schedulerUncovered": 0,
+      "schedulerMaxMs": 116.6,
+      "schedulerP95Ms": 16.8,
+      "slowScheduler": [
+        116.6
+      ],
+      "maxLoafMs": 123.29999999998836,
+      "bakes": {
+        "visible": {
+          "visible": 1,
+          "total": 1,
+          "pending": 0,
+          "fogPending": 0
+        },
+        "all": {
+          "near": 7,
+          "far": 0,
+          "total": 7,
+          "peak": 7,
+          "bakes": 7,
+          "evictions": 0,
+          "lastBakeMs": 153.7,
+          "averageBakeMs": 22,
+          "lastDrawMs": 0.4
+        }
+      }
+    },
+    {
+      "name": "district-0.3-north",
+      "zoom": 0.3,
+      "stateZoom": 0.6,
+      "tier": "far",
+      "start": {
+        "tx": 358,
+        "ty": 127,
+        "chunkX": 11,
+        "chunkY": 3,
+        "zoom": 0.15,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.3
+      },
+      "end": {
+        "tx": 358,
+        "ty": -353,
+        "chunkX": 11,
+        "chunkY": -12,
+        "zoom": 0.6,
+        "renderScale": 2,
+        "effectiveZoom": 0.3
+      },
+      "frames": 265,
+      "heapStartBytes": 166487920,
+      "heapEndBytes": 170279548,
+      "heapDuringPan": {
+        "heapBefore": 166487920,
+        "heapAfter": 170279548,
+        "heapDelta": 3791628,
+        "taskMs": 650,
+        "scriptMs": 527.1,
+        "cdpSnapshot": "before-ledger-and-after-stop",
+        "pageHeapBefore": 199000000,
+        "pageHeapAfter": 199000000,
+        "pageHeapDelta": 0
+      },
+      "setup": {
+        "label": "district-settle",
+        "frozen": true,
+        "heapBefore": 164339348,
+        "heapAfter": 165310112,
+        "taskMs": 350.7
+      },
+      "p95Ms": 19.4,
+      "p99Ms": 21,
+      "slowFrames": [],
+      "maxMs": 26.4,
+      "averageMs": 16.7,
+      "p95WorldDrawMs": 2,
+      "maxWorldDrawMs": 8.3,
+      "p95WorkMs": 2,
+      "maxWorkMs": 8.3,
+      "phases": {
+        "max": {
+          "preDraw": 0.1,
+          "hazardRefresh": 0.6,
+          "optical": 0.8,
+          "terrain": 7.4,
+          "tabletop": 1.1,
+          "roads": 0.9,
+          "fields": 0.6,
+          "mapLayer": 0.6,
+          "stewardship": 0.9,
+          "hazards": 0.5,
+          "logistics": 0.7,
+          "waterMotion": 0.5,
+          "entityFilter": 0.8,
+          "entityDraw": 0.9,
+          "entities": 0.5,
+          "tide": 0.7,
+          "rareLabels": 0.5,
+          "particles": 0.8,
+          "forestVisibility": 0.8,
+          "atmosphere": 0.9
+        },
+        "slow": []
+      },
+      "loafAttribution": [],
+      "gameLongTasks": 0,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "loafFrames": [],
+      "loafSupported": true,
+      "longTaskSupported": true,
+      "attribution": [],
+      "schedulerAttribution": [],
+      "harness": {
+        "cdpSnapshot": "before-ledger-and-after-stop",
+        "cdpCallsDuringWindow": 4,
+        "cdpCallKinds": [
+          "Runtime.evaluate:pan-driver",
+          "Runtime.evaluate:ledger-stop",
+          "Runtime.evaluate:pan-driver",
+          "Runtime.evaluate:ledger-stop"
+        ],
+        "harnessPhases": [
+          {
+            "name": "pan-driver",
+            "window": "measured",
+            "counted": true
+          },
+          {
+            "name": "ledger-stop",
+            "window": "measured-end",
+            "counted": true
+          },
+          {
+            "name": "frame-snapshot",
+            "window": "before-and-after",
+            "counted": false
+          }
+        ],
+        "ablationArm": "cdp-snapshots"
+      },
+      "phaseTotals": {
+        "chunkBakeMs": 0,
+        "chunkPruneMs": 1.2,
+        "saveBakeMs": 0,
+        "frameDrawMs": 266.6,
+        "simMs": 0,
+        "hudMs": 26.5
+      },
+      "phaseFrames": {
+        "chunkPrune": 0,
+        "saveBake": 0
+      },
+      "schedulerGaps": 264,
+      "schedulerOver50": 0,
+      "schedulerUncovered": 0,
+      "schedulerMaxMs": 16.8,
+      "schedulerP95Ms": 16.7,
+      "slowScheduler": [],
+      "maxLoafMs": 0,
+      "bakes": {
+        "visible": {
+          "visible": 4,
+          "total": 4,
+          "pending": 0,
+          "fogPending": 0
+        },
+        "all": {
+          "near": 0,
+          "far": 21,
+          "total": 21,
+          "peak": 24,
+          "bakes": 39,
+          "evictions": 18,
+          "lastBakeMs": 20.8,
+          "averageBakeMs": 11,
+          "lastDrawMs": 0
+        }
+      }
+    },
+    {
+      "name": "landscape-0.18-diagonal",
+      "zoom": 0.18,
+      "stateZoom": 0.36,
+      "tier": "far",
+      "start": {
+        "tx": 336,
+        "ty": -353,
+        "chunkX": 10,
+        "chunkY": -12,
+        "zoom": 0.09,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.18
+      },
+      "end": {
+        "tx": 825,
+        "ty": -842,
+        "chunkX": 25,
+        "chunkY": -27,
+        "zoom": 0.36,
+        "renderScale": 2,
+        "effectiveZoom": 0.18
+      },
+      "frames": 162,
+      "heapStartBytes": 167416480,
+      "heapEndBytes": 167683084,
+      "heapDuringPan": {
+        "heapBefore": 167416480,
+        "heapAfter": 167683084,
+        "heapDelta": 266604,
+        "taskMs": 634.9,
+        "scriptMs": 543.6,
+        "cdpSnapshot": "before-ledger-and-after-stop",
+        "pageHeapBefore": 199000000,
+        "pageHeapAfter": 199000000,
+        "pageHeapDelta": 0
+      },
+      "setup": {
+        "label": "landscape-settle",
+        "frozen": true,
+        "heapBefore": 174770304,
+        "heapAfter": 172363420,
+        "taskMs": 442.7
+      },
+      "p95Ms": 23.6,
+      "p99Ms": 29.5,
+      "slowFrames": [],
+      "maxMs": 29.8,
+      "averageMs": 16.6,
+      "p95WorldDrawMs": 6.3,
+      "maxWorldDrawMs": 12,
+      "p95WorkMs": 6.3,
+      "maxWorkMs": 12,
+      "phases": {
+        "max": {
+          "preDraw": 0,
+          "hazardRefresh": 0.1,
+          "optical": 0.8,
+          "terrain": 11.4,
+          "tabletop": 0.7,
+          "roads": 0.8,
+          "fields": 0.1,
+          "mapLayer": 0.4,
+          "stewardship": 0.9,
+          "hazards": 0.7,
+          "logistics": 0.2,
+          "waterMotion": 0.1,
+          "entityFilter": 0.7,
+          "entityDraw": 0.9,
+          "entities": 0.5,
+          "tide": 0.8,
+          "rareLabels": 0.7,
+          "particles": 0.7,
+          "forestVisibility": 0.1,
+          "atmosphere": 0.9
+        },
+        "slow": []
+      },
+      "loafAttribution": [],
+      "gameLongTasks": 0,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "loafFrames": [],
+      "loafSupported": true,
+      "longTaskSupported": true,
+      "attribution": [],
+      "schedulerAttribution": [],
+      "harness": {
+        "cdpSnapshot": "before-ledger-and-after-stop",
+        "cdpCallsDuringWindow": 5,
+        "cdpCallKinds": [
+          "Runtime.evaluate:pan-driver",
+          "Runtime.evaluate:ledger-stop",
+          "Runtime.evaluate:pan-driver",
+          "Runtime.evaluate:ledger-stop",
+          "Runtime.evaluate:ledger-stop"
+        ],
+        "harnessPhases": [
+          {
+            "name": "pan-driver",
+            "window": "measured",
+            "counted": true
+          },
+          {
+            "name": "ledger-stop",
+            "window": "measured-end",
+            "counted": true
+          },
+          {
+            "name": "frame-snapshot",
+            "window": "before-and-after",
+            "counted": false
+          }
+        ],
+        "ablationArm": "cdp-snapshots"
+      },
+      "phaseTotals": {
+        "chunkBakeMs": 0,
+        "chunkPruneMs": 0.3,
+        "saveBakeMs": 0,
+        "frameDrawMs": 271.2,
+        "simMs": 0,
+        "hudMs": 0
+      },
+      "phaseFrames": {
+        "chunkPrune": 0,
+        "saveBake": 0
+      },
+      "schedulerGaps": 161,
+      "schedulerOver50": 0,
+      "schedulerUncovered": 0,
+      "schedulerMaxMs": 16.8,
+      "schedulerP95Ms": 16.7,
+      "slowScheduler": [],
+      "maxLoafMs": 0,
+      "bakes": {
+        "visible": {
+          "visible": 6,
+          "total": 6,
+          "pending": 0,
+          "fogPending": 0
+        },
+        "all": {
+          "near": 0,
+          "far": 20,
+          "total": 20,
+          "peak": 32,
+          "bakes": 112,
+          "evictions": 86,
+          "lastBakeMs": 32.3,
+          "averageBakeMs": 7.2,
+          "lastDrawMs": 0.7
+        }
+      }
+    },
+    {
+      "name": "near-rebake",
+      "zoom": 0.95,
+      "stateZoom": 1.9,
+      "tier": "near",
+      "start": {
+        "tx": 821,
+        "ty": -842,
+        "chunkX": 25,
+        "chunkY": -27,
+        "zoom": 0.475,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.95
+      },
+      "end": {
+        "tx": 888,
+        "ty": -842,
+        "chunkX": 27,
+        "chunkY": -27,
+        "zoom": 1.9,
+        "renderScale": 2,
+        "effectiveZoom": 0.95
+      },
+      "frames": 119,
+      "heapStartBytes": 197726888,
+      "heapEndBytes": 203034524,
+      "heapDuringPan": {
+        "heapBefore": 197726888,
+        "heapAfter": 203034524,
+        "heapDelta": 5307636,
+        "taskMs": 280.3,
+        "scriptMs": 221.3,
+        "cdpSnapshot": "before-ledger-and-after-stop",
+        "pageHeapBefore": 199000000,
+        "pageHeapAfter": 199000000,
+        "pageHeapDelta": 0
+      },
+      "setup": {
+        "label": "rebake-settle",
+        "frozen": true,
+        "heapBefore": 207834984,
+        "heapAfter": 192701188,
+        "taskMs": 455.3
+      },
+      "p95Ms": 18,
+      "p99Ms": 19.6,
+      "slowFrames": [],
+      "maxMs": 22.6,
+      "averageMs": 16.7,
+      "p95WorldDrawMs": 1.9,
+      "maxWorldDrawMs": 6.8,
+      "p95WorkMs": 1.9,
+      "maxWorkMs": 6.8,
+      "phases": {
+        "max": {
+          "preDraw": 0.1,
+          "hazardRefresh": 0.3,
+          "optical": 0.7,
+          "terrain": 6.4,
+          "tabletop": 0.7,
+          "roads": 0.8,
+          "fields": 0.5,
+          "mapLayer": 0.7,
+          "stewardship": 0.9,
+          "hazards": 0.1,
+          "logistics": 0.1,
+          "waterMotion": 0.1,
+          "entityFilter": 0.5,
+          "entityDraw": 2.6,
+          "entities": 0.1,
+          "tide": 0.6,
+          "rareLabels": 0.8,
+          "particles": 0.8,
+          "forestVisibility": 0.1,
+          "atmosphere": 0.9
+        },
+        "slow": []
+      },
+      "loafAttribution": [],
+      "gameLongTasks": 0,
+      "longTasks": 0,
+      "maxLongTaskMs": 0,
+      "longTaskEntries": [],
+      "loafFrames": [],
+      "loafSupported": true,
+      "longTaskSupported": true,
+      "attribution": [],
+      "schedulerAttribution": [],
+      "harness": {
+        "cdpSnapshot": "before-ledger-and-after-stop",
+        "cdpCallsDuringWindow": 7,
+        "cdpCallKinds": [
+          "Runtime.evaluate:pan-driver",
+          "Runtime.evaluate:ledger-stop",
+          "Runtime.evaluate:pan-driver",
+          "Runtime.evaluate:ledger-stop",
+          "Runtime.evaluate:ledger-stop",
+          "Runtime.evaluate:pan-driver",
+          "Runtime.evaluate:ledger-stop"
+        ],
+        "harnessPhases": [
+          {
+            "name": "pan-driver",
+            "window": "measured",
+            "counted": true
+          },
+          {
+            "name": "ledger-stop",
+            "window": "measured-end",
+            "counted": true
+          },
+          {
+            "name": "frame-snapshot",
+            "window": "before-and-after",
+            "counted": false
+          }
+        ],
+        "ablationArm": "cdp-snapshots"
+      },
+      "phaseTotals": {
+        "chunkBakeMs": 0,
+        "chunkPruneMs": 0.5,
+        "saveBakeMs": 0,
+        "frameDrawMs": 145.1,
+        "simMs": 0,
+        "hudMs": 0
+      },
+      "phaseFrames": {
+        "chunkPrune": 0,
+        "saveBake": 0
+      },
+      "schedulerGaps": 118,
+      "schedulerOver50": 0,
+      "schedulerUncovered": 0,
+      "schedulerMaxMs": 16.8,
+      "schedulerP95Ms": 16.8,
+      "slowScheduler": [],
+      "maxLoafMs": 0,
+      "bakes": {
+        "visible": {
+          "visible": 1,
+          "total": 1,
+          "pending": 0,
+          "fogPending": 0
+        },
+        "all": {
+          "near": 7,
+          "far": 11,
+          "total": 18,
+          "peak": 32,
+          "bakes": 119,
+          "evictions": 91,
+          "lastBakeMs": 85.7,
+          "averageBakeMs": 11,
+          "lastDrawMs": 1.1
+        }
+      }
+    }
+  ],
+  "totals": {
+    "frames": 1015,
+    "longTasks": 0,
+    "maxLongTaskMs": 0,
+    "worstP95Ms": 23.6,
+    "worstDrawP95Ms": 6.3
+  },
+  "worldIdentical": true,
+  "saveBakeProbe": {
+    "wallMs": 441.6,
+    "measuredMs": 441.1,
+    "bytes": 2378260
+  },
+  "detailBudget": {
+    "rebuilds": 0,
+    "paintedFrames": 0,
+    "totalBuildMs": 0,
+    "buildMsMax": 0,
+    "maxRebuilds": 120,
+    "maxTotalBuildMs": 600
+  },
+  "gapBake": {
+    "maxMs": 0,
+    "lastMs": 0,
+    "count": 0,
+    "slices": 0,
+    "done": false,
+    "removed": true,
+    "reason": "detailCanvas is never cleared; full underlay was unreachable and deleted"
+  },
+  "startCamera": {
+    "tx": 88,
+    "ty": 88,
+    "chunkX": 2,
+    "chunkY": 2,
+    "zoom": 1,
+    "renderScale": 0.5,
+    "effectiveZoom": 2
+  },
+  "returnedCamera": {
+    "tx": 92,
+    "ty": 84,
+    "chunkX": 2,
+    "chunkY": 2,
+    "zoom": 0.475,
+    "renderScale": 0.5,
+    "effectiveZoom": 0.95
+  },
+  "fingerprintBefore": [
+    [
+      88,
+      88,
+      0.6201266646385193,
+      0.5246878862380981,
+      0.5863590240478516,
+      "forest",
+      0,
+      0
+    ],
+    [
+      180,
+      88,
+      0.8238116037066289,
+      0.5740215372946275,
+      0.5210386250309783,
+      "rock",
+      0,
+      0
+    ],
+    [
+      222,
+      88,
+      0.6762290790871748,
+      0.43724330016917506,
+      0.5587911169136986,
+      "meadow",
+      0,
+      0
+    ],
+    [
+      260,
+      88,
+      0.4591656834011454,
+      0.44352682038631974,
+      0.6383182447814137,
+      "forest",
+      0,
+      0
+    ],
+    [
+      222,
+      40,
+      0.5233419225060092,
+      0.4255346811140256,
+      0.6129165630924938,
+      "steppe",
+      0,
+      0
+    ],
+    [
+      222,
+      120,
+      0.5075552356625854,
+      0.45183994685724277,
+      0.6252424254000905,
+      "forest",
+      0.03168451830307051,
+      0
+    ],
+    [
+      300,
+      -60,
+      0.36755024014444493,
+      0.4081982239088794,
+      0.6565834849307903,
+      "steppe",
+      0,
+      0
+    ],
+    [
+      360,
+      -140,
+      0.33636429120918987,
+      0.40271085583339966,
+      0.6551083610633103,
+      "beach",
+      0,
+      0
+    ]
+  ],
+  "fingerprintAfter": [
+    [
+      88,
+      88,
+      0.6201266646385193,
+      0.5246878862380981,
+      0.5863590240478516,
+      "forest",
+      0,
+      0
+    ],
+    [
+      180,
+      88,
+      0.8238116037066289,
+      0.5740215372946275,
+      0.5210386250309783,
+      "rock",
+      0,
+      0
+    ],
+    [
+      222,
+      88,
+      0.6762290790871748,
+      0.43724330016917506,
+      0.5587911169136986,
+      "meadow",
+      0,
+      0
+    ],
+    [
+      260,
+      88,
+      0.4591656834011454,
+      0.44352682038631974,
+      0.6383182447814137,
+      "forest",
+      0,
+      0
+    ],
+    [
+      222,
+      40,
+      0.5233419225060092,
+      0.4255346811140256,
+      0.6129165630924938,
+      "steppe",
+      0,
+      0
+    ],
+    [
+      222,
+      120,
+      0.5075552356625854,
+      0.45183994685724277,
+      0.6252424254000905,
+      "forest",
+      0.03168451830307051,
+      0
+    ],
+    [
+      300,
+      -60,
+      0.36755024014444493,
+      0.4081982239088794,
+      0.6565834849307903,
+      "steppe",
+      0,
+      0
+    ],
+    [
+      360,
+      -140,
+      0.33636429120918987,
+      0.40271085583339966,
+      0.6551083610633103,
+      "beach",
+      0,
+      0
+    ]
+  ],
+  "boundaryContinuity": {
+    "maxima": {
+      "height": 0.009808331884841426,
+      "moisture": 0.015715196928257846,
+      "temperature": 0.004019199148711128
+    },
+    "rows": [
+      {
+        "label": "x176",
+        "height": 0.001311174761503331,
+        "moisture": 0.0068072368101257386,
+        "temperature": 0.0005125093791221724,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y176",
+        "height": 0.0014120239589154315,
+        "moisture": 0.000039066138680321494,
+        "temperature": 0.0004809091219838413,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d176",
+        "height": 0.004233516480892985,
+        "moisture": 0.001565271622516795,
+        "temperature": 0.004019199148711128,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x208",
+        "height": 0.000652696398637409,
+        "moisture": 0.00015459039525589358,
+        "temperature": 0.0001744959624747633,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y208",
+        "height": 0.0015312643011955451,
+        "moisture": 0.0003319724531429813,
+        "temperature": 0.0006289540686665873,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d208",
+        "height": 0.006087588662369803,
+        "moisture": 0.0005044018633079683,
+        "temperature": 0.0022837322858565434,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x240",
+        "height": 0.008169988101733083,
+        "moisture": 0.00016529066631387757,
+        "temperature": 0.003026893736561953,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y240",
+        "height": 0.0006707910172444875,
+        "moisture": 0.0014804087823686585,
+        "temperature": 0.00029301528941705346,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d240",
+        "height": 0.0013221445265092502,
+        "moisture": 0.0005958718983793965,
+        "temperature": 0.0004582626692035685,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x272",
+        "height": 0.00012364954840737852,
+        "moisture": 0.00017239628735904455,
+        "temperature": 0.00012862980618677522,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y272",
+        "height": 0.0002558418485671954,
+        "moisture": 0.0003871888519912381,
+        "temperature": 0.00012600309081522987,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d272",
+        "height": 0.0005878191832258128,
+        "moisture": 0.0006614856575656303,
+        "temperature": 0.0002819213288052236,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x304",
+        "height": 0.0009051551955894244,
+        "moisture": 0.00017597183969175756,
+        "temperature": 0.0002586065982304042,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y304",
+        "height": 0.0006621812261728977,
+        "moisture": 0.0019116990367799014,
+        "temperature": 0.000584973011812373,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d304",
+        "height": 0.0006432667351203847,
+        "moisture": 0.0006868387430541967,
+        "temperature": 0.00017176942869800982,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x336",
+        "height": 0.0003144203475448082,
+        "moisture": 0.007418903000148358,
+        "temperature": 0.00020830966906804083,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y336",
+        "height": 0.004493838639569758,
+        "moisture": 0.0031371434452230895,
+        "temperature": 0.0008905971713980554,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d336",
+        "height": 0.002408216242892003,
+        "moisture": 0.0006601741000397121,
+        "temperature": 0.001001568794404717,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x368",
+        "height": 0.001278202574471199,
+        "moisture": 0.00017289039289070107,
+        "temperature": 0.000393641317784188,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y368",
+        "height": 0.0006619692456141246,
+        "moisture": 0.0000668379176395062,
+        "temperature": 0.0004989577734537676,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d368",
+        "height": 0.0012638112784086886,
+        "moisture": 0.0005793663021583795,
+        "temperature": 0.0005800277251140074,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x400",
+        "height": 0.0005057075346116546,
+        "moisture": 0.0001664534444925092,
+        "temperature": 0.00009707931651758983,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y400",
+        "height": 0.0012772804220491096,
+        "moisture": 0.00007568762747622859,
+        "temperature": 0.0007384637394167726,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d400",
+        "height": 0.0027424607038663007,
+        "moisture": 0.0004729913701021493,
+        "temperature": 0.0011541908781372845,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x432",
+        "height": 0.00014466109513944225,
+        "moisture": 0.00015692101879993814,
+        "temperature": 0.00015284281151406454,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y432",
+        "height": 0.009808331884841426,
+        "moisture": 0.015715196928257846,
+        "temperature": 0.0029000269669082757,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d432",
+        "height": 0.0020359491709437405,
+        "moisture": 0.0003119477113453506,
+        "temperature": 0.0008967579575768214,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "x464",
+        "height": 0.00023026437364181973,
+        "moisture": 0.000131385062405176,
+        "temperature": 0.00018792226867714312,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "y464",
+        "height": 0.001734530145664659,
+        "moisture": 0.00004454680010573808,
+        "temperature": 0.00029834140953233224,
+        "biomeChanged": false,
+        "waterChanged": false
+      },
+      {
+        "label": "d464",
+        "height": 0.000992342648993949,
+        "moisture": 0.00015531416575931267,
+        "temperature": 0.0005099924381058996,
+        "biomeChanged": false,
+        "waterChanged": false
+      }
+    ],
+    "scanned": 1246,
+    "biomeChanges": 20,
+    "waterChanges": 2,
+    "biomeHeightMax": 0.017022801986007474,
+    "waterHeightMax": 0.015609010411832214,
+    "waterEdges": 1,
+    "waterEdgeHeightMax": 0.000259825150314863
+  },
+  "pageErrors": [],
+  "consoleErrors": [],
+  "landmarkStrip": {
+    "json": "game/artifacts/frontier-pan-zoom/landmark-pan-district.json",
+    "labels": [],
+    "initialAnchorsOnScreen": 1,
+    "stripMove": {
+      "before": {
+        "zoom": 0.475,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.95,
+        "camera": {
+          "x": 1867.8882944056168,
+          "y": 1797.328392665131
+        },
+        "paused": false,
+        "mapPanning": false,
+        "canvas": {
+          "width": 300,
+          "height": 279
+        },
+        "tier": "far"
+      },
+      "after": {
+        "zoom": 0.475,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.95,
+        "camera": {
+          "x": 1963.8882944056168,
+          "y": 1893.328392665131
+        },
+        "paused": false,
+        "mapPanning": true,
+        "canvas": {
+          "width": 300,
+          "height": 279
+        },
+        "tier": "far"
+      },
+      "centerBefore": {
+        "tx": 88,
+        "ty": 84,
+        "chunkX": 2,
+        "chunkY": 2,
+        "zoom": 0.475,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.95
+      },
+      "centerAfter": {
+        "tx": 92,
+        "ty": 89,
+        "chunkX": 2,
+        "chunkY": 2,
+        "zoom": 0.475,
+        "renderScale": 0.5,
+        "effectiveZoom": 0.95
+      }
+    },
+    "frames": [
+      {
+        "camera": {
+          "x": 1867.8882944056168,
+          "y": 1893.328392665131
+        },
+        "panning": true,
+        "identity": 1,
+        "anchorsOnScreen": 1,
+        "onScreenIds": [
+          "biome-21"
+        ],
+        "pixels": {
+          "sampled": 600,
+          "nonEmpty": 1,
+          "green": 0.882,
+          "colored": 0.998,
+          "meanLuma": 113,
+          "variance": 573.4
+        },
+        "file": "landmark-pan-district-1.png"
+      },
+      {
+        "camera": {
+          "x": 1771.8882944056168,
+          "y": 1893.328392665131
+        },
+        "panning": true,
+        "identity": 1,
+        "anchorsOnScreen": 1,
+        "onScreenIds": [
+          "biome-21"
+        ],
+        "pixels": {
+          "sampled": 600,
+          "nonEmpty": 1,
+          "green": 0.857,
+          "colored": 0.995,
+          "meanLuma": 121.8,
+          "variance": 565.8
+        },
+        "file": "landmark-pan-district-2.png"
+      },
+      {
+        "camera": {
+          "x": 1771.8882944056168,
+          "y": 1797.328392665131
+        },
+        "panning": true,
+        "identity": 1,
+        "anchorsOnScreen": 1,
+        "onScreenIds": [
+          "biome-21"
+        ],
+        "pixels": {
+          "sampled": 600,
+          "nonEmpty": 1,
+          "green": 0.84,
+          "colored": 0.983,
+          "meanLuma": 119,
+          "variance": 610.9
+        },
+        "file": "landmark-pan-district-3.png"
+      }
+    ]
+  },
+  "screenshots": [
+    "game/artifacts/frontier-pan-zoom/near-0.95-east.png",
+    "game/artifacts/frontier-pan-zoom/district-0.3-north.png",
+    "game/artifacts/frontier-pan-zoom/landscape-0.18-diagonal.png",
+    "game/artifacts/frontier-pan-zoom/near-rebake.png",
+    "game/artifacts/frontier-pan-zoom/returned.png",
+    "game/artifacts/frontier-pan-zoom/landmark-pan-district-1.png",
+    "game/artifacts/frontier-pan-zoom/landmark-pan-district-2.png",
+    "game/artifacts/frontier-pan-zoom/landmark-pan-district-3.png"
+  ]
+}
+=== Frontier pan/zoom low-end guard took 226.2s (exit 0) ===
+
+=== Desktop low-end player action gate ===
+DESKTOP_LOW_END_NEGATIVE_CONTROLS {"atBudgetAccepted":true,"underBudgetAccepted":true,"overP95Rejected":true,"overLongTasksRejected":true,"tooFewFramesRejected":true,"missingMetricsRejected":true,"overP95Failures":["action window frame p95 66.7 ms exceeds the 55 ms budget"],"overLongTasksFailures":["action window has 51 long tasks, exceeds the 50 long-task budget"]}
+Running the desktop low-end player playtest: 600x900 CSS px, DPR 2, 4x CPU throttle, software canvas, published default settings...
+[desktop-low 31.7s] realm started {"center":{"x":87.99999999999999,"y":87.99999999999999},"zoom":0.18,"renderScale":1,"device":"low","settled":true}
+[desktop-low 33.3s] zoom focus {"driftIn":0.02,"driftOut":0,"zoomIn":0.21041511647000785}
+[desktop-low 37.0s] zoom lod {"start":0.1810692390320278,"peak":0.2283043424806981,"blankIn":{"cells":256,"transparent":248,"opaque":8,"black":0,"white":0,"meanLuma":129.2},"blankOut":{"cells":256,"transparent":251,"opaque":5,"black":0,"white":0,"meanLuma":113.9}}
+[desktop-low 48.6s] settle wait east 8466ms queue=3, localGenerating=true, queued=3, generating=1 {"counts":{"not-generated":0,"queued":3,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":16,"partial-simulated":20,"unloading":0,"saved":0,"durable":5,"failed-recoverable":0},"metrics":{"generated":41,"updates":370,"requests":45,"durableHits":0},"bakes":{"visible":5,"total":5,"pending":0,"fogPending":0},"workersDisabled":false}
+[desktop-low 56.4s] leg east {"center":{"x":376.88888888888886,"y":87.99999999999994},"moved":289,"settled":true,"settleMs":13599,"durable":9,"blank":{"cells":256,"transparent":68,"opaque":188,"black":0,"white":0,"meanLuma":64.6},"midBlank":[{"press":7,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":69.2},{"press":14,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":26,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7}]}
+[desktop-low 63.5s] leg north {"center":{"x":376.88888888888886,"y":-134.22222222222226},"moved":222,"settled":true,"settleMs":2673,"durable":32,"blank":{"cells":256,"transparent":60,"opaque":196,"black":0,"white":0,"meanLuma":69.8},"midBlank":[{"press":6,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.9},{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8},{"press":17,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.9},{"press":20,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.9}]}
+[desktop-low 71.1s] leg west {"center":{"x":-134.22222222222226,"y":-134.22222222222226},"moved":511,"settled":true,"settleMs":2795,"durable":32,"blank":{"cells":256,"transparent":60,"opaque":196,"black":0,"white":0,"meanLuma":58.7},"midBlank":[{"press":12,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.6},{"press":24,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":37,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8},{"press":46,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7}]}
+[desktop-low 79.7s] leg south {"center":{"x":-134.22222222222226,"y":310.2222222222222},"moved":444,"settled":true,"settleMs":2812,"durable":32,"blank":{"cells":256,"transparent":73,"opaque":183,"black":0,"white":0,"meanLuma":50.1},"midBlank":[{"press":11,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8},{"press":21,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.7},{"press":33,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8},{"press":40,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":12.8}]}
+[desktop-low 85.2s] retrace {"before":{"x":-134.22222222222226,"y":310.2222222222222},"after":{"x":-134.22222222222226,"y":199.11111111111106},"movedTiles":111.11111111111111,"durableHitsBefore":0,"durableHitsAfter":2,"settled":true,"midBlank":[{"press":5,"cells":256,"transparent":4,"opaque":252,"black":0,"white":0,"meanLuma":52.7},{"press":10,"cells":256,"transparent":0,"opaque":256,"black":0,"white":0,"meanLuma":18.1}],"blank":{"cells":256,"transparent":31,"opaque":225,"black":0,"white":0,"meanLuma":52}}
+[desktop-low 99.3s] settle wait after-local-jump 8049ms settled {"counts":{"not-generated":0,"queued":0,"generating":0,"generated":0,"loading":0,"loaded":0,"active-simulated":3,"partial-simulated":33,"unloading":0,"saved":0,"durable":124,"failed-recoverable":0},"metrics":{"generated":208,"updates":804,"requests":210,"durableHits":2},"bakes":{"visible":2,"total":2,"pending":0,"fogPending":0},"workersDisabled":false}
+[desktop-low 125.2s] settle wait after-home-key 8172ms localGenerating=true, generating=1 {"counts":{"not-generated":0,"queued":0,"generating":1,"generated":0,"loading":0,"loaded":0,"active-simulated":0,"partial-simulated":37,"unloading":0,"saved":0,"durable":122,"failed-recoverable":0},"metrics":{"generated":245,"updates":1028,"requests":262,"durableHits":16},"bakes":{"visible":0,"total":0,"pending":0,"fogPending":0},"workersDisabled":false}
+RESULT {
+  "ok": true,
+  "scenario": "desktop-low",
+  "failures": [],
+  "frames": 4971,
+  "frameP95": 33.39999999999418,
+  "frameMax": 349.90000000000873,
+  "longTasks": 6,
+  "zoomIn": 0.016,
+  "zoomOut": 0.001,
+  "zoomLodFrames": 62,
+  "legs": [
+    {
+      "name": "east",
+      "movedTiles": 289,
+      "center": {
+        "x": 376.88888888888886,
+        "y": 87.99999999999994
+      }
+    },
+    {
+      "name": "north",
+      "movedTiles": 222,
+      "center": {
+        "x": 376.88888888888886,
+        "y": -134.22222222222226
+      }
+    },
+    {
+      "name": "west",
+      "movedTiles": 511,
+      "center": {
+        "x": -134.22222222222226,
+        "y": -134.22222222222226
+      }
+    },
+    {
+      "name": "south",
+      "movedTiles": 444,
+      "center": {
+        "x": -134.22222222222226,
+        "y": 310.2222222222222
+      }
+    }
+  ],
+  "flicker": {
+    "samples": 32,
+    "black": 0,
+    "white": 0,
+    "minOpaque": 5
+  },
+  "failure": null,
+  "metrics": {
+    "generated": 246,
+    "unloaded": 226,
+    "durableWrites": 226,
+    "durableHits": 16
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}
+DESKTOP_LOW_END_GATE_RESULT {"ok":true,"commit":"93c60edd29a49a81941efc686a9311542bf52588","frames":4971,"frameP95Ms":33.39999999999418,"longTasks":6,"budget":{"p95Ms":55,"longTasks":50},"settings":{"renderScale":1,"effectiveRenderScale":1,"frameLimit":60,"forestPerformance":false},"negativeControls":{"overP95Rejected":true,"overLongTasksRejected":true},"failures":[]}
+Desktop low-end gate PASS: 4971 frames, p95 33.39999999999418 ms, 6 long tasks (budget 55 ms / 50); /home/runner/work/ulmweb/ulmweb/artifacts/desktop-low-end-gate.json
+=== Desktop low-end player action gate took 128s (exit 0) ===
+
+=== Chunk persistence real-browser lifecycle proof ===
+[6.2s] realm founded {"worldId":"w1-204-t4-g2-176x176-4947d01a","chunks":36,"limits":{"maxChunks":12288,"maxExploredChunks":8192}}
+[109.3s] playthrough 103.0s {"treeTile":"100:52","treeFellClicks":2,"plantTarget":"100:52","geologyTile":"20:20","mineClicks":11,"waterTile":"116:24","tentId":"e5o-1l","townHallId":"e5o-1m","newSeat":"Northgate","farmId":"e5o-1n","biomeRegion":"biome-10","biomeSurvey":2,"elkPop":3,"specialBiome":"special-biome-6"}
+[114.2s] frontier discovery + road 4.9s {"frontierChunks":9,"explored":5351,"road":"426:42"}
+[118.0s] unload autosave after leaving chunk 3.8s {"landed":true,"waitedMs":2418,"outsideView":true,"indexHashMatched":true,"revision":[60,327]}
+[124.0s] flow (a) save + immediate reload 6.1s {"chunks":44,"restored":44,"digestSame":true}
+[199.3s] flow (b) chunk out of view + unload save + reload 75.3s {"landed":true,"waitedMs":2895,"outsideView":true,"indexHashMatched":true,"restored":58,"roadChunk":{"stateBefore":"partial-simulated","residentBefore":true,"stateAtSave":"partial-simulated","residentAtSave":true,"outsideViewAtSave":true}}
+[267.0s] flow (c) full browser context close + reopen 67.7s {"localSaveLanded":true,"pagehideLanded":true,"reconciledMs":14,"road":"87:86","restored":58}
+[340.2s] flow (d) multi-chunk edits + reload 73.2s {"chunks":["11,2","12,2","11,3","12,3"],"roads":4,"restored":58}
+[405.3s] mass leg 1 {"key":"d","count":32,"center":{"x":444,"y":88},"frontierChunks":29,"worldChunks":62,"settled":true}
+[408.7s] mass leg 2 {"key":"s","count":42,"center":{"x":444,"y":555},"frontierChunks":57,"worldChunks":90,"settled":true}
+[413.4s] mass leg 3 {"key":"a","count":68,"center":{"x":-312,"y":555},"frontierChunks":81,"worldChunks":114,"settled":true}
+[417.7s] mass leg 4 {"key":"w","count":56,"center":{"x":-312,"y":-67},"frontierChunks":121,"worldChunks":154,"settled":true}
+[425.5s] mass leg 5 {"key":"d","count":64,"center":{"x":400,"y":-67},"frontierChunks":165,"worldChunks":198,"settled":true}
+[434.9s] flow (e) reload terrain snapshot {"view":{"centerX":400,"centerY":-67},"aimed":true,"aim":{"centerX":400,"centerY":-67},"visibleKeys":12,"checks":12,"world":{"w":176,"h":176}}
+[434.9s] flow (e) many chunks + reload + resave 94.7s {"indexChunks":198,"frontierChunks":165,"restored":198,"evictions":152,"evictedRoadChunks":6,"resaveSkipped":true,"revision":1133}
+[445.5s] flow (f) corrupt/legacy/missing recovery + repair 10.6s {"corruptKey":"-1,-2","legacyKey":"-1,-3","missingKeys":["-2,-2","0,-2"],"restoredAfterFault":195,"restoredAfterRepair":198,"finalClean":true}
+[450.3s] flow (g) baseline saved {"revision":1137,"count":198,"crashRoad":{"x":90,"y":87,"key":"90:87","chunkKey":"2,2","type":"dirt"}}
+[450.5s] flow (g) staged before crash {"revision":1138,"keys":["7,-3","9,-3","6,-2","1,0"],"journal":1,"staging":4}
+[464.2s] flow (g) reopened after crash {"journal":1,"staging":4,"metaRevision":1137,"localTick":1137}
+[466.4s] flow (g) continued CONTINUE · Chunk Lifecycle Keeper
+[466.8s] flow (g) restore {"ok":true,"worldId":"w1-204-t4-g2-176x176-4947d01a","driver":"indexeddb","chunks":198,"restored":198,"missing":0,"corrupt":0,"stale":0,"staleGenerator":0,"duplicates":0,"matchedCommit":true}
+[473.1s] flow (g) crash mid-save + restart + repair 27.6s {"baselineRevision":1137,"recoveredRevision":1137,"stagedKeys":4,"clean":true,"restored":198,"crashRoadSurvived":false,"finalClean":true}
+[559.3s] flow (h) legacy finite-world migration + new land 86.2s {"legacyWorldId":"w1-204-t4-g1-176x176-4947d01a","sourceTerrainVersion":4,"loadedChunks":198,"reloadedChunks":216,"outerChunks":93,"terrainUnchanged":true,"storeClean":true}
+[559.5s] page errors []
+[559.5s] console errors []
+[559.5s] RESULT PASS {"failures":0,"phases":11}
+Chunk persistence lifecycle proof PASSED: {"version":"3.131.0","commit":"93c60edd29a49a81941efc686a9311542bf52588","live":false,"chunks":198,"screenshots":6,"proof":"/home/runner/work/ulmweb/ulmweb/game/artifacts/chunk-persistence-lifecycle/proof/proof.json"}
+=== Chunk persistence real-browser lifecycle proof took 560.1s (exit 0) ===
+
+=== Tabletop Atlas WebGL finish proof ===
+Tabletop Atlas WebGL proof: {"surface":{"hasSurface":true,"name":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"},"on":{"mode":"webgl","setting":true,"chrome":{"visible":true,"title":"THE TABLETOP ATLAS","realm":"RAVENHALL","legendRows":6},"stats":{"builds":1,"draws":65,"plateDraws":61,"width":704,"height":704},"layer":null},"off":{"chrome":{"visible":false,"title":"THE TABLETOP ATLAS","realm":"RAVENHALL","legendRows":6},"stats":{"builds":1,"draws":67,"plateDraws":63,"width":704,"height":704},"plateDrawsDelta":0,"layer":null}}
+=== Tabletop Atlas WebGL finish proof took 107.8s (exit 0) ===
+
+=== Selected-card reveal desktop + mobile proof ===
+{"ok":true,"desktop":{"selected":"card-1","panel":{"top":117,"bottom":848},"card":{"top":555.140625,"bottom":840.140625},"panelScroll":208,"pageScroll":0,"viewport":900},"scrolled":{"selected":"card-3","panel":{"top":117,"bottom":848},"card":{"top":763.140625,"bottom":1026.140625},"panelScroll":0,"pageScroll":0,"viewport":900},"mobile":{"selected":"card-4","panel":{"top":894.6875,"bottom":1903.609375},"card":{"top":1532.609375,"bottom":1705.609375},"panelScroll":0,"pageScroll":0,"viewport":844}}
+=== Selected-card reveal desktop + mobile proof took 16.7s (exit 0) ===
+
+=== Living-world ambience real-gesture proof ===
+AUDIO BIOME {"initial":"1.2.23.1.005","target":{"x":82,"y":66,"profileId":"1.2.23.1.040","bed":"dry-grass","checked":1},"sampled":"1.2.23.1.040"}
+AMBIENCE AUDIO PROOF {"contexts":{"count":2,"states":["running","running"],"currents":[4.080907029478458,4.080907029478458]},"forestRms":0.003797,"soundtrackRms":0.010938,"biome":{"from":"1.2.23.1.005","to":"1.2.23.1.040","mix":{"forest":0.39811046545280415,"tide":0,"realm":0.4916}},"tide":{"before":0.00319,"after":0.007037,"mix":{"forest":0.39811046545280415,"tide":0.8068000000000001,"realm":0.4916}},"realm":{"wild":{"forest":0.44468084355609705,"tide":0,"realm":0},"home":{"forest":0.44468084355609705,"tide":0.31120000000000003,"realm":0.8195999999999999}},"persistedVolume":0.65,"warnings":0}
+=== Living-world ambience real-gesture proof took 38.6s (exit 0) ===
+
+=== Grove Atelier desktop + 390px mobile proof ===
+desktop early open 4x open: {"elapsedMs":291,"longestTaskMs":66,"longTaskCount":1,"panelCompleteAtClick":false,"cardsAtClick":23,"label":"desktop early open","bounds":{"elapsedMs":1200,"longestTaskMs":600}}
+desktop after-settle open 4x open: {"elapsedMs":244,"longestTaskMs":64,"longTaskCount":2,"panelCompleteAtClick":true,"cardsAtClick":60,"label":"desktop after-settle open","bounds":{"elapsedMs":1200,"longestTaskMs":600}}
+mobile 390 early open 4x open: {"elapsedMs":197,"longestTaskMs":55,"longTaskCount":1,"panelCompleteAtClick":false,"cardsAtClick":30,"label":"mobile 390 early open","bounds":{"elapsedMs":1200,"longestTaskMs":600}}
+mobile 390 after-settle open 4x open: {"elapsedMs":203,"longestTaskMs":56,"longTaskCount":1,"panelCompleteAtClick":true,"cardsAtClick":60,"label":"mobile 390 after-settle open","bounds":{"elapsedMs":1200,"longestTaskMs":600}}
+Grove Atelier passed: {
+  "code": "0CGNWM3-OAKXX",
+  "silhouette": "Grand Oak",
+  "plantStatus": "3 Birch saplings planted at 55, 8 · site fit 85%. Kept in your grove ledger as The Hollow Canopy. Tended in Explore → Woodland by the same tree register.",
+  "open": {
+    "bounds": {
+      "elapsedMs": 1200,
+      "longestTaskMs": 600
+    },
+    "desktopEarly": {
+      "elapsedMs": 291,
+      "longestTaskMs": 66,
+      "longTaskCount": 1,
+      "panelCompleteAtClick": false,
+      "cardsAtClick": 23,
+      "label": "desktop early open",
+      "bounds": {
+        "elapsedMs": 1200,
+        "longestTaskMs": 600
+      },
+      "composition": {
+        "grafts": 1,
+        "expectedGrafts": 1,
+        "companions": 2,
+        "expectedCompanions": 2,
+        "branches": 50,
+        "clusters": 71,
+        "topologyHash": 1128133866
+      }
+    },
+    "desktopAfterSettle": {
+      "elapsedMs": 244,
+      "longestTaskMs": 64,
+      "longTaskCount": 2,
+      "panelCompleteAtClick": true,
+      "cardsAtClick": 60,
+      "label": "desktop after-settle open",
+      "bounds": {
+        "elapsedMs": 1200,
+        "longestTaskMs": 600
+      },
+      "composition": {
+        "grafts": 1,
+        "expectedGrafts": 1,
+        "companions": 2,
+        "expectedCompanions": 2,
+        "branches": 50,
+        "clusters": 71,
+        "topologyHash": 1128133866
+      }
+    },
+    "mobileEarly": {
+      "elapsedMs": 197,
+      "longestTaskMs": 55,
+      "longTaskCount": 1,
+      "panelCompleteAtClick": false,
+      "cardsAtClick": 30,
+      "label": "mobile 390 early open",
+      "bounds": {
+        "elapsedMs": 1200,
+        "longestTaskMs": 600
+      },
+      "composition": {
+        "grafts": 1,
+        "expectedGrafts": 1,
+        "companions": 2,
+        "expectedCompanions": 2,
+        "branches": 50,
+        "clusters": 71,
+        "topologyHash": 1128133866
+      }
+    },
+    "mobileAfterSettle": {
+      "elapsedMs": 203,
+      "longestTaskMs": 56,
+      "longTaskCount": 1,
+      "panelCompleteAtClick": true,
+      "cardsAtClick": 60,
+      "label": "mobile 390 after-settle open",
+      "bounds": {
+        "elapsedMs": 1200,
+        "longestTaskMs": 600
+      },
+      "composition": {
+        "grafts": 1,
+        "expectedGrafts": 1,
+        "companions": 2,
+        "expectedCompanions": 2,
+        "branches": 50,
+        "clusters": 71,
+        "topologyHash": 1128133866
+      }
+    }
+  },
+  "desktop": {
+    "width": 702,
+    "height": 395,
+    "cssWidth": 701,
+    "cssHeight": 395
+  },
+  "mobile": {
+    "width": 311,
+    "height": 175,
+    "cssWidth": 311,
+    "cssHeight": 174
+  }
+}
+=== Grove Atelier desktop + 390px mobile proof took 86.1s (exit 0) ===
+
+Browser E2E proof times, slowest first (total 1307s):
+- Chunk persistence real-browser lifecycle proof: 560.1s
+- Frontier pan/zoom low-end guard: 226.2s
+- Desktop low-end player action gate: 128s
+- Browser gameplay smoke: 124.3s
+- Tabletop Atlas WebGL finish proof: 107.8s
+- Grove Atelier desktop + 390px mobile proof: 86.1s
+- Living-world ambience real-gesture proof: 38.6s
+- Rare landmark visible-bake guard: 19.8s
+- Selected-card reveal desktop + mobile proof: 16.7s
+
+Browser E2E passed: gameplay smoke, rare-landmark visible-bake guard, frontier pan/zoom low-end guard and the visual proofs.
