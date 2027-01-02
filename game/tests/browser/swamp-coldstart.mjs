@@ -367,11 +367,14 @@ if (process.env.GITHUB_STEP_SUMMARY) {
 
 // A child that fails prints its own reasons before it exits. Carry those lines
 // into this report: "harness exited 1" alone says nothing about what broke.
+// When the child dies before it can print the header (a crashed browser, a
+// timeout, an uncaught error), the tail of its stderr is the only evidence
+// there is, so carry that instead of an empty list (PASS 2351).
 function harnessReasons(run) {
     const lines = String(run.stderr || "").split("\n");
     const start = lines.findIndex((line) => line.includes("LOW-END PERFORMANCE AUDIT FAILED"));
-    if (start < 0) return [];
-    return lines.slice(start + 1).map((line) => line.trim()).filter(Boolean);
+    if (start >= 0) return lines.slice(start + 1).map((line) => line.trim()).filter(Boolean);
+    return lines.map((line) => line.trim()).filter(Boolean).slice(-4);
 }
 
 const failures = [];
