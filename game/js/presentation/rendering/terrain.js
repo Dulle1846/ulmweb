@@ -3883,6 +3883,21 @@ function drawGroundInk(ctx, zoom, cam, canvas, cursor = null, deadline = Infinit
     return true;
 }
 
+// Read the compact, generated biome identity map used by the atlas. This
+// makes the illustration pass follow the actual biome regions rather than
+// guessing a climate from one height/moisture threshold.
+function illustratedBiomeAt(x, y, height, moisture, temperature, sea) {
+    const map = state.biomeIndexMap;
+    if (map?.ids?.length && map.width > 0 && map.height > 0) {
+        const stride = Math.max(1, Number(map.stride) || 4);
+        const column = Math.max(0, Math.min(map.width - 1, Math.floor(x / stride)));
+        const row = Math.max(0, Math.min(map.height - 1, Math.floor(y / stride)));
+        const key = BIOME_MAP_ORDER[map.ids[row * map.width + column]];
+        if (key) return key;
+    }
+    return mapPigmentMaterial(height, moisture, temperature, sea);
+}
+
 // Close-up pen work on the meadow. Three short curved blades per sampled tile
 // give the green wash an authored hand-drawn texture; occasional flowers and
 // stones break up the lattice. Everything is deterministic and only drawn in
@@ -4009,8 +4024,9 @@ function drawGroundGrain(ctx, zoom, cam, canvas, cursor = null, deadline = Infin
             const py = y * cellPx - cam.y;
 
             if (lodZoom >= 0.85) {
-                const material = mapPigmentMaterial(h, m, temp, sea);
-                drawMapPigment(ctx, px, py, cellPx, seed, material, lodZoom);
+                const material = illustratedBiomeAt(x, y, h, m, temp, sea);
+                drawMapPigment(ctx, px, py, cellPx, seed, material, lodZoom,
+                    Number.isInteger(Number(season?.season)) ? Number(season.season) : Number(state.seasonIndex) || 1);
                 if (h >= sea) drawGroundPen(ctx, px, py, cellPx, a, b, m, temp, season);
             }
         }
