@@ -9,6 +9,7 @@ import { waterDetailVisibleForCell } from './water-detail.js';
 import { isLowEndPan, isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
 import { drawTabletopStripFinish } from './tabletop-finish.js';
 import { drawIllustratedGround } from './illustrated-ground.js';
+import { drawIllustratedTreeFinish } from './illustrated-ground.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, isExploredAt, worldWidth, worldHeight } from '../../world/world.js';
@@ -4235,7 +4236,7 @@ function drawBareCrown(ctx, px, py, s, sway, seed, foliage, ink = "#6b5138", sca
 // ellipse is filled, so reusing it avoids one allocation per canopy pool.
 const treeShadowScratch = { reach: 0, offsetX: 0, offsetY: 0, radiusX: 0, radiusY: 0, angle: 0, alpha: 0 };
 
-function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, dayOfYear, climateKey = "temperate", shore = null, stand = null, sun = null, sizeScale = 1, light = null) {
+function drawTreeBase(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, dayOfYear, climateKey = "temperate", shore = null, stand = null, sun = null, sizeScale = 1, light = null) {
     const s = cellPx / 48 * Math.max(0.6, Math.min(1.6, Number(sizeScale) || 1));
     const treeForm = stand?.forest ? forestTreeForm(stand, s2) : null;
     const species = stand?.forest ? pickSpecies(stand, s3 ?? s2) : "oak";
@@ -4303,6 +4304,12 @@ function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, d
     }
     drawBroadleaf(ctx, px, py, s, sway, tick, s2, dayOfYear, Math.floor(s3 * 4) % 4, species, climateKey, ageScale, stand, treeForm);
     drawTemperateStructure(ctx, px, py, s, s2, stand, zoom);
+}
+
+
+function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, dayOfYear, climateKey = "temperate", shore = null, stand = null, sun = null, sizeScale = 1, light = null) {
+    drawTreeBase(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, dayOfYear, climateKey, shore, stand, sun, sizeScale, light);
+    drawIllustratedTreeFinish(ctx, px, py, cellPx, s1, s2, s3, zoom, stand);
 }
 
 // Lianas and epiphytes are structure, not a separate ground texture. At close
