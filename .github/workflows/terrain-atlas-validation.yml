@@ -1,0 +1,62 @@
+name: Terrain atlas rebuild validation
+
+on:
+  push:
+    branches:
+      - art/illustrated-atlas-rebuild
+    paths:
+      - ".github/workflows/terrain-atlas-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terrain-atlas-validation-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  full-validation:
+    name: Full game suite and illustrated terrain references
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up browser test dependencies
+        uses: ./.github/actions/setup-game-e2e
+      - name: Run full game tests and syntax checks
+        working-directory: game
+        run: npm test
+      - name: Verify release evidence and documentation
+        working-directory: game
+        run: npm run verify:evidence
+      - name: Terrain renderer reference
+        working-directory: game
+        run: npm run test:terrain-reference
+      - name: Player camera and zoom references
+        working-directory: game
+        run: npm run test:player-reference
+      - name: Seasonal biome identity references
+        working-directory: game
+        run: npm run test:biome-identity-seasons
+      - name: Full-year seasonal rendering
+        working-directory: game
+        run: npm run test:season-year
+      - name: Climate visual matrix
+        working-directory: game
+        run: npm run test:climate-reference
+      - name: Desert terrain reference
+        working-directory: game
+        run: npm run test:desert-reference
+      - name: Tundra terrain reference
+        working-directory: game
+        run: npm run test:tundra-reference
+      - name: Forest terrain reference
+        working-directory: game
+        run: npm run test:forest-reference
+      - name: Savanna terrain reference
+        working-directory: game
+        run: npm run test:savanna-reference
+      - name: Tropical terrain reference
+        working-directory: game
+        run: npm run test:tropical-reference
