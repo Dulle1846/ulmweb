@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { drawIllustratedGround, drawIllustratedTreeFinish, illustratedGroundProfile } from "../js/presentation/rendering/illustrated-ground.js";
+import { drawIllustratedGround, drawIllustratedTreeFinish, drawIllustratedRockFinish, illustratedGroundProfile } from "../js/presentation/rendering/illustrated-ground.js";
 
 test("illustrated ground profile is deterministic for a world tile", () => {
     const first = illustratedGroundProfile(123456, 0.72, 0.61, { season: 1, snowCover: 0 });
@@ -38,5 +38,17 @@ test("illustrated tree finish is deterministic and respects the close-detail LOD
     }, { set(target, key, value) { target[key] = value; return true; } });
     assert.equal(drawIllustratedTreeFinish(ctx, 40, 50, 48, 0.21, 0.43, 0.82, 1.2, { forest: true }), true);
     assert.equal(drawIllustratedTreeFinish(ctx, 40, 50, 12, 0.21, 0.43, 0.82, 1.2, { forest: true }), false);
+    assert.equal(calls.filter(call => call === "save").length, calls.filter(call => call === "restore").length);
+});
+
+
+test("illustrated rock finish adds bounded details only at readable zoom", () => {
+    const calls = [];
+    const ctx = new Proxy({
+        save() { calls.push("save"); }, restore() { calls.push("restore"); },
+        beginPath() {}, moveTo() {}, lineTo() {}, quadraticCurveTo() {}, stroke() {}, ellipse() {}, fill() {},
+    }, { set(target, key, value) { target[key] = value; return true; } });
+    assert.equal(drawIllustratedRockFinish(ctx, 40, 50, 48, 1.1, false, 321), true);
+    assert.equal(drawIllustratedRockFinish(ctx, 40, 50, 48, 0.3, false, 321), false);
     assert.equal(calls.filter(call => call === "save").length, calls.filter(call => call === "restore").length);
 });
