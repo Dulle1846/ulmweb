@@ -9,6 +9,7 @@ on:
       - ".github/workflows/terrain-atlas-validation.yml"
       - "game/js/presentation/rendering/**"
       - "game/tests/rendering/**"
+      - "game/scripts/stage-runtime-evidence.mjs"
 
 permissions:
   contents: write
@@ -27,28 +28,27 @@ jobs:
         uses: actions/checkout@v4
       - name: Set up browser test dependencies
         uses: ./.github/actions/setup-game-e2e
+      - name: Regenerate specification audit for this exact source tree
+        working-directory: game
+        run: npm run spec:audit
       - name: Refresh exact live-capture staging marker
         working-directory: game
         run: node scripts/stage-runtime-evidence.mjs
-      - name: Commit the staged runtime fingerprint
+      - name: Commit generated audit and staged runtime fingerprint
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add artifacts/player-session-final/summary.json
+          git add game/docs/SPEC_COVERAGE_AUDIT.md game/docs/spec-coverage.json game/js/generated/spec-coverage.js artifacts/player-session-final/summary.json
           if git diff --cached --quiet; then
-            echo "Staging fingerprint is already current."
+            echo "Generated audit and staging fingerprint are already current."
             exit 0
           fi
           git commit -m "Stage illustrated atlas runtime for live verification"
           git push origin "$GITHUB_REF_NAME"
-      - name: Run game tests and syntax checks except live-deployment evidence
+      - name: Run full game test suite and syntax checks
         working-directory: game
-        shell: bash
-        run: |
-          mapfile -d '' tests < <(find tests -name '*.test.js' ! -path 'tests/release/evidence-index.test.js' -print0)
-          node --test --test-concurrency=2 "${tests[@]}"
-          node scripts/check-syntax.js
+        run: npm test
       - name: Verify the exact staged runtime fingerprint
         working-directory: game
         run: npm run verify:evidence
