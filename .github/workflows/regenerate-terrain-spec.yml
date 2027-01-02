@@ -6,6 +6,8 @@ on:
       - art/illustrated-terrain-paintwork
     paths:
       - ".github/workflows/regenerate-terrain-spec.yml"
+      - "game/js/presentation/rendering/terrain.js"
+      - "game/docs/TERRAIN_ART_CHECKLIST.md"
 
 permissions:
   contents: write
