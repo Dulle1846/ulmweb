@@ -8,6 +8,7 @@ import { state } from '../../core/state.js';
 import { waterDetailVisibleForCell } from './water-detail.js';
 import { isLowEndPan, isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
 import { drawTabletopStripFinish } from './tabletop-finish.js';
+import { drawIllustratedTreeSprite, illustratedTreeAssetRevision } from './illustrated-tree-sprites.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, isExploredAt, worldWidth, worldHeight } from '../../world/world.js';
@@ -1135,7 +1136,7 @@ function detailWorldKey() {
 
 const contentKeyCache = {
     world: '', day: NaN, hour: NaN, explored: NaN, frontier: NaN, terrain: NaN,
-    roads: NaN, buildings: NaN, year: NaN, value: '',
+    roads: NaN, buildings: NaN, year: NaN, spriteRevision: NaN, value: '',
 };
 function detailContentKey() {
     if (frozenDetailKey !== null) return frozenDetailKey;
@@ -1168,14 +1169,17 @@ function detailContentKey() {
     const roads = Number(state.roads?.revision) || 0;
     const buildings = Number(state.buildingCollisionVersion) || 0;
     const year = Math.max(1, Math.floor(Number(state.year) || 1));
+    const spriteRevision = illustratedTreeAssetRevision();
     const cache = contentKeyCache;
     if (cache.world === world && cache.day === dayKey && cache.hour === hourKey
         && cache.explored === explored && cache.frontier === frontier
         && cache.terrain === terrain && cache.roads === roads
-        && cache.buildings === buildings && cache.year === year) return cache.value;
+        && cache.buildings === buildings && cache.year === year
+        && cache.spriteRevision === spriteRevision) return cache.value;
     cache.world = world; cache.day = dayKey; cache.hour = hourKey;
     cache.explored = explored; cache.frontier = frontier; cache.terrain = terrain;
     cache.roads = roads; cache.buildings = buildings; cache.year = year;
+    cache.spriteRevision = spriteRevision;
     cache.value = [
         world,
         dayKey,
@@ -1201,6 +1205,10 @@ function detailContentKey() {
         // array length rebuilt the whole raster many times per second on a
         // low-end device. Buildings and roads already bump their own revisions.
         year,
+        // Local illustrated sprites load asynchronously. Their revision is a
+        // raster input, so the first successful decode replaces the procedural
+        // fallback in the next staged detail bake without a manual refresh.
+        spriteRevision,
     ].join("|");
     return cache.value;
 }
@@ -4281,6 +4289,9 @@ function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, d
     // dominant tree, not a decorative substitute. Its species controls the
     // silhouette, needle colour, autumn behaviour and timber identity.
     if (speciesDefinition.conifer) {
+        if (zoom >= 0.72 && drawIllustratedTreeSprite(ctx, {
+            species, px, py, size: s, ageScale, dayOfYear, seed: s2,
+        })) return;
         drawConifer(ctx, px, py, s, sway, s2, dayOfYear, climateKey, ageScale, species, stand, treeForm);
         return;
     }
@@ -4288,12 +4299,22 @@ function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, d
     // spruce or pine. This remains a landscape accent, never an intrusion into
     // a mapped oakwood or beechwood.
     const coniferChance = stand?.forest ? 0 : (temp < 0.4 ? 0.85 : temp < 0.54 ? 0.24 : 0);
-    if (s3 < coniferChance) { drawConifer(ctx, px, py, s, sway, s2, dayOfYear, climateKey, ageScale, "spruce", null, treeForm); return; }
+    if (s3 < coniferChance) {
+        if (zoom >= 0.72 && drawIllustratedTreeSprite(ctx, {
+            species: "spruce", px, py, size: s, ageScale, dayOfYear, seed: s2,
+        })) return;
+        drawConifer(ctx, px, py, s, sway, s2, dayOfYear, climateKey, ageScale, "spruce", null, treeForm);
+        return;
+    }
     if (!stand?.forest && temp > 0.68 && moisture < 0.45) { drawPalm(ctx, px, py, s, sway, s2); return; }
     if (stand?.disturbance === 'burned' && s3 < 0.3) { drawSnag(ctx, px, py, s, sway, s2, true); return; }
     if (!stand?.forest && moisture > 0.76 && temp > 0.5 && s1 > 0.9) { drawDeadTree(ctx, px, py, s, sway); return; }
     if (stand?.disturbance === 'diseased' && s3 > 0.78) { drawSnag(ctx, px, py, s, sway, s2, false); return; }
 
+    if ((species === 'oak' || species === 'willow') && zoom >= 0.72
+        && drawIllustratedTreeSprite(ctx, {
+            species, px, py, size: s, ageScale, dayOfYear, seed: s2,
+        })) return;
     if (species === 'birch') {
         drawBirch(ctx, px, py, s, sway, s2, dayOfYear, climateKey, ageScale, treeForm, stand);
         drawTemperateStructure(ctx, px, py, s, s2, stand, zoom);
