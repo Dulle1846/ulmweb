@@ -6,6 +6,7 @@ import { hasResourcesFor } from "../systems/resources.js";
 import { MANAGEMENT_TABS } from "./management-tabs.js";
 import { getGovernmentSnapshot, GOVERNMENT_FORMS, GOVERNMENT_POLICIES, SUCCESSION_LAWS, setGovernmentForm, setTaxRate, setSuccessionLaw, enactPolicy } from "../systems/government.js";
 import { getPoliticalSnapshot } from "../systems/politics.js";
+import { getActiveEdicts, getEdictModifiers } from "../systems/edicts.js";
 import { getCourtSnapshot, appointMinister, dismissMinister, addressFactionDemand } from "../systems/court.js";
 import { getAdvisorSnapshot, appointRoyalAdvisor, resolveAdvisorAdvice } from "../systems/advisor.js";
 import { getNobilitySnapshot, grantNobleCharter, callNobleLevy } from "../systems/nobility.js";
@@ -1026,7 +1027,15 @@ function politicsParts(){
 function politics(prepared=null){
  const p=prepared?.p||getPoliticalSnapshot(),court=prepared?.court||getCourtSnapshot(),f=Object.entries(p.factions).map(([k,v])=>meter(k,v)).join(""),policies=Object.entries(GOVERNMENT_POLICIES).map(([id,x])=>'<article class="command-policy"><div><strong>'+esc(x.label)+'</strong><p>'+esc(x.description)+'</p></div><button data-command="policy" data-value="'+id+'">ENACT</button></article>').join("");
  const petition=court.demand?'<p class="command-note"><strong>COURT PETITION</strong><br>'+esc(court.demand.factionLabel)+' asks: '+esc(court.demand.title)+'. Grant or ignore it in Government → Royal Court.</p>':'';
- return intro("FACTIONS & PUBLIC ORDER","Politics","Legitimacy and faction support respond to decrees and the realm's material conditions. The living realm cycle below connects granary scarcity to market prices, household unrest and real petitions.")+'<div class="command-summary"><div><small>LEGITIMACY</small><strong>'+Math.round(p.legitimacy)+'/100</strong></div><div><small>AVERAGE SUPPORT</small><strong>'+Math.round(p.averageSupport)+'/100</strong></div><div><small>DECISIONS</small><strong>'+p.settlements+'</strong></div></div><div class="command-section-title">LIVING REALM CYCLE</div>'+(prepared?.cycle||realmCycleSection())+'<div class="command-section-title">FACTION SUPPORT</div><div class="command-meter-list">'+f+'</div>'+nobleRealmNote()+petition+'<div class="command-section-title">ROYAL DECREES · ONE PER YEAR</div><div class="command-policy-list">'+policies+'</div>';
+ // Royal edicts are proclaimed by playing an edict card, and until now nothing
+ // showed which ones stand. A player who held three edicts could not see that
+ // their tax lines multiply or when the oldest one lapses.
+ const edicts=getActiveEdicts(),edictMods=getEdictModifiers();
+ const signed=value=>{const n=Number(value)||0;return (n>=0?'+':'')+n.toFixed(2);};
+ const edictRows=edicts.map(edict=>'<article class="command-policy"><div><strong>'+esc(edict.name)+'</strong><p>In force since year '+esc(String(edict.startedYear))+' · lapses after year '+esc(String(edict.expiresYear))+'</p></div></article>').join("");
+ const edictEffect=edicts.length?'<p class="command-note"><strong>COMBINED EFFECT</strong><br>Taxes ×'+edictMods.tax.toFixed(2)+' · household food demand ×'+edictMods.food.toFixed(2)+' · morale '+signed(edictMods.morale)+' each settlement. Effects multiply, so two tax laws pay more than twice one law.</p>':'';
+ const edictSection='<div class="command-section-title">LAWS IN FORCE · '+edicts.length+'</div>'+(edicts.length?edictRows+edictEffect:'<p class="command-note">No royal edict stands. An edict is proclaimed when you play an edict card from your hand, and it lapses on its own after a few years.</p>');
+ return intro("FACTIONS & PUBLIC ORDER","Politics","Legitimacy and faction support respond to decrees and the realm's material conditions. The living realm cycle below connects granary scarcity to market prices, household unrest and real petitions.")+'<div class="command-summary"><div><small>LEGITIMACY</small><strong>'+Math.round(p.legitimacy)+'/100</strong></div><div><small>AVERAGE SUPPORT</small><strong>'+Math.round(p.averageSupport)+'/100</strong></div><div><small>DECISIONS</small><strong>'+p.settlements+'</strong></div></div><div class="command-section-title">LIVING REALM CYCLE</div>'+(prepared?.cycle||realmCycleSection())+'<div class="command-section-title">FACTION SUPPORT</div><div class="command-meter-list">'+f+'</div>'+nobleRealmNote()+petition+'<div class="command-section-title">ROYAL DECREES · ONE PER YEAR</div><div class="command-policy-list">'+policies+'</div>'+edictSection;
 }
 function diplomacy(collect=null){
  const d=getDiplomacySnapshot(),c=d.costs,gold=Number(state.resources?.gold)||0,food=Number(state.resources?.food)||0,court=getCourtSnapshot(),g=d.guarantees,ta=d.tradeAgreements;

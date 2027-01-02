@@ -177,3 +177,21 @@ test("delta and motion settings have real CSS contracts", () => {
     assert.ok(hud.includes("body.reduce-interface-motion"));
     assert.ok(hud.includes(".settings-select{"));
 });
+
+test("the politics panel names every law in force and its combined effect", () => {
+    const panel = read("../../js/presentation/management-ui.js");
+    assert.ok(panel.includes('from "../systems/edicts.js"'), "the politics panel must read the edict system");
+    assert.ok(panel.includes("LAWS IN FORCE"), "a player must be able to see which edicts stand");
+    assert.ok(panel.includes("edict.expiresYear"), "each law must say when it lapses");
+    assert.ok(panel.includes("COMBINED EFFECT"), "stacked laws must show what they add up to");
+});
+
+test("two tax edicts multiply instead of adding", () => {
+    resetState();
+    activateEdict("guild-charter");
+    activateEdict("royal-mint");
+    const modifiers = getEdictModifiers();
+    assert.equal(Math.round(modifiers.tax * 100) / 100, Math.round(1.25 * 1.32 * 100) / 100,
+        "the tax lines must multiply, so the panel can promise more than twice one law");
+    assert.equal(modifiers.food, 1);
+});
