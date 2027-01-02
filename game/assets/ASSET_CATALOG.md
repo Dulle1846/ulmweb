@@ -7,6 +7,7 @@ All assets in this directory are bundled with the game and loaded from the same 
 | Asset | Purpose / usage | Format | Status |
 |---|---|---|---|
 | `royal-title-illustration.svg` | Founding-screen panorama | SVG | Original muted dusk castle illustration |
+| `grove/nature/*` | Seasonal illustrated oak, willow, pine and spruce sprites reused by the world-map tree pass at rooftop and close zoom | PNG sprite sheets | Nature Free Sample by mmorwynn; commercial use permitted, no asset-pack redistribution; credit retained in Grove Atelier |
 | `royal-portraits.svg` | Character roster, sovereign banner, dossiers and dynasty cards | SVG sprite atlas | Seven presentation archetypes; not unique portraits for every person |
 | `royal-building-atlas.svg` | Building register | SVG sprite atlas | Fifteen dedicated symbols for current building types |
 | `royal-card-atlas.svg` | Hand cards, card inspector and management card list | SVG sprite atlas | Original category art with aliases for the existing catalogue |
@@ -27,6 +28,8 @@ All assets in this directory are bundled with the game and loaded from the same 
 | `favicon.svg` | Browser tab icon | SVG | Local project icon |
 
 ## Provenance and license record
+
+- The world-map tree renderer reuses selected local `grove/nature/` seasonal sprites for oak, willow, pine and spruce at close zoom; if a sprite has not decoded yet, the existing Canvas2D tree painter remains the fallback. The sprites are not fetched from a CDN.
 
 - These files are stored in the repository and served locally. They are treated as original project artwork.
 - No third-party stock, ripped game asset, external CDN or paid asset API is referenced by the current UI.
