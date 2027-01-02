@@ -1,0 +1,38 @@
+name: Regenerate terrain branch spec audit
+
+on:
+  push:
+    branches:
+      - art/illustrated-terrain-paintwork
+    paths:
+      - ".github/workflows/regenerate-terrain-spec.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the terrain branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Regenerate committed specification outputs
+        working-directory: game
+        run: npm run spec:audit
+      - name: Commit generated specification outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/docs/SPEC_COVERAGE_AUDIT.md game/docs/spec-coverage.json game/js/generated/spec-coverage.js
+          if git diff --cached --quiet; then
+            echo "Specification outputs are already current."
+            exit 0
+          fi
+          git commit -m "Regenerate spec coverage audit for illustrated terrain"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
