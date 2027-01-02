@@ -26,8 +26,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - name: Check out repository
+      - name: Check out repository with complete evidence history
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up browser test dependencies
         uses: ./.github/actions/setup-game-e2e
       - name: Regenerate specification audit for this exact source tree
