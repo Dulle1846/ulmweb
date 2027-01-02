@@ -54,9 +54,13 @@ jobs:
         run: npm run verify:evidence
       - name: Terrain renderer reference
         working-directory: game
+        env:
+          TERRAIN_REFERENCE_OUT: artifacts/atlas-validation/terrain
         run: npm run test:terrain-reference
       - name: Player camera and zoom references
         working-directory: game
+        env:
+          PLAYER_VIEW_OUT: artifacts/atlas-validation/player
         run: npm run test:player-reference
       - name: Seasonal biome identity references
         working-directory: game
@@ -82,3 +86,14 @@ jobs:
       - name: Tropical terrain reference
         working-directory: game
         run: npm run test:tropical-reference
+
+      - name: Upload illustrated atlas visual proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: illustrated-atlas-visual-proof
+          path: |
+            game/artifacts/atlas-validation/
+            game/artifacts/biome-seasons/
+          if-no-files-found: warn
+          retention-days: 7
