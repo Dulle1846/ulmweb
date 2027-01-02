@@ -115,13 +115,9 @@ export function drawMapPigment(ctx, px, py, cellPx, seed, material, zoom = 1) {
     try {
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        // Two translucent, offset washes create a pigment edge rather than a
-        // repeated oval stamp. Their control points are world-seed stable.
-        organicWash(ctx, cx, cy, rx, ry, seed, palette.wash, palette.ink, line);
-        organicWash(ctx, cx - rx * 0.12, cy - ry * 0.18, rx * 0.58, ry * 0.54,
-            seed ^ 0x45d9f3b, palette.washLight, null, line);
-
         if (material === "water") {
+            // Water stays open and quiet: only fine hand-drawn ripples, never
+            // land pigment blobs or a per-cell outline.
             ctx.strokeStyle = palette.light;
             ctx.lineWidth = Math.max(0.65, cellPx * 0.018);
             for (let i = 0; i < 2; i++) {
@@ -135,6 +131,12 @@ export function drawMapPigment(ctx, px, py, cellPx, seed, material, zoom = 1) {
             }
             return true;
         }
+
+        // Two translucent, offset washes create a pigment edge rather than a
+        // repeated oval stamp. Their control points are world-seed stable.
+        organicWash(ctx, cx, cy, rx, ry, seed, palette.wash, palette.ink, line);
+        organicWash(ctx, cx - rx * 0.12, cy - ry * 0.18, rx * 0.58, ry * 0.54,
+            seed ^ 0x45d9f3b, palette.washLight, null, line);
 
         if (material === "desert") {
             ctx.strokeStyle = palette.light;
