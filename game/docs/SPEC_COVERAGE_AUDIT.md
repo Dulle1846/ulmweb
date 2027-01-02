@@ -5,7 +5,7 @@
 **Evidence commit:** `6787a1ada8c2c8fb81fd98398a0131954a4cefe4` · **Commit date:** 2027-01-02T12:45:07+01:00
 **Source state:** `committed-tree` (the source hash covers the release tree; when this says `working-tree-on-base`, those changes ship in the commit after the base commit)
 **Source hash:** `b83689608db7141f`
-**Generated:** 2027-01-02T11:48:37.468Z
+**Generated:** 2027-01-02T12:06:37.429Z
 
 ## Method
 
