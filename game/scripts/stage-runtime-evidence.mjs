@@ -12,9 +12,9 @@ import { normalizeSpecCoverageText } from "./runtime-identity.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GAME = resolve(HERE, "..");
 const REPO = resolve(GAME, "..");
-const EVIDENCE = resolve(REPO, "artifacts/player-session-final");
-const SUMMARY_PATH = resolve(EVIDENCE, "summary.json");
+const SUMMARY_PATH = resolve(REPO, "artifacts/player-session-final/summary.json");
 const sha256 = value => createHash("sha256").update(value).digest("hex");
+
 function walkFiles(directory) {
   const files = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -24,6 +24,7 @@ function walkFiles(directory) {
   }
   return files;
 }
+
 const hashes = {};
 const add = (runtimePath, sourcePath) => {
   let bytes = readFileSync(sourcePath);
@@ -33,11 +34,11 @@ const add = (runtimePath, sourcePath) => {
   hashes[runtimePath] = sha256(bytes);
 };
 add("index.html", resolve(GAME, "index.html"));
-const excluded = /(^|[\\/])(?:node_modules|tests?|docs?|\\.git)(?:[\\/]|$)|\\.(?:md|map)$/i;
+const excluded = /(^|[\\/])(?:node_modules|tests?|docs?|\.git)(?:[\\/]|$)|\.(?:md|map)$/i;
 for (const directory of ["css", "js", "assets"]) {
   const root = resolve(GAME, directory);
   for (const sourcePath of walkFiles(root)) {
-    const runtimePath = `${directory}/${relative(root, sourcePath).split("\\\\").join("/")}`;
+    const runtimePath = directory + "/" + relative(root, sourcePath).split("\\").join("/");
     if (!excluded.test(runtimePath)) add(runtimePath, sourcePath);
   }
 }
@@ -47,11 +48,11 @@ add("release-manifest.json", manifestPath);
 for (const proof of Object.values(manifest.proofs || {})) {
   for (const key of ["path", "sheet"]) {
     const sourcePath = resolve(GAME, proof[key]);
-    add(`proofs/${basename(sourcePath)}`, sourcePath);
+    add("proofs/" + basename(sourcePath), sourcePath);
   }
 }
 const names = Object.keys(hashes).sort();
-const runtimeHash = sha256(names.map(name => `${name}\\0${hashes[name]}\\n`).join(""));
+const runtimeHash = sha256(names.map(name => name + "\0" + hashes[name] + "\n").join(""));
 const packageData = JSON.parse(readFileSync(resolve(GAME, "package.json"), "utf8"));
 const summary = JSON.parse(readFileSync(SUMMARY_PATH, "utf8"));
 const staging = summary.liveCaptureStaging;
@@ -61,5 +62,5 @@ if (!staging || staging.version !== packageData.version || !staging.tree) {
 staging.stagedRuntimeHash = runtimeHash;
 staging.stagedCommit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO, encoding: "utf8" }).trim().slice(0, 8);
 staging.startedAt = new Date().toISOString();
-writeFileSync(SUMMARY_PATH, `${JSON.stringify(summary, null, 2)}\\n`);
+writeFileSync(SUMMARY_PATH, JSON.stringify(summary, null, 2) + "\n");
 console.log(JSON.stringify({ version: staging.version, tree: staging.tree, stagedCommit: staging.stagedCommit, runtimeHash, runtimeFileCount: names.length }, null, 2));
