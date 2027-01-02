@@ -514,12 +514,15 @@ export function drawTerrain(ctx) {
     drawResizeFallbackLayer(ctx, zoom, cam, canvas);
     const lowEndPan = isLowEndPan();
     // Named pass timing is off by default. The proof turns it on through the
-    // shipped performance probe; a pass over 40 ms is logged with its owner so
-    // a slow draw is never left as an unexplained total.
+    // shipped performance probe; a draw over 25 ms is logged with its owner so
+    // a slow draw is never left as an unexplained total. The line used to sit
+    // at 40 ms, which stayed silent on the one 33.4 ms terrain paint that cost
+    // the 09:00 batch its deploy (PASS 2348, PASS 2350), so a proof failure
+    // could not name the pass inside it.
     const previousPhases = state.lastTerrainPhases;
     if (previousPhases) {
         const total = Object.values(previousPhases).reduce((sum, value) => sum + (Number(value) || 0), 0);
-        if (total > 40) console.log("TERRAIN_SLOW", Math.round(total), JSON.stringify(previousPhases));
+        if (total > 25) console.log("TERRAIN_SLOW", Math.round(total), JSON.stringify(previousPhases));
     }
     const terrainProbe = state.performanceProbe?.breakdown ? {} : null;
     state.lastTerrainPhases = terrainProbe;
@@ -530,7 +533,7 @@ export function drawTerrain(ctx) {
         const ms = now - terrainMark;
         terrainProbe[name] = Math.round(ms * 10) / 10;
         terrainMark = now;
-        if (ms > 40) console.log("TERRAIN_PHASE", name, Math.round(ms));
+        if (ms > 25) console.log("TERRAIN_PHASE", name, Math.round(ms));
     };
     const mode = state.terrainRenderer === "canvas"
         ? "canvas"
