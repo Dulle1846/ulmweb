@@ -8,7 +8,7 @@ import { state } from '../../core/state.js';
 import { waterDetailVisibleForCell } from './water-detail.js';
 import { isLowEndPan, isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
 import { drawTabletopStripFinish } from './tabletop-finish.js';
-import { drawIllustratedGround, drawIllustratedTreeFinish, drawIllustratedRockFinish } from './illustrated-ground.js';
+import { drawIllustratedGround, drawIllustratedTreeFinish, drawIllustratedRockFinish, drawIllustratedCoastFinish } from './illustrated-ground.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, isExploredAt, worldWidth, worldHeight } from '../../world/world.js';
@@ -3759,6 +3759,9 @@ function drawCoastCell(ctx, x, y, stride, cellPx, cam, sea) {
     ctx.strokeStyle = "rgba(26,40,27,0.66)";
     ctx.lineWidth = Math.max(1.05, cellPx * 0.065);
     ctx.stroke();
+    // Fine, irregular bank hatching gives the coast a hand-inked atlas edge.
+    const coastSeed = (Math.imul(x + 1, 2654435761) ^ Math.imul(y + 1, 40503)) >>> 0;
+    drawIllustratedCoastFinish(ctx, points, cellPx, coastSeed);
 }
 
 // A contour-cell segment at one exact height level. Neighbouring cells share
