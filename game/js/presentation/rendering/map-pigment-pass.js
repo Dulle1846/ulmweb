@@ -1,226 +1,144 @@
-// Hand-inked pigment accents for the world map.
-//
-// This pass is deliberately procedural rather than a substitute asset pack:
-// it adds irregular watercolor-like washes and sparse pen marks to the existing
-// terrain raster while leaving world simulation, biome placement and the
-// established Canvas/WebGL ground materials untouched.
+// Kings & Cards illustrated atlas surface renderer.
+// Rebuilt around the project's complete biome identity registry. Each material
+// has its own painted ground grammar; this is not a generic texture stamp.
 const PALETTES = Object.freeze({
-    grass: Object.freeze({
-        wash: "rgba(132, 157, 91, 0.20)",
-        washLight: "rgba(198, 190, 125, 0.15)",
-        ink: "rgba(57, 78, 43, 0.58)",
-        light: "rgba(223, 218, 163, 0.56)",
-    }),
-    forest: Object.freeze({
-        wash: "rgba(81, 112, 67, 0.23)",
-        washLight: "rgba(154, 157, 99, 0.16)",
-        ink: "rgba(45, 67, 42, 0.62)",
-        light: "rgba(195, 190, 129, 0.48)",
-    }),
-    desert: Object.freeze({
-        wash: "rgba(190, 145, 83, 0.20)",
-        washLight: "rgba(231, 195, 126, 0.18)",
-        ink: "rgba(119, 89, 52, 0.55)",
-        light: "rgba(244, 221, 169, 0.62)",
-    }),
-    rock: Object.freeze({
-        wash: "rgba(119, 117, 105, 0.20)",
-        washLight: "rgba(184, 173, 148, 0.16)",
-        ink: "rgba(67, 65, 58, 0.62)",
-        light: "rgba(224, 214, 188, 0.56)",
-    }),
-    wetland: Object.freeze({
-        wash: "rgba(71, 112, 91, 0.21)",
-        washLight: "rgba(145, 163, 121, 0.15)",
-        ink: "rgba(43, 74, 63, 0.58)",
-        light: "rgba(196, 209, 165, 0.52)",
-    }),
-    snow: Object.freeze({
-        wash: "rgba(159, 185, 190, 0.20)",
-        washLight: "rgba(239, 242, 229, 0.30)",
-        ink: "rgba(90, 112, 119, 0.50)",
-        light: "rgba(255, 255, 250, 0.76)",
-    }),
-    water: Object.freeze({
-        wash: "rgba(93, 139, 143, 0.12)",
-        washLight: "rgba(203, 222, 211, 0.16)",
-        ink: "rgba(55, 96, 102, 0.48)",
-        light: "rgba(238, 241, 220, 0.72)",
-    }),
+  water: ["#315e70","#83a9aa","#173f52","#d5e2d5"],
+  beach: ["#cdb985","#ead9aa","#9b8254","#f1e7c7"],
+  snow: ["#dce7e9","#f6f8f3","#93aab6","#ffffff"],
+  rock: ["#8e897e","#c1b9a8","#4f5655","#d8d0bc"],
+  tundra: ["#9da88d","#d0d0b4","#657467","#e5dfc2"],
+  taiga: ["#48654f","#8ba17c","#263e38","#c0c79b"],
+  swamp: ["#667a59","#a1aa7d","#3b5549","#d0c995"],
+  desert: ["#c4a66e","#ead39c","#8c7048","#f4e0b0"],
+  steppe: ["#aa9b68","#d5c28b","#6d6947","#eee0ac"],
+  meadow: ["#82965d","#b8bd7d","#4e673e","#e8dfaa"],
+  forest: ["#526d4d","#91a16b","#2d4939","#c5c58b"],
 });
-
-function unit(seed, salt) {
-    let value = (Number(seed) >>> 0) ^ Math.imul((salt + 1) >>> 0, 0x9e3779b1);
-    value = Math.imul(value ^ (value >>> 16), 0x85ebca6b);
-    value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35);
-    value ^= value >>> 16;
-    return (value >>> 0) / 4294967296;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const TAU=Math.PI*2;
+function unit(seed,salt=0){
+  let v=(Number(seed)>>>0)^Math.imul((Number(salt)|0)+1,0x9e3779b1);
+  v=Math.imul(v^(v>>>16),0x7feb352d); v=Math.imul(v^(v>>>15),0x846ca68b);
+  return ((v^(v>>>16))>>>0)/4294967296;
 }
-
-export function mapPigmentMaterial(height, moisture, temperature, seaLevel = 0.33) {
-    const h = Number(height);
-    const m = Number(moisture);
-    const t = Number(temperature);
-    const sea = Number.isFinite(Number(seaLevel)) ? Number(seaLevel) : 0.33;
-    if (!Number.isFinite(h) || !Number.isFinite(m) || !Number.isFinite(t)) return "grass";
-    if (h < sea) return "water";
-    if (t < 0.22) return "snow";
-    if (h > 0.88) return "rock";
-    if (m > 0.82 && h < sea + 0.12) return "wetland";
-    if (m < 0.24 && t > 0.52) return "desert";
-    if (m > 0.66) return "forest";
-    return "grass";
+function rgba(hex,alpha){
+  const n=hex.replace("#","");
+  return "rgba("+parseInt(n.slice(0,2),16)+","+parseInt(n.slice(2,4),16)+","+parseInt(n.slice(4,6),16)+","+alpha+")";
 }
-
-function organicWash(ctx, cx, cy, rx, ry, seed, fill, outline, lineWidth) {
-    ctx.beginPath();
-    const firstRadius = 0.76 + unit(seed, 31) * 0.42;
-    const secondRadius = 0.76 + unit(seed, 32) * 0.42;
-    const firstX = cx + rx * firstRadius;
-    const firstY = cy;
-    const secondAngle = Math.PI * 2 / 8;
-    const secondX = cx + Math.cos(secondAngle) * rx * secondRadius;
-    const secondY = cy + Math.sin(secondAngle) * ry * secondRadius;
-    ctx.moveTo((firstX + secondX) * 0.5, (firstY + secondY) * 0.5);
-    for (let i = 0; i < 8; i++) {
-        const angle = Math.PI * 2 * i / 8;
-        const nextAngle = Math.PI * 2 * ((i + 1) % 8) / 8;
-        const currentRadius = 0.76 + unit(seed, i + 31) * 0.42;
-        const nextRadius = 0.76 + unit(seed, ((i + 1) % 8) + 31) * 0.42;
-        const x = cx + Math.cos(angle) * rx * currentRadius;
-        const y = cy + Math.sin(angle) * ry * currentRadius;
-        const nextX = cx + Math.cos(nextAngle) * rx * nextRadius;
-        const nextY = cy + Math.sin(nextAngle) * ry * nextRadius;
-        ctx.quadraticCurveTo(x, y, (x + nextX) * 0.5, (y + nextY) * 0.5);
-    }
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    if (outline) {
-        ctx.strokeStyle = outline;
-        ctx.lineWidth = lineWidth;
-        ctx.stroke();
-    }
+export function mapPigmentMaterial(height,moisture,temperature,seaLevel=0.33){
+  const h=Number(height),m=Number(moisture),t=Number(temperature),sea=Number(seaLevel);
+  if(!Number.isFinite(h)||!Number.isFinite(m)||!Number.isFinite(t))return "meadow";
+  if(h<sea)return "water";
+  if(t<0.18)return "snow";
+  if(h>0.86)return "rock";
+  if(m>0.84&&h<sea+0.15)return "swamp";
+  if(m<0.22&&t>0.55)return "desert";
+  if(m<0.38&&t>0.45)return "steppe";
+  if(t<0.3)return "tundra";
+  if(m>0.72&&t<0.52)return "taiga";
+  if(m>0.68)return "forest";
+  return "meadow";
 }
-
-export function drawMapPigment(ctx, px, py, cellPx, seed, material, zoom = 1) {
-    const palette = PALETTES[material] || PALETTES.grass;
-    if (!ctx || !(cellPx >= 14) || !(zoom >= 0.72)) return false;
-    const cx = px + cellPx * (0.22 + unit(seed,1) * 0.56);
-    const cy = py + cellPx * (0.24 + unit(seed,2) * 0.50);
-    const rx = cellPx * (0.16 + unit(seed,3) * 0.10);
-    const ry = cellPx * (0.09 + unit(seed,4) * 0.08);
-    const line = Math.max(0.55, cellPx * 0.012);
-    ctx.save();
-    try {
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        if (material === "water") {
-            // Water stays open and quiet: only fine hand-drawn ripples, never
-            // land pigment blobs or a per-cell outline.
-            ctx.strokeStyle = palette.light;
-            ctx.lineWidth = Math.max(0.65, cellPx * 0.018);
-            for (let i = 0; i < 2; i++) {
-                const x = px + cellPx * (0.18 + unit(seed,10 + i) * 0.50);
-                const y = py + cellPx * (0.28 + unit(seed,12 + i) * 0.46);
-                const w = cellPx * (0.12 + unit(seed,14 + i) * 0.12);
-                ctx.beginPath();
-                ctx.moveTo(x, y);
-                ctx.quadraticCurveTo(x + w * 0.45, y - cellPx * 0.025, x + w, y);
-                ctx.stroke();
-            }
-            return true;
-        }
-
-        // Two translucent, offset washes create a pigment edge rather than a
-        // repeated oval stamp. Their control points are world-seed stable.
-        organicWash(ctx, cx, cy, rx, ry, seed, palette.wash, palette.ink, line);
-        organicWash(ctx, cx - rx * 0.12, cy - ry * 0.18, rx * 0.58, ry * 0.54,
-            seed ^ 0x45d9f3b, palette.washLight, null, line);
-
-        if (material === "desert") {
-            ctx.strokeStyle = palette.light;
-            ctx.lineWidth = Math.max(0.55, cellPx * 0.014);
-            for (let i = 0; i < 3; i++) {
-                const x = cx - rx * 0.55 + i * rx * 0.36;
-                const y = cy + ry * (0.18 + i * 0.08);
-                ctx.beginPath();
-                ctx.moveTo(x, y);
-                ctx.quadraticCurveTo(x + rx * 0.25, y - ry * 0.14, x + rx * 0.55, y + ry * 0.03);
-                ctx.stroke();
-            }
-        } else if (material === "rock") {
-            ctx.strokeStyle = palette.ink;
-            ctx.lineWidth = Math.max(0.65, cellPx * 0.016);
-            ctx.beginPath();
-            ctx.moveTo(cx - rx * 0.35, cy - ry * 0.12);
-            ctx.lineTo(cx - rx * 0.05, cy + ry * 0.10);
-            ctx.lineTo(cx + rx * 0.10, cy - ry * 0.30);
-            ctx.moveTo(cx + rx * 0.20, cy + ry * 0.12);
-            ctx.lineTo(cx + rx * 0.44, cy + ry * 0.28);
-            ctx.stroke();
-            for (let i = 0; i < 2; i++) {
-                const hx = cx + (unit(seed,20 + i) - 0.5) * rx;
-                const hy = cy + (unit(seed,22 + i) - 0.5) * ry;
-                ctx.beginPath();
-                ctx.moveTo(hx, hy);
-                ctx.lineTo(hx + rx * 0.16, hy - ry * 0.12);
-                ctx.stroke();
-            }
-        } else if (material === "wetland") {
-            ctx.strokeStyle = palette.ink;
-            ctx.lineWidth = Math.max(0.65, cellPx * 0.014);
-            for (let i = 0; i < 3; i++) {
-                const x = cx + (unit(seed,30 + i) - 0.5) * rx * 1.2;
-                const y = cy + ry * 0.35;
-                const h = ry * (0.5 + unit(seed,34 + i) * 0.55);
-                ctx.beginPath();
-                ctx.moveTo(x, y);
-                ctx.quadraticCurveTo(x - cellPx * 0.025, y - h * 0.6, x + cellPx * 0.025, y - h);
-                ctx.stroke();
-            }
-        } else if (material === "snow") {
-            ctx.strokeStyle = palette.light;
-            ctx.lineWidth = Math.max(0.8, cellPx * 0.022);
-            ctx.beginPath();
-            ctx.moveTo(cx - rx * 0.72, cy + ry * 0.15);
-            ctx.quadraticCurveTo(cx - rx * 0.08, cy - ry * 0.35, cx + rx * 0.68, cy - ry * 0.02);
-            ctx.stroke();
-            ctx.strokeStyle = palette.ink;
-            ctx.lineWidth = Math.max(0.5, cellPx * 0.010);
-            ctx.beginPath();
-            ctx.moveTo(cx - rx * 0.25, cy + ry * 0.42);
-            ctx.quadraticCurveTo(cx + rx * 0.10, cy + ry * 0.25, cx + rx * 0.48, cy + ry * 0.37);
-            ctx.stroke();
-        } else {
-            // Small leaf/grass marks are deliberately grouped around the wash;
-            // this reads as an illustrated patch, not a regular per-tile grid.
-            ctx.strokeStyle = palette.ink;
-            ctx.lineWidth = Math.max(0.65, cellPx * 0.018);
-            for (let i = 0; i < 3; i++) {
-                const x = cx + (unit(seed,40 + i) - 0.5) * rx * 1.2;
-                const y = cy + (unit(seed,44 + i) - 0.5) * ry * 1.1;
-                const h = cellPx * (0.035 + unit(seed,48 + i) * 0.045);
-                ctx.beginPath();
-                ctx.moveTo(x, y + h);
-                ctx.quadraticCurveTo(x + (unit(seed,52 + i) - 0.5) * h, y + h * 0.25, x + (unit(seed,56 + i) - 0.5) * h * 2, y - h);
-                ctx.stroke();
-            }
-            ctx.fillStyle = palette.light;
-            for (let i = 0; i < 2; i++) {
-                const x = cx + (unit(seed,60 + i) - 0.5) * rx * 1.4;
-                const y = cy + (unit(seed,62 + i) - 0.5) * ry * 1.4;
-                ctx.beginPath();
-                ctx.ellipse(x, y, Math.max(0.7, cellPx * 0.018), Math.max(0.45, cellPx * 0.012), unit(seed,64 + i), 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-    } finally {
-        ctx.restore();
-    }
-    return true;
+function wash(ctx,cx,cy,rx,ry,seed,fill,ink,width,variant=0){
+  ctx.beginPath();
+  const count=9;
+  for(let i=0;i<count;i++){
+    const a=TAU*i/count, b=TAU*(i+1)/count;
+    const r=0.72+unit(seed,variant+i)*0.48, nr=0.72+unit(seed,variant+(i+1)%count)*0.48;
+    const x=cx+Math.cos(a)*rx*r,y=cy+Math.sin(a)*ry*r;
+    const nx=cx+Math.cos(b)*rx*nr,ny=cy+Math.sin(b)*ry*nr;
+    if(i===0)ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+Math.cos(a+0.5)*rx*0.22,y+Math.sin(a+0.5)*ry*0.22,(x+nx)*0.5,(y+ny)*0.5);
+  }
+  ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+  if(ink){ctx.strokeStyle=ink;ctx.lineWidth=width;ctx.stroke();}
 }
-
-export function mapPigmentPaletteNames() {
-    return Object.keys(PALETTES);
+function stroke(ctx,points,color,width){
+  ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+  for(let i=1;i<points.length;i++)ctx.quadraticCurveTo(points[i][0],points[i][1],points[i][0],points[i][1]);
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
 }
+function grassTuft(ctx,x,y,s,ink,light,seed,count=4){
+  for(let i=0;i<count;i++){
+    const dx=(unit(seed,i*3)-0.5)*s*0.22, h=s*(0.10+unit(seed,i*3+1)*0.14);
+    stroke(ctx,[[x+dx,y],[x+dx+(unit(seed,i*3+2)-0.5)*h*0.5,y-h*0.55],[x+dx+(unit(seed,i*3+2)-0.5)*h,y-h]],i%3===0?light:ink,Math.max(0.7,s*0.012));
+  }
+}
+function drawWater(ctx,x,y,s,seed,p){
+  // Open, unoutlined water: long directional strokes and occasional foam.
+  const direction=unit(seed,1)*0.35-0.17;
+  for(let i=0;i<5;i++){
+    const yy=y+s*(0.16+i*0.15+unit(seed,10+i)*0.035);
+    const xx=x+s*(0.08+unit(seed,20+i)*0.28),w=s*(0.24+unit(seed,30+i)*0.38);
+    stroke(ctx,[[xx,yy],[xx+w*.32,yy+direction*s*.025],[xx+w*.68,yy-direction*s*.018],[xx+w,yy]],rgba(p[3],0.42+unit(seed,40+i)*0.2),Math.max(.7,s*.014));
+  }
+  if(unit(seed,51)>.58){ctx.fillStyle=rgba(p[1],.28);ctx.beginPath();ctx.ellipse(x+s*.72,y+s*.27,s*.09,s*.025,-.12,0,TAU);ctx.fill();}
+}
+function drawBeach(ctx,x,y,s,seed,p){
+  wash(ctx,x+s*.5,y+s*.5,s*.42,s*.28,seed,rgba(p[1],.20),null,0,4);
+  for(let i=0;i<5;i++){
+    const yy=y+s*(.18+i*.13),xx=x+s*(.06+unit(seed,10+i)*.15),w=s*(.38+unit(seed,20+i)*.35);
+    stroke(ctx,[[xx,yy],[xx+w*.3,yy-s*.025],[xx+w*.68,yy+s*.015],[xx+w,yy-s*.012]],rgba(p[2],.32),Math.max(.7,s*.012));
+  }
+  for(let i=0;i<3;i++){const dx=x+s*(.2+unit(seed,40+i)*.6),dy=y+s*(.2+unit(seed,50+i)*.6);ctx.fillStyle=rgba(p[3],.48);ctx.beginPath();ctx.ellipse(dx,dy,s*.018,s*.012,unit(seed,60+i),0,TAU);ctx.fill();}
+}
+function drawSnow(ctx,x,y,s,seed,p){
+  wash(ctx,x+s*.5,y+s*.48,s*.43,s*.30,seed,rgba(p[1],.22),rgba(p[2],.15),Math.max(.6,s*.009));
+  for(let i=0;i<4;i++){const yy=y+s*(.24+i*.15),xx=x+s*(.08+unit(seed,10+i)*.18),w=s*(.36+unit(seed,20+i)*.32);stroke(ctx,[[xx,yy],[xx+w*.4,yy-s*.035],[xx+w*.7,yy-s*.01],[xx+w,yy-s*.045]],rgba(p[3],.72),Math.max(1,s*.022));}
+  if(unit(seed,33)>.42){const xx=x+s*(.25+unit(seed,34)*.5),yy=y+s*(.25+unit(seed,35)*.5);stroke(ctx,[[xx,yy],[xx+s*.05,yy+s*.04],[xx+s*.1,yy+s*.03]],rgba(p[2],.38),Math.max(.7,s*.012));}
+}
+function drawRock(ctx,x,y,s,seed,p){
+  for(let i=0;i<3;i++){const cx=x+s*(.25+unit(seed,10+i)*.5),cy=y+s*(.25+unit(seed,20+i)*.5),rx=s*(.12+unit(seed,30+i)*.1),ry=rx*.52;wash(ctx,cx,cy,rx,ry,seed+i,rgba(p[1],.18),rgba(p[2],.48),Math.max(.8,s*.014),i*7);}
+  for(let i=0;i<6;i++){const xx=x+s*(.12+unit(seed,40+i)*.75),yy=y+s*(.12+unit(seed,50+i)*.75),len=s*(.07+unit(seed,60+i)*.1);stroke(ctx,[[xx,yy],[xx+len*.35,yy-len*.18],[xx+len,yy-len*.38]],rgba(p[2],.52),Math.max(.7,s*.012));}
+  for(let i=0;i<4;i++){const xx=x+s*(.18+unit(seed,70+i)*.65),yy=y+s*(.2+unit(seed,80+i)*.6);stroke(ctx,[[xx,yy],[xx+s*.035,yy-s*.045],[xx+s*.07,yy-s*.055]],rgba(p[3],.46),Math.max(.7,s*.01));}
+}
+function drawTundra(ctx,x,y,s,seed,p){
+  for(let i=0;i<4;i++){const cx=x+s*(.15+unit(seed,10+i)*.7),cy=y+s*(.18+unit(seed,20+i)*.64),r=s*(.055+unit(seed,30+i)*.055);wash(ctx,cx,cy,r*1.5,r,seed+i,rgba(p[1],.24),rgba(p[2],.25),Math.max(.7,s*.01),i*3);}
+  for(let i=0;i<5;i++){const xx=x+s*(.1+unit(seed,40+i)*.8),yy=y+s*(.2+unit(seed,50+i)*.65);stroke(ctx,[[xx,yy],[xx+s*.04,yy-s*.04],[xx+s*.075,yy-s*.025]],rgba(p[3],.5),Math.max(.7,s*.011));}
+}
+function drawTaiga(ctx,x,y,s,seed,p){
+  wash(ctx,x+s*.5,y+s*.52,s*.42,s*.32,seed,rgba(p[2],.12),null,0,7);
+  for(let i=0;i<5;i++){const xx=x+s*(.1+unit(seed,10+i)*.8),yy=y+s*(.25+unit(seed,20+i)*.55);grassTuft(ctx,xx,yy,s,rgba(p[2],.62),rgba(p[3],.48),seed+i,5);}
+  for(let i=0;i<7;i++){const xx=x+s*(.12+unit(seed,40+i)*.76),yy=y+s*(.2+unit(seed,50+i)*.65);ctx.fillStyle=rgba(p[3],.34);ctx.beginPath();ctx.ellipse(xx,yy,s*.025,s*.012,unit(seed,i),0,TAU);ctx.fill();}
+}
+function drawSwamp(ctx,x,y,s,seed,p){
+  for(let i=0;i<3;i++){const cx=x+s*(.22+unit(seed,10+i)*.56),cy=y+s*(.25+unit(seed,20+i)*.5);ctx.fillStyle=rgba(p[2],.22);ctx.beginPath();ctx.ellipse(cx,cy,s*.13,s*.055,unit(seed,30+i),0,TAU);ctx.fill();stroke(ctx,[[cx-s*.08,cy],[cx,cy-s*.025],[cx+s*.08,cy]],rgba(p[3],.44),Math.max(.7,s*.012));}
+  for(let i=0;i<7;i++){const xx=x+s*(.1+unit(seed,40+i)*.8),yy=y+s*(.28+unit(seed,50+i)*.55),h=s*(.08+unit(seed,60+i)*.1);stroke(ctx,[[xx,yy],[xx-s*.01,yy-h*.5],[xx+s*.015,yy-h]],rgba(p[2],.7),Math.max(.8,s*.014));}
+}
+function drawDesert(ctx,x,y,s,seed,p){
+  wash(ctx,x+s*.5,y+s*.5,s*.44,s*.3,seed,rgba(p[1],.22),null,0,5);
+  for(let i=0;i<6;i++){const xx=x+s*(.04+unit(seed,10+i)*.22),yy=y+s*(.16+i*.12),w=s*(.4+unit(seed,20+i)*.45);stroke(ctx,[[xx,yy],[xx+w*.25,yy-s*.04],[xx+w*.6,yy-s*.025],[xx+w,yy-s*.055]],rgba(p[2],.34),Math.max(.7,s*.012));}
+  if(unit(seed,31)>.52){const xx=x+s*(.3+unit(seed,32)*.4),yy=y+s*(.25+unit(seed,33)*.5);for(let i=0;i<3;i++)stroke(ctx,[[xx,yy+i*s*.025],[xx+s*.035,yy+i*s*.025-s*.012],[xx+s*.07,yy+i*s*.025]],rgba(p[2],.42),Math.max(.6,s*.009));}
+}
+function drawSteppe(ctx,x,y,s,seed,p){
+  for(let i=0;i<7;i++){const xx=x+s*(.08+unit(seed,10+i)*.84),yy=y+s*(.35+unit(seed,20+i)*.48);grassTuft(ctx,xx,yy,s,rgba(p[2],.58),rgba(p[3],.62),seed+i,3);}
+  for(let i=0;i<3;i++){const xx=x+s*(.18+unit(seed,40+i)*.65),yy=y+s*(.2+unit(seed,50+i)*.6);ctx.fillStyle=rgba(p[3],.58);ctx.beginPath();ctx.arc(xx,yy,Math.max(.7,s*.012),0,TAU);ctx.fill();}
+}
+function drawMeadow(ctx,x,y,s,seed,p){
+  for(let i=0;i<5;i++){const xx=x+s*(.1+unit(seed,10+i)*.8),yy=y+s*(.3+unit(seed,20+i)*.5);grassTuft(ctx,xx,yy,s,rgba(p[2],.64),rgba(p[3],.66),seed+i,4);}
+  for(let i=0;i<3;i++){const xx=x+s*(.2+unit(seed,40+i)*.6),yy=y+s*(.2+unit(seed,50+i)*.6);ctx.fillStyle=rgba(p[3],.76);ctx.beginPath();ctx.arc(xx,yy,Math.max(1,s*.022),0,TAU);ctx.fill();ctx.strokeStyle=rgba(p[2],.55);ctx.lineWidth=Math.max(.6,s*.009);ctx.beginPath();ctx.moveTo(xx,yy+s*.018);ctx.lineTo(xx,yy+s*.065);ctx.stroke();}
+}
+function drawForest(ctx,x,y,s,seed,p){
+  wash(ctx,x+s*.5,y+s*.5,s*.46,s*.34,seed,rgba(p[2],.20),rgba(p[2],.18),Math.max(.7,s*.01),9);
+  for(let i=0;i<6;i++){const xx=x+s*(.1+unit(seed,10+i)*.8),yy=y+s*(.25+unit(seed,20+i)*.5),r=s*(.035+unit(seed,30+i)*.025);wash(ctx,xx,yy,r*1.5,r,seed+i,rgba(p[1],.22),rgba(p[2],.38),Math.max(.7,s*.01),i*4);}
+  for(let i=0;i<5;i++){const xx=x+s*(.1+unit(seed,40+i)*.8),yy=y+s*(.2+unit(seed,50+i)*.6);stroke(ctx,[[xx,yy],[xx-s*.02,yy-s*.045],[xx+s*.015,yy-s*.085]],rgba(p[3],.48),Math.max(.7,s*.012));}
+}
+const DRAW={water:drawWater,beach:drawBeach,snow:drawSnow,rock:drawRock,tundra:drawTundra,taiga:drawTaiga,swamp:drawSwamp,desert:drawDesert,steppe:drawSteppe,meadow:drawMeadow,forest:drawForest};
+export function drawMapPigment(ctx,px,py,cellPx,seed,material,zoom=1,seasonIndex=1){
+  if(!ctx||!(cellPx>=18)||!(zoom>=.62))return false;
+  const key=DRAW[material]?material:"meadow",p=PALETTES[key],s=cellPx;
+  ctx.save();
+  try{
+    ctx.lineCap="round";ctx.lineJoin="round";
+    // A broad, translucent, irregular underpainting ties the pen details into
+    // the existing terrain pigment instead of floating above it as stickers.
+    if(key!=="water"){
+      const cx=px+s*(.48+(unit(seed,1)-.5)*.12),cy=py+s*(.5+(unit(seed,2)-.5)*.12);
+      wash(ctx,cx,cy,s*.48,s*.34,seed,rgba(p[0],.075),null,0,0);
+      if(seasonIndex===2&&key!=="snow")wash(ctx,cx+s*.08,cy-s*.04,s*.35,s*.22,seed+7,rgba("#b87b42",.075),null,0,12);
+      DRAW[key](ctx,px,py,s,seed,p);
+    }else DRAW.water(ctx,px,py,s,seed,p);
+  }finally{ctx.restore();}
+  return true;
+}
+export function mapPigmentPaletteNames(){return Object.keys(PALETTES);}
