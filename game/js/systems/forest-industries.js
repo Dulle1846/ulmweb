@@ -1,4 +1,7 @@
-// Bounded runtime for the regional forest industries. One new building type
+// Bounded runtime for the regional forest industries. The pure rules and the
+// good table live in js/world/forest-industries.js; this file is the stateful
+// half and its site accessor is named industryStandAt so it is never confused
+// with the world's forestStandAt(x, y). One new building type
 // (Forest Works) selects a mode; sawmills select a saw profile. Both choices
 // live on the entity and are saved with it. All output is an ordinary physical
 // good, so the existing carriers, warehouses, goods book and market can see it.
@@ -176,7 +179,7 @@ export function forestMasterworkArchive() {
     return lotsLedger().forestMasterworks.map(entry => ({ ...entry })).reverse();
 }
 
-function forestStandAt(building) {
+function industryStandAt(building) {
     const x = Math.floor(Number(building?.x) || 0), y = Math.floor(Number(building?.y) || 0);
     const key = (Number(state.worldSeed) || 1) + ":" + x + ":" + y;
     if (SITE_CACHE.has(key)) return SITE_CACHE.get(key);
@@ -216,7 +219,7 @@ export function setForestWorksMode(building, modeId) {
     if (building.construction && Number(building.construction.stage) < 3) return { ok: false, reason: "The Forest Works is still under construction" };
     const mode = FOREST_WORKS_MODES[modeId];
     if (!mode) return { ok: false, reason: "Unknown forest industry" };
-    const stand = forestStandAt(building);
+    const stand = industryStandAt(building);
     if (!modeFitsStand(mode, stand)) return { ok: false, reason: "This wood cannot supply " + mode.label };
     building.forestMode = mode.id;
     building.lastForestBatch = null;
@@ -262,7 +265,7 @@ export function forestWorksStatus(building) {
         return { ok: false, reason: "A Forest Works is required", mode: null };
     }
     const mode = forestWorksModeFor(building);
-    const stand = forestStandAt(building);
+    const stand = industryStandAt(building);
     const inventory = ensureInventory(building);
     const ledger = ensureForestGathering();
     const construction = building.construction && Number(building.construction.stage) < 3;
@@ -361,7 +364,7 @@ function consumeRaw(mode, ledger) {
 export function runForestWorks(building, { force = false } = {}) {
     if (!building || building.dead || building.type !== TYPE.FOREST_WORKS) return { ok: false, reason: "A Forest Works is required" };
     const mode = forestWorksModeFor(building);
-    const stand = forestStandAt(building);
+    const stand = industryStandAt(building);
     if (!stand) return { ok: false, reason: "No working forest in range" };
     if (!modeFitsStand(mode, stand)) return { ok: false, reason: "This wood cannot supply " + mode.label };
     if (!force) {
