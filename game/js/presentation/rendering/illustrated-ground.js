@@ -198,3 +198,31 @@ export function drawIllustratedRockFinish(ctx, px, py, cellPx, zoom, snowy, seed
     ctx.restore();
     return true;
 }
+
+
+// Broken shoreline hatching ties the coast into the same ink-and-pigment
+// language as the ground, without changing the underlying water geometry.
+export function drawIllustratedCoastFinish(ctx, points, cellPx, seed = 0) {
+    if (!ctx || !Array.isArray(points) || points.length < 2 || !(cellPx >= 10)) return false;
+    const a = points[0], b = points[1];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const length = Math.hypot(dx, dy);
+    if (!(length > 1)) return false;
+    const nx = -dy / length, ny = dx / length;
+    const count = Math.max(2, Math.min(7, Math.floor(length / Math.max(8, cellPx * 0.7))));
+    ctx.save();
+    ctx.lineCap = "round";
+    for (let i = 0; i < count; i++) {
+        const t = (i + 0.35 + unit(seed, 211 + i * 7) * 0.3) / count;
+        const x = a.x + dx * t, y = a.y + dy * t;
+        const span = cellPx * (0.055 + unit(seed, 223 + i * 7) * 0.045);
+        ctx.strokeStyle = i % 2 ? "rgba(238,222,177,0.42)" : "rgba(38,53,43,0.30)";
+        ctx.lineWidth = Math.max(0.65, cellPx * 0.012);
+        ctx.beginPath();
+        ctx.moveTo(x - nx * span * 0.25, y - ny * span * 0.25);
+        ctx.lineTo(x + nx * span, y + ny * span);
+        ctx.stroke();
+    }
+    ctx.restore();
+    return true;
+}
