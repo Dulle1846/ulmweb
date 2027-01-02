@@ -4,6 +4,8 @@ import {
     drawMapPigment,
     mapPigmentMaterial,
     mapPigmentPaletteNames,
+    drawSpecialBiomePigment,
+    specialBiomePaletteNames,
 } from "../../js/presentation/rendering/map-pigment-pass.js";
 
 test("terrain pigment material selection follows water, climate and landform", () => {
@@ -71,5 +73,20 @@ test("every registered biome has a distinct illustrated ground treatment", () =>
         assert.ok(calls.some(call => call[0] === "stroke" || call[0] === "fill"), biome);
         assert.equal(calls[0][0], "save", biome);
         assert.equal(calls.at(-1)[0], "restore", biome);
+    }
+});
+
+test("every rare biome family receives its own painted ground layer", () => {
+    const expected = [
+        "enchanted-wood", "crystal-land", "fungal-wilds", "blighted-land",
+        "glass-desert", "mist-moor", "ash-shadow", "hollow-depths", "magic-mountains",
+    ];
+    assert.deepEqual(specialBiomePaletteNames().sort(), expected.slice().sort());
+    for (const family of expected) {
+        const { ctx, calls } = makeContext();
+        assert.equal(drawSpecialBiomePigment(ctx, 120, 90, 72, family, 81234, 1), true, family);
+        assert.ok(calls.some(call => call[0] === "stroke" || call[0] === "fill"), family);
+        assert.equal(calls[0][0], "save", family);
+        assert.equal(calls.at(-1)[0], "restore", family);
     }
 });
