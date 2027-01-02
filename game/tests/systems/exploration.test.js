@@ -74,6 +74,31 @@ test("frontier exploration feeds persistent region progress and knowledge tiers"
     assert.equal(regionStatusLabel(region), region.explored >= EXPLORED_FULL_THRESHOLD ? "explored" : "partial");
 });
 
+test("the reload recount settles after one pass and keeps every total", () => {
+    setupRealm();
+    revealFrontierArea(224, 224, 14);
+    const ex = syncExplorationFromFrontier({ budget: 0 });
+    const settled = JSON.parse(JSON.stringify(serializeExplorationState()));
+    const revision = Number(settled.revision);
+    const totals = { ...ex.totals };
+    // The restore path drops its sync marks so the chunk bitsets are recounted
+    // once, and it drops the day memo of already checked ground, so one pass
+    // may legitimately reveal a site. What it must never do is keep bumping, or
+    // move a total the realm already counted.
+    restoreExplorationState(normalizeExplorationState(JSON.parse(JSON.stringify(settled))));
+    const recounted = syncExplorationFromFrontier({ budget: 0 });
+    assert.ok(Number(recounted.revision) <= revision + 1, "one recount is not a second discovery");
+    assert.equal(recounted.totals.exploredTiles, totals.exploredTiles);
+    assert.equal(recounted.totals.frontierTiles, totals.frontierTiles);
+    const afterRecount = Number(recounted.revision);
+    syncExplorationFromFrontier({ budget: 0 });
+    assert.equal(Number(ensureExploration().revision), afterRecount, "a second pass must not bump again");
+    // Real new ground still moves it.
+    revealFrontierArea(-140, -140, 10);
+    syncExplorationFromFrontier({ budget: 0 });
+    assert.ok(Number(ensureExploration().revision) > revision, "discovered ground still raises the revision");
+});
+
 test("legacy heartland tiles count toward totals and regions while survey progress follows the frontier", () => {
     setupRealm();
     state.explored = [];

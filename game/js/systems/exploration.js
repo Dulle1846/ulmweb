@@ -544,6 +544,7 @@ function markNeighboursFarKnown(ex, region) {
 function recountRegionsFromChunks(ex) {
     const counts = new Map();
     let frontierTiles = 0;
+    let changed = false;
     const chunks = state.frontier?.chunks;
     if (chunks && typeof chunks.forEach === "function" && frontierEnabled()) {
         for (const [key, bits] of chunks) {
@@ -578,7 +579,9 @@ function recountRegionsFromChunks(ex) {
         }
     }
     for (const [key, region] of Object.entries(ex.regions)) {
+        const before = region.explored;
         region.explored = Math.min(REGION_TOTAL_TILES, counts.get(key) || 0);
+        if (region.explored !== before) changed = true;
         if (region.explored > 0 && !region.culture && !region.charted) {
             region.name = regionNameFor(region.rx, region.ry, Number(state.worldSeed) || 1);
         }
@@ -588,12 +591,13 @@ function recountRegionsFromChunks(ex) {
         if (!region) continue;
         const before = region.explored;
         region.explored = Math.min(REGION_TOTAL_TILES, count);
+        if (region.explored !== before) changed = true;
         if (region.explored > 0 && before === 0) {
             region.firstSeenYear = region.firstSeenYear || Number(state.year) || 1;
             pushRecord(ex, "regions", { name: region.name, label: "Region entered", region: region.name, year: Number(state.year) || 1 });
         }
     }
-    return frontierTiles;
+    return { frontierTiles, changed };
 }
 
 function legacyTileCount() {
@@ -647,14 +651,22 @@ export function syncExplorationFromFrontier({ budget = 2 } = {}) {
     const legacyRevision = Number(state.exploredRevision) || 0;
     let changed = false;
     if (ex.syncedFrontierRevision !== frontierRevision || ex.syncedLegacyRevision !== legacyRevision) {
-        const frontierTiles = recountRegionsFromChunks(ex);
-        ex.totals.frontierTiles = frontierTiles;
+        // A restored save recounts once, because the chunk bitsets are the only
+        // authority for explored ground. That recount used to raise the
+        // revision even when it found exactly the numbers the ledger already
+        // held, which made a load look like a discovery to every consumer keyed
+        // on the revision (PASS 2346). Bump only when a count really moved.
+        const recount = recountRegionsFromChunks(ex);
+        if (recount.frontierTiles !== (Number(ex.totals.frontierTiles) || 0)) changed = true;
+        ex.totals.frontierTiles = recount.frontierTiles;
+        if (recount.changed) changed = true;
         if (ex.syncedLegacyRevision !== legacyRevision) {
-            ex.totals.legacyTiles = legacyTileCount();
+            const legacyTiles = legacyTileCount();
+            if (legacyTiles !== (Number(ex.totals.legacyTiles) || 0)) changed = true;
+            ex.totals.legacyTiles = legacyTiles;
             ex.syncedLegacyRevision = legacyRevision;
         }
         ex.syncedFrontierRevision = frontierRevision;
-        changed = true;
     }
     // Chart site rosters for explored regions, most-explored first, bounded.
     if (budget > 0) {
