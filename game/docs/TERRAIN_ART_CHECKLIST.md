@@ -86,3 +86,31 @@ npm run test:climate-reference
 ```
 
 `npm test` covers atlas seams, channel variance, season curves and blending, weather season-gating, climate shifts, per-tree foliage timing, occlusion, wear, the resolution-independent shore-distance encoding and the sand/crest shader paths. The Playwright reference produces the 16-cell season sheet, the autumn-to-spring transition strip and the actual-woodland grove strip with the production Canvas2D renderer; `TERRAIN_REFERENCE_RENDERER=webgl` builds the optional shader audit instead. The full-year audit drives 400 real weather updates and writes `season-year.json`, then checks that summer stays snow-free, conifers never go bare, oaks hold leaves and the northern/arid climates differ from the temperate baseline. The climate run adds the 5 × 4 same-grove matrix, five live day-330 screenshots from separate 400-day weather audits, and assertions on summer snow, weather variability, oak marcescence, northern/arid snow timing and conifer-versus-birch snow retention.
+
+
+## Illustrated local sprite integration — initial pass
+
+The main world renderer now reuses a small, locally bundled selection of the
+Grove Atelier's hand-drawn seasonal artwork. This is a real asset pass rather
+than a procedural texture overlay:
+
+| Map element | Source artwork | Integration | Current boundary |
+|---|---|---|---|
+| Oak crowns | `assets/grove/nature/oak_wind-*.png` | Seasonal eight-frame sprite at rooftop and close zoom | Oak only; other broadleaf species retain their species-specific Canvas2D painter |
+| Willow crowns | `assets/grove/nature/willow_wind-*.png` | Seasonal eight-frame sprite at rooftop and close zoom | Willow only |
+| Pine crowns | `assets/grove/nature/pine-*.png` | Seasonal static sprite at rooftop and close zoom | Existing conifer painter remains the fallback |
+| Spruce crowns | `assets/grove/nature/spruce-*.png` | Seasonal static sprite at rooftop and close zoom | Fir currently shares the spruce illustration |
+| Meadow grass | `assets/grove/ground/grass-*.png` | Sparse authored ground-cover accents | Meadow pass only; ecological density and grazing still decide placement |
+| Meadow flowers | `assets/grove/ground/daisies-*.png`, `lavender-*.png`, `clover-*.png` | Seasonal accents selected from the existing bloom profile | Not a replacement for the biome's plant simulation |
+
+The loader uses same-origin files only. It never requests an external CDN. Until
+an image is decoded, the established Canvas2D painter remains visible. Each
+successful decode increments the sprite revision, which is included in the
+terrain detail cache key; the next staged bake then replaces the fallback with
+the artwork without requiring a world reload.
+
+This is deliberately an initial integration. It does **not** claim that every
+tree species, forest floor, river, coast, mountain, road or settlement has
+received authored tabletop artwork. Those remain separate visual acceptance
+tasks. In particular, the current repository catalogue does not contain a
+complete 2-Minute Tabletop map pack, so no such pack is claimed as integrated.
