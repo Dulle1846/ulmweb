@@ -356,6 +356,11 @@ export function getCouncilSnapshot() {
         seats,
         year,
         bills,
+        // How many standing bills the player could still propose this year. A
+        // long realm enacts all four and then finds an empty docket for good,
+        // so the panel needs to be able to say that instead of pointing at a
+        // list of bills that are all already enacted.
+        proposableCount: bills.filter(bill => bill.proposable).length,
         docket,
         history: council.history.slice().reverse(),
         limits: Object.freeze({ docket: COUNCIL_DOCKET_LIMIT, history: COUNCIL_HISTORY_LIMIT }),

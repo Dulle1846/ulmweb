@@ -278,3 +278,21 @@ test("an enacted bill leaves the statute book and cannot be proposed again", () 
     const reloaded = normalizeCouncilState(council);
     assert.ok(reloaded.enactedBills.includes("bread-ordinance"), "the statute book survives normalization");
 });
+
+test("a full statute book says so instead of pointing at nothing", () => {
+    startedRealm();
+    // A realm that has enacted every standing law keeps an empty docket for the
+    // rest of its life. The panel must be able to tell the player that, so the
+    // snapshot carries how many bills are still proposable this year.
+    state.government.council.enactedBills = Object.keys(COUNCIL_BILLS);
+    const snapshot = getCouncilSnapshot();
+    assert.equal(snapshot.docket.length, 0);
+    assert.equal(snapshot.proposableCount, 0);
+    assert.equal(snapshot.bills.filter(bill => bill.proposable).length, 0);
+    assert.ok(snapshot.bills.every(bill => bill.enactedOn), "every standing bill is on the statute book");
+    // A bill that is still open keeps the count honest.
+    state.government.council.enactedBills = Object.keys(COUNCIL_BILLS).slice(1);
+    const open = getCouncilSnapshot();
+    assert.equal(open.proposableCount, 1);
+    assert.equal(open.bills.filter(bill => bill.proposable).length, 1);
+});

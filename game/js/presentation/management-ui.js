@@ -851,7 +851,7 @@ function councilDocket(c){
    ?'<button type="button" data-command="council-lobby" data-value="'+esc(entry.id)+'"'+(entry.canLobby?'':' disabled')+'>PAY LOBBY · '+esc(costLabel(entry.cost))+'</button>'
    :'<button type="button" data-command="council-vote" data-value="'+esc(entry.id)+'"'+(entry.canVote?'':' disabled')+'>CALL VOTE</button>';
   return '<article class="command-policy" data-council-bill="'+esc(entry.id)+'"><div><span class="command-ribbon">'+esc(String(entry.stage).toUpperCase())+' · PROPOSED YEAR '+entry.proposedYear+'</span><strong>'+esc(entry.title)+'</strong><p>'+esc(entry.description)+'</p><small>SUPPORT '+entry.support+' / '+entry.threshold+' · AGAINST '+entry.opposition+' · FOR '+supporters+' / AGAINST '+opponents+'</small><p class="command-note">'+esc(entry.voteNote)+'</p></div><div class="noble-house__actions">'+action+'</div></article>';
- }).join("")||'<p class="command-note">No bill is on the docket. Propose one from the standing bills below; a realm may carry at most '+c.limits.docket+'.</p>';
+ }).join("")||(c.proposableCount===0 ? '<p class="command-note">No bill is on the docket and no standing bill is left to propose: every law of this realm has already been enacted, and a bill that changed the realm cannot be passed twice. The statute book below keeps the record.</p>' : '<p class="command-note">No bill is on the docket. Propose one from the standing bills below; a realm may carry at most '+c.limits.docket+'.</p>');
  return '<div class="command-section-title">ON THE DOCKET</div><div class="command-policy-list">'+docket+'</div>';
 }
 function councilHistory(c){
