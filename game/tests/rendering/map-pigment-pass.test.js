@@ -61,13 +61,13 @@ test("pigment pass is zoom-gated and has a distinct water treatment", () => {
     assert.equal(water.calls.filter(call => call[0] === "stroke").length, 5);
     assert.equal(water.calls.filter(call => call[0] === "fill").length, 1);
     assert.deepEqual(mapPigmentPaletteNames().sort(), [
-        "beach", "desert", "forest", "meadow", "rock", "snow", "steppe", "swamp", "taiga", "tundra", "water",
+        "beach", "dense-forest", "desert", "forest", "meadow", "rock", "snow", "steppe", "swamp", "taiga", "tundra", "water",
     ]);
 });
 
 test("every registered biome has a distinct illustrated ground treatment", () => {
     assert.deepEqual(mapPigmentPaletteNames().sort(), BIOME_IDENTITY_IDS.slice().sort());
-    const expected = ["water", "beach", "snow", "rock", "tundra", "taiga", "swamp", "desert", "steppe", "meadow", "forest"];
+    const expected = ["water", "beach", "snow", "rock", "tundra", "taiga", "swamp", "desert", "steppe", "meadow", "forest", "dense-forest"];
     assert.deepEqual(mapPigmentPaletteNames().sort(), expected.slice().sort());
     for (const biome of expected) {
         const { ctx, calls } = makeContext();
