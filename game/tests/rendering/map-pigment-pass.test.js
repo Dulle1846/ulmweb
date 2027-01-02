@@ -13,7 +13,7 @@ test("terrain pigment material selection follows water, climate and landform", (
     assert.equal(mapPigmentMaterial(0.20, 0.50, 0.60, 0.33), "water");
     assert.equal(mapPigmentMaterial(0.60, 0.50, 0.10, 0.33), "snow");
     assert.equal(mapPigmentMaterial(0.91, 0.50, 0.60, 0.33), "rock");
-    assert.equal(mapPigmentMaterial(0.38, 0.90, 0.60, 0.33), "wetland");
+    assert.equal(mapPigmentMaterial(0.38, 0.90, 0.60, 0.33), "swamp");
     assert.equal(mapPigmentMaterial(0.55, 0.12, 0.80, 0.33), "desert");
     assert.equal(mapPigmentMaterial(0.55, 0.72, 0.60, 0.33), "forest");
     assert.equal(mapPigmentMaterial(0.55, 0.42, 0.60, 0.33), "meadow");
