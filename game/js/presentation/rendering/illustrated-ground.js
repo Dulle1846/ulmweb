@@ -164,3 +164,37 @@ export function drawIllustratedTreeFinish(ctx, px, py, cellPx, s1, s2, s3, zoom,
     ctx.restore();
     return true;
 }
+
+
+// A restrained ink facet and a few mineral flecks make rock silhouettes read
+// like painted map symbols while preserving the original geology colours.
+export function drawIllustratedRockFinish(ctx, px, py, cellPx, zoom, snowy, seed = 0) {
+    if (!ctx || !(cellPx >= 20) || !(zoom >= 0.62)) return false;
+    const scale = cellPx / 48;
+    const h = hash32(seed >>> 0, 83);
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = snowy ? "rgba(54,68,72,0.44)" : "rgba(42,43,38,0.46)";
+    ctx.lineWidth = Math.max(0.65, 0.62 * scale);
+    ctx.beginPath();
+    ctx.moveTo(px - 5.2 * scale, py - 4.1 * scale);
+    ctx.lineTo(px - 1.0 * scale, py - 7.0 * scale);
+    ctx.lineTo(px + 3.8 * scale, py - 4.6 * scale);
+    ctx.stroke();
+    ctx.strokeStyle = snowy ? "rgba(239,245,242,0.54)" : "rgba(204,199,177,0.42)";
+    ctx.beginPath();
+    ctx.moveTo(px - 5.6 * scale, py + 1.4 * scale);
+    ctx.quadraticCurveTo(px - 2.8 * scale, py - 1.5 * scale, px - 0.8 * scale, py - 3.2 * scale);
+    ctx.stroke();
+    for (let i = 0; i < 2; i++) {
+        const x = px + (unit(h, 89 + i * 5) - 0.5) * 9 * scale;
+        const y = py + (unit(h, 97 + i * 5) - 0.5) * 6 * scale;
+        ctx.fillStyle = snowy ? "rgba(245,248,244,0.42)" : "rgba(224,216,190,0.38)";
+        ctx.beginPath();
+        ctx.ellipse(x, y, Math.max(0.5, 0.55 * scale), Math.max(0.4, 0.35 * scale), 0.3, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+    return true;
+}
