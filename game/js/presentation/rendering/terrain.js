@@ -8,7 +8,7 @@ import { state } from '../../core/state.js';
 import { waterDetailVisibleForCell } from './water-detail.js';
 import { isLowEndPan, isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
 import { drawTabletopStripFinish } from './tabletop-finish.js';
-import { drawIllustratedTreeSprite, illustratedTreeAssetRevision } from './illustrated-tree-sprites.js';
+import { drawIllustratedGroundSprite, drawIllustratedTreeSprite, illustratedTreeAssetRevision } from './illustrated-tree-sprites.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, isExploredAt, worldWidth, worldHeight } from '../../world/world.js';
@@ -9072,6 +9072,45 @@ export function drawGrassland(ctx, px, py, cellPx, profile, s1, s2, s3, tick, zo
         ctx.quadraticCurveTo(px + offset + sway * 0.28, baseY - bladeHeight * 0.55,
             px + offset + sway, baseY - bladeHeight);
         ctx.stroke();
+    }
+
+    // Use the locally bundled hand-drawn Grove ground sprites as sparse
+    // foreground accents. The existing ecological profile still decides
+    // whether a meadow is lush, grazed, blooming or bare; sprites only render
+    // where that profile says living cover belongs.
+    if (zoom >= 0.72 && !use.overgrazed && !use.mowed && !use.path) {
+        if (s1 > 0.48) {
+            drawIllustratedGroundSprite(ctx, {
+                kind: "grass",
+                px: px + (s1 - 0.5) * 8 * s,
+                py: py + 3.2 * s,
+                size: 0.68 * s,
+                dayOfYear,
+                seed: s2,
+                alpha: 0.78,
+            });
+        }
+        if (profile.bloom > 0.14 && s2 > 0.46) {
+            drawIllustratedGroundSprite(ctx, {
+                kind: profile.rarePlant && s3 > 0.78 ? "lavender" : "daisies",
+                px: px + (s3 - 0.5) * 8.5 * s,
+                py: py + 2.8 * s,
+                size: 0.72 * s,
+                dayOfYear,
+                seed: s1 + s3,
+                alpha: 0.88,
+            });
+        } else if (s3 > 0.86) {
+            drawIllustratedGroundSprite(ctx, {
+                kind: "clover",
+                px: px + (s2 - 0.5) * 7 * s,
+                py: py + 2.7 * s,
+                size: 0.76 * s,
+                dayOfYear,
+                seed: s3,
+                alpha: 0.82,
+            });
+        }
     }
 
     if (use.mowed) {
