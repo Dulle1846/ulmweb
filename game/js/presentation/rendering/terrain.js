@@ -4023,11 +4023,14 @@ function drawGroundGrain(ctx, zoom, cam, canvas, cursor = null, deadline = Infin
             const px = x * cellPx - cam.x;
             const py = y * cellPx - cam.y;
 
-            if (lodZoom >= 0.85) {
+            if (lodZoom >= 0.62) {
                 const material = illustratedBiomeAt(x, y, h, m, temp, sea);
                 drawMapPigment(ctx, px, py, cellPx, seed, material, lodZoom,
                     Number.isInteger(Number(season?.season)) ? Number(season.season) : Number(state.seasonIndex) || 1);
-                if (h >= sea) drawGroundPen(ctx, px, py, cellPx, a, b, m, temp, season);
+                // The fine meadow blades remain an extra close-up layer. The
+                // biome painting itself fades in earlier so zoom transitions
+                // do not jump from flat colour straight to dense pen marks.
+                if (lodZoom >= 0.85 && h >= sea) drawGroundPen(ctx, px, py, cellPx, a, b, m, temp, season);
             }
         }
         if (cursor) cursor.x = x + 1;
