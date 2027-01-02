@@ -123,6 +123,10 @@ test("legacy heartland tiles count toward totals and regions while survey progre
     revealFrontierArea(224, 224, 14);
     syncExplorationFromFrontier({ budget: 0 });
     assert.ok(getExplorationSnapshot().progressPercent > 0, "frontier ground moves the survey bar");
+    const snap = getExplorationSnapshot();
+    assert.equal(snap.surveyLandmarks, 0, "a few frontier tiles complete no survey landmark");
+    assert.equal(snap.tilesToNextLandmark, snap.progressTarget - snap.totals.frontierTiles,
+        "the panel can always name the next survey landmark, however far the sweep has gone");
 });
 
 test("save/restore keeps region knowledge, sites, staff, routes and remembers the ground", () => {

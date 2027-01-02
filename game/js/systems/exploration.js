@@ -1138,7 +1138,14 @@ export function getExplorationSnapshot() {
     const exploredTiles = (Number(ex.totals.legacyTiles) || 0) + (Number(ex.totals.frontierTiles) || 0);
     // The survey bar measures progress into the endless frontier, so the home
     // island's legacy tiles never start a new realm at one hundred percent.
-    const progressPercent = Math.min(100, Math.round(((Number(ex.totals.frontierTiles) || 0) / EXPLORATION_PROGRESS_TARGET) * 100));
+    const frontierTiles = Math.max(0, Number(ex.totals.frontierTiles) || 0);
+    const progressPercent = Math.min(100, Math.round((frontierTiles / EXPLORATION_PROGRESS_TARGET) * 100));
+    // The survey bar is a repeating landmark, not a finish line: the frontier is
+    // endless, so one 2,400-tile bar is complete after the first wide sweep and
+    // the panel must keep naming a landmark the player can still reach.
+    const surveyLandmarks = Math.floor(frontierTiles / EXPLORATION_PROGRESS_TARGET);
+    const surveyRemainder = frontierTiles - surveyLandmarks * EXPLORATION_PROGRESS_TARGET;
+    const tilesToNextLandmark = EXPLORATION_PROGRESS_TARGET - surveyRemainder;
     const knownSiteCount = Object.values(ex.sites).filter(site => site.known).length;
     return {
         totals: {
@@ -1152,6 +1159,8 @@ export function getExplorationSnapshot() {
         },
         progressPercent,
         progressTarget: EXPLORATION_PROGRESS_TARGET,
+        surveyLandmarks,
+        tilesToNextLandmark,
         staff: { ...ex.staff, cartographerCost: STAFF_COSTS.cartographer, scoutCost: STAFF_COSTS.scout },
         expeditions: ex.expeditions.map(entry => ({
             ...entry,

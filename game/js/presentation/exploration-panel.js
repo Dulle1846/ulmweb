@@ -12,6 +12,18 @@ function button(command, value, label, { primary = false, disabled = false, titl
     return '<button type="button" class="exploration-btn' + (primary ? " exploration-btn--primary" : "") + '" data-command="' + esc(command) + '" data-value="' + esc(value) + '"' + (disabled ? " disabled" : "") + (title ? ' title="' + esc(title) + '"' : "") + ">" + esc(label) + "</button>";
 }
 
+// The frontier is endless, so the 2,400-tile survey bar repeats as a landmark.
+// The note always names the landmark the player is working toward, instead of
+// reading "19,232 frontier tiles surveyed toward the 2,400-tile bar" once the
+// first wide sweep has long passed it.
+function surveyLandmarkNote(snapshot) {
+    const target = Number(snapshot.progressTarget) || 0;
+    const done = Math.max(0, Math.floor(Number(snapshot.surveyLandmarks) || 0));
+    const toGo = Math.max(1, Math.floor(Number(snapshot.tilesToNextLandmark) || target));
+    if (!done) return 'first survey landmark of ' + target + ' tiles, ' + toGo + ' to go';
+    return done + (done === 1 ? ' survey landmark' : ' survey landmarks') + ' of ' + target + ' tiles complete, ' + toGo + ' to the next';
+}
+
 function summaryBlock(snapshot) {
     const t = snapshot.totals;
     const legend = snapshot.legend.map(tier => '<div class="exploration-legend__row" data-tier="' + esc(tier.id) + '"><b>' + esc(tier.label) + '</b><span>' + esc(tier.hint) + '</span></div>').join("");
@@ -30,7 +42,7 @@ function summaryBlock(snapshot) {
             '<div><small>UNLOCKS</small><strong>' + t.unlocks + '</strong></div>' +
         '</div>' +
         '<div class="exploration-progress" role="img" aria-label="Survey progress ' + snapshot.progressPercent + ' percent"><span style="width:' + snapshot.progressPercent + '%"></span></div>' +
-        '<p class="exploration-progress-note">' + t.frontierTiles + ' frontier tiles surveyed toward the ' + snapshot.progressTarget + '-tile royal survey bar · ' + t.legacyTiles + ' heartland tiles and ' + t.exploredTiles + ' tiles in total recorded · ' + t.activeExpeditions + ' active expeditions · ' + t.insight + ' insight gathered.</p>' +
+        '<p class="exploration-progress-note">' + t.frontierTiles + ' frontier tiles surveyed · ' + surveyLandmarkNote(snapshot) + ' · ' + t.legacyTiles + ' heartland tiles and ' + t.exploredTiles + ' tiles in total recorded · ' + t.activeExpeditions + ' active expeditions · ' + t.insight + ' insight gathered.</p>' +
         '<div class="command-section-title">KNOWLEDGE &amp; FOG TIERS</div><div class="exploration-legend">' + legend + '</div>' +
         '<p class="exploration-progress-note exploration-marker-key">Map markers: gold glyphs are natural wonders, cool stone glyphs are human traces and warm cream glyphs are living settlements. Close zoom draws the pictogram of each site type, landscape zoom draws round kind badges and the far overview draws small kind pips (diamond for a wonder, ring for a trace, square for a settlement); a dark ring marks a resolved site. Site names sit beside the nearest markers at every zoom.</p>';
 }

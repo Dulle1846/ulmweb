@@ -152,7 +152,10 @@ its sites.
   recounted from chunk bitsets, `farKnown`, `charted`, `surveyed`, `observed`
   and `scouted` flags, landscape, culture and kingdom metadata.
 - **Progress**: explored frontier tiles plus heartland tiles against the 2,400
-  tile royal survey bar; region, wonder, trace, settlement, route, kingdom and
+  tile royal survey bar; the bar repeats as a landmark because the frontier is
+  endless, so the snapshot also reports `surveyLandmarks` (completed bars) and
+  `tilesToNextLandmark`, and the Explore deck names the landmark the player is
+  working toward; region, wonder, trace, settlement, route, kingdom and
   unlock counters.
 - **Expeditions**: charting expedition (18 gold, 10 food), scout patrol
   (10 gold, 14 food) and observation watch (8 gold, 6 food). Parties travel
