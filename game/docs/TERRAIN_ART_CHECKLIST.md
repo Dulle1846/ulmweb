@@ -88,28 +88,32 @@ npm run test:climate-reference
 `npm test` covers atlas seams, channel variance, season curves and blending, weather season-gating, climate shifts, per-tree foliage timing, occlusion, wear, the resolution-independent shore-distance encoding and the sand/crest shader paths. The Playwright reference produces the 16-cell season sheet, the autumn-to-spring transition strip and the actual-woodland grove strip with the production Canvas2D renderer; `TERRAIN_REFERENCE_RENDERER=webgl` builds the optional shader audit instead. The full-year audit drives 400 real weather updates and writes `season-year.json`, then checks that summer stays snow-free, conifers never go bare, oaks hold leaves and the northern/arid climates differ from the temperate baseline. The climate run adds the 5 × 4 same-grove matrix, five live day-330 screenshots from separate 400-day weather audits, and assertions on summer snow, weather variability, oak marcescence, northern/arid snow timing and conifer-versus-birch snow retention.
 
 
-## Hand-inked pigment pass — initial implementation
+## Illustrated atlas surface pass — biome-wide rebuild
 
-The close terrain raster now adds a deterministic, material-aware illustration
-pass on top of the existing biome ground. It does not replace the terrain
-simulation, height field, WebGL/Canvas base, or the specialized biome renderers.
+The close terrain raster now uses the generated biome identity map rather than
+a single height/moisture guess. The paint grammar is authored per registered
+surface identity:
 
-- Grass and woodland receive offset translucent pigment washes, broken ink
-  edges, small leaf/grass marks and light flecks.
-- Desert ground receives warm washes and short curved wind-ripple strokes.
-- Rocky ground receives broken stone washes, cracks and short hatch marks.
-- Wet ground receives darker washes and reed-like strokes.
-- Snow receives pale drift strokes and restrained blue-grey under-ink.
-- Open water receives a sparse pair of hand-drawn ripple strokes rather than
-  land vegetation marks.
-- Material selection is derived from the existing height, moisture,
-  temperature and sea-level fields. It creates no simulation state.
-- Every mark is deterministic from the world tile seed. The pass is gated to
-  the existing close-detail raster and is therefore cached with the ground.
+- **Open water:** long wind-aligned ripples, glints and quiet open areas.
+- **Beach:** wind-graded sand bands, shingle flecks and sparse shell highlights.
+- **Snowfield:** overlapping drift washes, pale crest lines and blue-grey cracks.
+- **Highland rock:** irregular stone facets, broken contour edges and cross-hatching.
+- **Tundra:** frost hummocks, lichen islands and sparse cold-ground marks.
+- **Taiga:** dark needle-litter underpainting, moss flecks and conifer-floor strokes.
+- **Wetland:** still-water pools, peat shadows and individual reed stems.
+- **Desert:** broad warm sand washes, dune-flow lines and cracked-pan marks.
+- **Steppe:** wind-combed dry grass, seed heads and open ochre ground.
+- **Meadow:** layered grass tufts, flower points and warm soil highlights.
+- **Woodland:** deeper litter wash, leaf clusters and broken understorey marks.
 
-This improves the *surface illustration* across several materials, but it is
-not a substitute for the actual 2-Minute Tabletop asset collection. The
-repository still has no documented 2-Minute Tabletop source pack. The target
-asset style is hand-drawn ink and watercolour; the separate Grove Atelier
-Nature Free Sample is pixel/isometric artwork and is intentionally not used as
-a replacement for that target.
+The pass follows the generated biome identity map and changes its pigment
+balance with season. It is deterministic, cached with the existing close
+terrain raster and gated by zoom. It does not create a second biome simulation
+or paint a generic forest texture over other biomes.
+
+This is a procedural illustration rebuild of the ground-surface layer. It is
+not yet a claim that every mountain silhouette, river bank, forest canopy,
+road, field, building or settlement has been replaced with a hand-authored
+2-Minute Tabletop asset. Those are separate visual layers and still require
+their own integration and reference review. The Grove Atelier sample remains
+separate because its pixel/isometric style does not match the target map art.
