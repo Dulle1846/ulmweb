@@ -4033,7 +4033,7 @@ function drawGroundGrain(ctx, zoom, cam, canvas, cursor = null, deadline = Infin
                     Number.isInteger(Number(season?.season)) ? Number(season.season) : Number(state.seasonIndex) || 1);
                 // Fine meadow blades remain an extra close-up layer. The
                 // biome painting fades in earlier to avoid a sudden detail pop.
-                if (lodZoom >= 0.85 && h >= sea) drawGroundPen(ctx, px, py, cellPx, a, b, m, temp, season);
+                if (lodZoom >= 0.85 && (material === "meadow" || material === "steppe")) drawGroundPen(ctx, px, py, cellPx, a, b, m, temp, season);
             }
         }
         if (cursor) cursor.x = x + 1;
