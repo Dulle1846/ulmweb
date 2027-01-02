@@ -13,6 +13,7 @@ const PALETTES = Object.freeze({
   steppe: ["#aa9b68","#d5c28b","#6d6947","#eee0ac"],
   meadow: ["#82965d","#b8bd7d","#4e673e","#e8dfaa"],
   forest: ["#526d4d","#91a16b","#2d4939","#c5c58b"],
+  "dense-forest": ["#304b3d","#66815a","#1c332d","#a5ad78"],
 });
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const TAU=Math.PI*2;
@@ -123,7 +124,13 @@ function drawForest(ctx,x,y,s,seed,p){
   for(let i=0;i<6;i++){const xx=x+s*(.1+unit(seed,10+i)*.8),yy=y+s*(.25+unit(seed,20+i)*.5),r=s*(.035+unit(seed,30+i)*.025);wash(ctx,xx,yy,r*1.5,r,seed+i,rgba(p[1],.22),rgba(p[2],.38),Math.max(.7,s*.01),i*4);}
   for(let i=0;i<5;i++){const xx=x+s*(.1+unit(seed,40+i)*.8),yy=y+s*(.2+unit(seed,50+i)*.6);stroke(ctx,[[xx,yy],[xx-s*.02,yy-s*.045],[xx+s*.015,yy-s*.085]],rgba(p[3],.48),Math.max(.7,s*.012));}
 }
-const DRAW={water:drawWater,beach:drawBeach,snow:drawSnow,rock:drawRock,tundra:drawTundra,taiga:drawTaiga,swamp:drawSwamp,desert:drawDesert,steppe:drawSteppe,meadow:drawMeadow,forest:drawForest};
+function drawDenseForest(ctx,x,y,s,seed,p){
+  // Deep, layered canopy shadow, broadleaf litter and fern-like understory.
+  wash(ctx,x+s*.5,y+s*.5,s*.52,s*.38,seed,rgba(p[2],.28),rgba(p[2],.34),Math.max(.8,s*.012),11);
+  for(let i=0;i<10;i++){const a=unit(seed,20+i)*TAU,rr=s*(.12+unit(seed,40+i)*.34),xx=x+s*.5+Math.cos(a)*rr,yy=y+s*.5+Math.sin(a)*rr*.68,rx=s*(.035+unit(seed,60+i)*.025);wash(ctx,xx,yy,rx*1.8,rx,seed+i,rgba(p[1],.20),rgba(p[2],.48),Math.max(.7,s*.01),i*5);}
+  for(let i=0;i<8;i++){const xx=x+s*(.08+unit(seed,80+i)*.84),yy=y+s*(.38+unit(seed,100+i)*.48),h=s*(.07+unit(seed,120+i)*.08);stroke(ctx,[[xx,yy],[xx-s*.025,yy-h*.42],[xx,yy-h],[xx+s*.03,yy-h*.52],[xx+s*.06,yy-h*.82]],rgba(p[3],.42),Math.max(.7,s*.012));}
+}
+const DRAW={water:drawWater,beach:drawBeach,snow:drawSnow,rock:drawRock,tundra:drawTundra,taiga:drawTaiga,swamp:drawSwamp,desert:drawDesert,steppe:drawSteppe,meadow:drawMeadow,forest:drawForest,"dense-forest":drawDenseForest};
 export function drawMapPigment(ctx,px,py,cellPx,seed,material,zoom=1,seasonIndex=1){
   if(!ctx||!(cellPx>=18)||!(zoom>=.62))return false;
   const key=DRAW[material]?material:"meadow",p=PALETTES[key],s=cellPx;
