@@ -50,18 +50,18 @@ const PALETTES = Object.freeze({
 });
 
 function unit(seed, salt) {
-    let value = (Number(seed) >>> 0) ^ Math.imul((salt + 1) >>> 0, 0x9e3779b1);
+    let value = (Numbeunit(seed,seed) >>> 0) ^ Math.imul((salt + 1) >>> 0, 0x9e3779b1);
     value = Math.imul(value ^ (value >>> 16), 0x85ebca6b);
     value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35);
     value ^= value >>> 16;
     return (value >>> 0) / 4294967296;
 }
 
-export function mapPigmentMaterial({ height, moisture, temperature, seaLevel = 0.33 } = {}) {
-    const h = Number(height);
-    const m = Number(moisture);
-    const t = Number(temperature);
-    const sea = Number.isFinite(Number(seaLevel)) ? Number(seaLevel) : 0.33;
+export function mapPigmentMaterial(height, moisture, temperature, seaLevel = 0.33) {
+    const h = Numbeunit(seed,height);
+    const m = Numbeunit(seed,moisture);
+    const t = Numbeunit(seed,temperature);
+    const sea = Number.isFinite(Numbeunit(seed,seaLevel)) ? Numbeunit(seed,seaLevel) : 0.33;
     if (!Number.isFinite(h) || !Number.isFinite(m) || !Number.isFinite(t)) return "grass";
     if (h < sea) return "water";
     if (t < 0.22) return "snow";
@@ -73,23 +73,25 @@ export function mapPigmentMaterial({ height, moisture, temperature, seaLevel = 0
 }
 
 function organicWash(ctx, cx, cy, rx, ry, seed, fill, outline, lineWidth) {
-    const points = [];
-    const count = 8;
-    for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count;
-        const radius = 0.76 + unit(seed, i + 31) * 0.42;
-        points.push({
-            x: cx + Math.cos(angle) * rx * radius,
-            y: cy + Math.sin(angle) * ry * radius,
-        });
-    }
     ctx.beginPath();
-    ctx.moveTo((points[0].x + points[1].x) * 0.5, (points[0].y + points[1].y) * 0.5);
-    for (let i = 0; i < count; i++) {
-        const current = points[i];
-        const next = points[(i + 1) % count];
-        ctx.quadraticCurveTo(current.x, current.y,
-            (current.x + next.x) * 0.5, (current.y + next.y) * 0.5);
+    const firstRadius = 0.76 + unit(seed, 31) * 0.42;
+    const secondRadius = 0.76 + unit(seed, 32) * 0.42;
+    const firstX = cx + rx * firstRadius;
+    const firstY = cy;
+    const secondAngle = Math.PI * 2 / 8;
+    const secondX = cx + Math.cos(secondAngle) * rx * secondRadius;
+    const secondY = cy + Math.sin(secondAngle) * ry * secondRadius;
+    ctx.moveTo((firstX + secondX) * 0.5, (firstY + secondY) * 0.5);
+    for (let i = 0; i < 8; i++) {
+        const angle = Math.PI * 2 * i / 8;
+        const nextAngle = Math.PI * 2 * ((i + 1) % 8) / 8;
+        const currentRadius = 0.76 + unit(seed, i + 31) * 0.42;
+        const nextRadius = 0.76 + unit(seed, ((i + 1) % 8) + 31) * 0.42;
+        const x = cx + Math.cos(angle) * rx * currentRadius;
+        const y = cy + Math.sin(angle) * ry * currentRadius;
+        const nextX = cx + Math.cos(nextAngle) * rx * nextRadius;
+        const nextY = cy + Math.sin(nextAngle) * ry * nextRadius;
+        ctx.quadraticCurveTo(x, y, (x + nextX) * 0.5, (y + nextY) * 0.5);
     }
     ctx.closePath();
     ctx.fillStyle = fill;
@@ -104,11 +106,10 @@ function organicWash(ctx, cx, cy, rx, ry, seed, fill, outline, lineWidth) {
 export function drawMapPigment(ctx, px, py, cellPx, seed, material, zoom = 1) {
     const palette = PALETTES[material] || PALETTES.grass;
     if (!ctx || !(cellPx >= 14) || !(zoom >= 0.72)) return false;
-    const r = (salt) => unit(seed, salt);
-    const cx = px + cellPx * (0.22 + r(1) * 0.56);
-    const cy = py + cellPx * (0.24 + r(2) * 0.50);
-    const rx = cellPx * (0.16 + r(3) * 0.10);
-    const ry = cellPx * (0.09 + r(4) * 0.08);
+        const cx = px + cellPx * (0.22 + unit(seed,1) * 0.56);
+    const cy = py + cellPx * (0.24 + unit(seed,2) * 0.50);
+    const rx = cellPx * (0.16 + unit(seed,3) * 0.10);
+    const ry = cellPx * (0.09 + unit(seed,4) * 0.08);
     const line = Math.max(0.55, cellPx * 0.012);
     ctx.save();
     try {
@@ -124,9 +125,9 @@ export function drawMapPigment(ctx, px, py, cellPx, seed, material, zoom = 1) {
             ctx.strokeStyle = palette.light;
             ctx.lineWidth = Math.max(0.65, cellPx * 0.018);
             for (let i = 0; i < 2; i++) {
-                const x = px + cellPx * (0.18 + r(10 + i) * 0.50);
-                const y = py + cellPx * (0.28 + r(12 + i) * 0.46);
-                const w = cellPx * (0.12 + r(14 + i) * 0.12);
+                const x = px + cellPx * (0.18 + unit(seed,10 + i) * 0.50);
+                const y = py + cellPx * (0.28 + unit(seed,12 + i) * 0.46);
+                const w = cellPx * (0.12 + unit(seed,14 + i) * 0.12);
                 ctx.beginPath();
                 ctx.moveTo(x, y);
                 ctx.quadraticCurveTo(x + w * 0.45, y - cellPx * 0.025, x + w, y);
@@ -157,8 +158,8 @@ export function drawMapPigment(ctx, px, py, cellPx, seed, material, zoom = 1) {
             ctx.lineTo(cx + rx * 0.44, cy + ry * 0.28);
             ctx.stroke();
             for (let i = 0; i < 2; i++) {
-                const hx = cx + (r(20 + i) - 0.5) * rx;
-                const hy = cy + (r(22 + i) - 0.5) * ry;
+                const hx = cx + (unit(seed,20 + i) - 0.5) * rx;
+                const hy = cy + (unit(seed,22 + i) - 0.5) * ry;
                 ctx.beginPath();
                 ctx.moveTo(hx, hy);
                 ctx.lineTo(hx + rx * 0.16, hy - ry * 0.12);
@@ -168,9 +169,9 @@ export function drawMapPigment(ctx, px, py, cellPx, seed, material, zoom = 1) {
             ctx.strokeStyle = palette.ink;
             ctx.lineWidth = Math.max(0.65, cellPx * 0.014);
             for (let i = 0; i < 3; i++) {
-                const x = cx + (r(30 + i) - 0.5) * rx * 1.2;
+                const x = cx + (unit(seed,30 + i) - 0.5) * rx * 1.2;
                 const y = cy + ry * 0.35;
-                const h = ry * (0.5 + r(34 + i) * 0.55);
+                const h = ry * (0.5 + unit(seed,34 + i) * 0.55);
                 ctx.beginPath();
                 ctx.moveTo(x, y);
                 ctx.quadraticCurveTo(x - cellPx * 0.025, y - h * 0.6, x + cellPx * 0.025, y - h);
@@ -195,20 +196,20 @@ export function drawMapPigment(ctx, px, py, cellPx, seed, material, zoom = 1) {
             ctx.strokeStyle = palette.ink;
             ctx.lineWidth = Math.max(0.65, cellPx * 0.018);
             for (let i = 0; i < 3; i++) {
-                const x = cx + (r(40 + i) - 0.5) * rx * 1.2;
-                const y = cy + (r(44 + i) - 0.5) * ry * 1.1;
-                const h = cellPx * (0.035 + r(48 + i) * 0.045);
+                const x = cx + (unit(seed,40 + i) - 0.5) * rx * 1.2;
+                const y = cy + (unit(seed,44 + i) - 0.5) * ry * 1.1;
+                const h = cellPx * (0.035 + unit(seed,48 + i) * 0.045);
                 ctx.beginPath();
                 ctx.moveTo(x, y + h);
-                ctx.quadraticCurveTo(x + (r(52 + i) - 0.5) * h, y + h * 0.25, x + (r(56 + i) - 0.5) * h * 2, y - h);
+                ctx.quadraticCurveTo(x + (unit(seed,52 + i) - 0.5) * h, y + h * 0.25, x + (unit(seed,56 + i) - 0.5) * h * 2, y - h);
                 ctx.stroke();
             }
             ctx.fillStyle = palette.light;
             for (let i = 0; i < 2; i++) {
-                const x = cx + (r(60 + i) - 0.5) * rx * 1.4;
-                const y = cy + (r(62 + i) - 0.5) * ry * 1.4;
+                const x = cx + (unit(seed,60 + i) - 0.5) * rx * 1.4;
+                const y = cy + (unit(seed,62 + i) - 0.5) * ry * 1.4;
                 ctx.beginPath();
-                ctx.ellipse(x, y, Math.max(0.7, cellPx * 0.018), Math.max(0.45, cellPx * 0.012), r(64 + i), 0, Math.PI * 2);
+                ctx.ellipse(x, y, Math.max(0.7, cellPx * 0.018), Math.max(0.45, cellPx * 0.012), unit(seed,64 + i), 0, Math.PI * 2);
                 ctx.fill();
             }
         }
