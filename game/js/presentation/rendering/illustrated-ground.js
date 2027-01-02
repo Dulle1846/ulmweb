@@ -1,0 +1,116 @@
+// Original illustrated ground finish for Kings & Cards.
+//
+// This pass adds small, deterministic pigment washes and dry-brush marks to
+// the existing terrain floor. It uses no external artwork or image textures;
+// every mark is drawn by the production Canvas2D renderer and is anchored to
+// the world tile so it cannot shimmer or move when the camera pans.
+
+const clamp01 = value => Math.max(0, Math.min(1, Number(value) || 0));
+
+function hash32(seed, salt) {
+    let value = (Math.imul((seed >>> 0) ^ salt, 0x45d9f3b) + 0x27100001) >>> 0;
+    value = Math.imul(value ^ (value >>> 16), 0x45d9f3b) >>> 0;
+    value = Math.imul(value ^ (value >>> 16), 0x45d9f3b) >>> 0;
+    return (value ^ (value >>> 16)) >>> 0;
+}
+
+function unit(seed, salt) {
+    return hash32(seed, salt) / 0xffffffff;
+}
+
+export function illustratedGroundProfile(seed, moisture, temperature, season = null) {
+    const wet = clamp01(moisture);
+    const warmth = clamp01(temperature);
+    const snow = clamp01(season?.snowCover);
+    const seasonIndex = Number(season?.season);
+    const autumn = seasonIndex === 2 && snow < 0.2;
+    const winter = snow > 0.2 || (seasonIndex === 3 && warmth < 0.48);
+    const dry = wet < 0.28 && !winter && !autumn;
+    const palette = winter
+        ? { wash: "116,132,132", shade: "76,91,88", light: "218,226,216", fleck: "238,242,230" }
+        : autumn
+            ? { wash: "157,111,55", shade: "103,72,37", light: "218,174,99", fleck: "183,92,42" }
+            : dry
+                ? { wash: "167,145,86", shade: "111,91,50", light: "221,198,135", fleck: "170,121,55" }
+                : wet > 0.58
+                    ? { wash: "71,111,61", shade: "34,70,42", light: "151,178,104", fleck: "197,184,113" }
+                    : { wash: "105,133,72", shade: "50,83,45", light: "177,190,117", fleck: "219,193,113" };
+    return {
+        palette,
+        patchCount: 2 + Math.floor(unit(seed, 11) * 2),
+        fleckCount: 2 + Math.floor(unit(seed, 17) * 4),
+        angle: (unit(seed, 23) - 0.5) * 0.7,
+        scale: 0.78 + unit(seed, 29) * 0.42,
+        snow,
+        wet,
+    };
+}
+
+// Draw only at the close terrain-detail tier. The few Bézier shapes are
+// deliberately irregular: soft pigment underprints, a broken dry-brush edge
+// and sparse flecks, rather than a repeating tile stamp or a noisy full-screen
+// texture. All random-looking choices come from the stable world-tile seed.
+export function drawIllustratedGround(ctx, px, py, cellPx, seed, moisture, temperature, season = null) {
+    if (!ctx || !(cellPx >= 18)) return false;
+    const profile = illustratedGroundProfile(seed, moisture, temperature, season);
+    const { palette } = profile;
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    for (let i = 0; i < profile.patchCount; i++) {
+        const x = px + cellPx * (0.18 + unit(seed, 101 + i * 7) * 0.64);
+        const y = py + cellPx * (0.22 + unit(seed, 103 + i * 7) * 0.60);
+        const rx = cellPx * (0.09 + unit(seed, 107 + i * 7) * 0.08) * profile.scale;
+        const ry = cellPx * (0.035 + unit(seed, 109 + i * 7) * 0.035) * profile.scale;
+        const tilt = profile.angle + (unit(seed, 113 + i * 7) - 0.5) * 0.55;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tilt);
+        ctx.beginPath();
+        ctx.moveTo(-rx, 0);
+        ctx.quadraticCurveTo(-rx * 0.72, -ry * 1.25, -rx * 0.08, -ry * 0.72);
+        ctx.quadraticCurveTo(rx * 0.72, -ry * 1.35, rx, -ry * 0.05);
+        ctx.quadraticCurveTo(rx * 0.48, ry * 1.05, -rx * 0.28, ry * 0.72);
+        ctx.quadraticCurveTo(-rx * 0.86, ry * 0.72, -rx, 0);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(${palette.wash},${0.10 + profile.wet * 0.045})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(${palette.light},0.24)`;
+        ctx.lineWidth = Math.max(0.7, cellPx * 0.014);
+        ctx.beginPath();
+        ctx.moveTo(-rx * 0.56, -ry * 0.22);
+        ctx.quadraticCurveTo(-rx * 0.05, -ry * 0.82, rx * 0.52, -ry * 0.30);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // Broken short strokes add a dry-brush edge and a little pigment pooling.
+    for (let i = 0; i < 2; i++) {
+        const x = px + cellPx * (0.18 + unit(seed, 151 + i * 13) * 0.62);
+        const y = py + cellPx * (0.25 + unit(seed, 157 + i * 13) * 0.55);
+        const length = cellPx * (0.10 + unit(seed, 163 + i * 13) * 0.12);
+        const bend = (unit(seed, 167 + i * 13) - 0.5) * cellPx * 0.07;
+        ctx.strokeStyle = `rgba(${palette.shade},0.22)`;
+        ctx.lineWidth = Math.max(0.75, cellPx * 0.018);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + length * 0.48, y + bend, x + length, y + bend * 0.35);
+        ctx.stroke();
+    }
+
+    if (!profile.snow) {
+        for (let i = 0; i < profile.fleckCount; i++) {
+            const x = px + cellPx * (0.12 + unit(seed, 181 + i * 5) * 0.76);
+            const y = py + cellPx * (0.14 + unit(seed, 191 + i * 5) * 0.72);
+            const radius = Math.max(0.45, cellPx * (0.008 + unit(seed, 197 + i * 5) * 0.009));
+            ctx.fillStyle = `rgba(${palette.fleck},0.40)`;
+            ctx.beginPath();
+            ctx.ellipse(x, y, radius * 1.35, radius * 0.72, profile.angle, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    ctx.restore();
+    return true;
+}
