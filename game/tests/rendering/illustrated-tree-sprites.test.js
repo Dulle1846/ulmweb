@@ -4,6 +4,7 @@ import {
     clearIllustratedTreeAssetCacheForTest,
     drawIllustratedTreeSprite,
     illustratedSeasonForDay,
+    illustratedGroundAssetSpec,
     illustratedTreeAssetSpec,
     illustratedTreeAssetStatsForTest,
 } from "../../js/presentation/rendering/illustrated-tree-sprites.js";
@@ -32,6 +33,10 @@ test("illustrated tree specs select season-specific local artwork", () => {
     assert.equal(pine.frames, 1);
     assert.equal(spruceAlias.file, "assets/grove/nature/spruce-summer.png");
     assert.equal(illustratedTreeAssetSpec("birch", 150), null);
+    assert.equal(illustratedGroundAssetSpec("grass", 150).file, "assets/grove/ground/grass-summer.png");
+    assert.equal(illustratedGroundAssetSpec("daisies", 350).frameW, 28);
+    assert.equal(illustratedGroundAssetSpec("lavender", 50).frames, 8);
+    assert.equal(illustratedGroundAssetSpec("unknown", 150), null);
 });
 
 test("tree sprite rendering safely falls back when browser image decoding is unavailable", () => {
