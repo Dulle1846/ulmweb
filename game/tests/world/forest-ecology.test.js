@@ -79,6 +79,21 @@ test("forest stand generation is deterministic for the same seed and tile", () =
     assert.notDeepEqual(otherSeed, first);
 });
 
+test("a stand record belongs to one tile and one call", () => {
+    // The renderer fades the tree line by writing treeChance into the record it
+    // just got back. That is only safe while every call hands out its own record,
+    // so a cached or shared stand would show a thinned belt on a full stand. The
+    // species list is deliberately shared per formation (FORMATION_METADATA), so
+    // this test only guards the top-level record and its tree chance.
+    const first = forestStandAt(23.5, 17.5, standContext());
+    const second = forestStandAt(23.5, 17.5, standContext());
+    assert.notEqual(second, first);
+    const healthy = first.treeChance;
+    first.treeChance = 0;
+    assert.equal(forestStandAt(23.5, 17.5, standContext()).treeChance, healthy);
+    assert.equal(second.treeChance, healthy);
+});
+
 test("rock, water and dry open ground are not forest", () => {
     const rock = forestStandAt(4.5, 4.5, standContext({ height: 0.95, moisture: 0.9 }));
     assert.equal(rock.forest, false);
