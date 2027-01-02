@@ -473,7 +473,7 @@ export function drawSpecialBiomeOverlay(ctx, zoom, cam, canvas) {
         // Rare biome families get their own painted ground underlay. The
         // landmarks/features remain a separate top layer, but the ground now
         // reads as crystal, fungal, blighted, moor, ash or enchanted terrain.
-        if (zoom >= 0.62) {
+        if (region.discovered && !region.cleansed && zoom >= 0.62) {
             const seed = Math.imul(Math.floor(region.x * 17 + region.y * 31 + region.radius * 13), 0x9e3779b1) >>> 0;
             drawSpecialBiomePigment(ctx, centerX, centerY, Math.max(12, region.radius * cellPx),
                 region.family, seed, zoom);
