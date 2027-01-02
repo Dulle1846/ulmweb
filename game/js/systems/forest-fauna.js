@@ -1491,6 +1491,16 @@ export function serializeForestFauna() {
         })),
         stats: { ...model.stats },
         history: (model.history || []).slice(-16).map(entry => ({ ...entry })),
+        // Short-lived carcass pressure. It used to be dropped on reload and
+        // replaced at restore by a figure derived from hunting pressure, so the
+        // first tick after a load saw less carrion than the live realm had and
+        // a herd's capacity could land one tenth lower (PASS 2296). It is bound
+        // by the same 512 tiles decayCarrion enforces, so it rides the snapshot
+        // as an optional field and older saves keep the derived fallback.
+        carrion: [...(model.carrion instanceof Map ? model.carrion : [])]
+            .filter(([key, value]) => /^-?\d+:-?\d+$/.test(String(key)) && Number(value) > 0)
+            .slice(0, 512)
+            .map(([key, value]) => [String(key), Math.round(clamp(number(value), 0, 12) * 1000) / 1000]),
     };
 }
 
@@ -1509,6 +1519,17 @@ export function validateForestFaunaSnapshot(snapshot) {
             || !Number.isFinite(Number(herd.capacity)) || Number(herd.capacity) < 0 || Number(herd.capacity) > 2000
             || (herd.huntingPressure !== undefined && (!Number.isFinite(Number(herd.huntingPressure)) || Number(herd.huntingPressure) < 0 || Number(herd.huntingPressure) > 5))) {
             throw new Error("Save data contains an invalid forest-fauna herd entry.");
+        }
+    }
+    if (snapshot.carrion !== undefined) {
+        if (!Array.isArray(snapshot.carrion) || snapshot.carrion.length > 512) {
+            throw new Error("Save data contains an invalid forest-fauna carrion list.");
+        }
+        for (const entry of snapshot.carrion) {
+            if (!Array.isArray(entry) || entry.length !== 2 || !/^-?\d+:-?\d+$/.test(String(entry[0]))
+                || !Number.isFinite(Number(entry[1])) || Number(entry[1]) < 0 || Number(entry[1]) > 12) {
+                throw new Error("Save data contains an invalid forest-fauna carrion entry.");
+            }
         }
     }
     if (snapshot.insects !== undefined) {
@@ -1547,12 +1568,21 @@ export function restoreForestFauna(snapshot) {
             huntingPressure: Math.max(0, Math.min(2, Number(herd.huntingPressure) || 0)),
             lastHuntedDay: Math.max(0, Math.floor(Number(herd.lastHuntedDay) || 0)),
         })),
-        carrion: new Map(snapshot.herds
-            .filter(herd => Number(herd.huntingPressure) > 0)
-            .map(herd => [
-                Math.floor(Number(herd.x)) + ":" + Math.floor(Number(herd.y)),
-                Math.min(5, Number(herd.huntingPressure) * 0.8),
-            ])),
+        // A realm saved with the carrion list keeps exactly the carcasses it
+        // had. A realm saved before that field existed keeps the older derived
+        // guess, because there is no way to recover what it dropped.
+        carrion: Array.isArray(snapshot.carrion)
+            ? new Map(snapshot.carrion
+                .filter(entry => Array.isArray(entry) && /^-?\d+:-?\d+$/.test(String(entry[0]))
+                    && Number.isFinite(Number(entry[1])) && Number(entry[1]) > 0)
+                .slice(0, 512)
+                .map(entry => [String(entry[0]), Math.round(clamp(number(entry[1]), 0, 12) * 1000) / 1000]))
+            : new Map(snapshot.herds
+                .filter(herd => Number(herd.huntingPressure) > 0)
+                .map(herd => [
+                    Math.floor(Number(herd.x)) + ":" + Math.floor(Number(herd.y)),
+                    Math.min(5, Number(herd.huntingPressure) * 0.8),
+                ])),
         // Older snapshots predate insect colonies. Leave the field absent so
         // ensureForestFauna() can seed the normal bounded colony set instead
         // of mistaking an empty compatibility array for a deliberately

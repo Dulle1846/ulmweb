@@ -172,6 +172,36 @@ test("forest fauna serializes and restores deterministic herd state", () => {
     assert.equal(state.forestFauna, null);
 });
 
+test("carrion pressure survives a save and reload instead of being re-invented", () => {
+    const model = setup();
+    updateForestFauna(8);
+    const herd = model.herds[0];
+    const key = herd.x + ":" + herd.y;
+    model.carrion.set(key, 4.5);
+    model.carrion.set("7:9", 0.25);
+    const snapshot = serializeForestFauna();
+    assert.equal(validateForestFaunaSnapshot(snapshot), true);
+    const kept = snapshot.carrion.find(entry => entry[0] === key);
+    assert.deepEqual(kept, [key, 4.5], "the saved carrion keeps the pressure the realm had");
+    resetForestFauna();
+    restoreForestFauna(snapshot);
+    assert.equal(state.forestFauna.carrion.get(key), 4.5);
+    assert.equal(state.forestFauna.carrion.get("7:9"), 0.25);
+    assert.equal(state.forestFauna.carrion.size, snapshot.carrion.length);
+
+    // A save written before the field existed still loads, and keeps the older
+    // derived guess from hunting pressure so nothing is refused.
+    const legacy = JSON.parse(JSON.stringify(snapshot));
+    delete legacy.carrion;
+    legacy.herds = [{ ...legacy.herds[0], huntingPressure: 1 }];
+    resetForestFauna();
+    restoreForestFauna(legacy);
+    assert.equal(state.forestFauna.carrion.get(key), 0.8);
+
+    assert.throws(() => validateForestFaunaSnapshot({ ...snapshot, carrion: [["bad", 1]] }), /carrion entry/);
+    assert.throws(() => validateForestFaunaSnapshot({ ...snapshot, carrion: "none" }), /carrion list/);
+});
+
 test("detailed stand structure raises the habitat score that drives herd capacity", () => {
     const poor = {
         density: 0.45, canopy: 0.4, edge: false, clearing: 0.1, ageClass: "young",
