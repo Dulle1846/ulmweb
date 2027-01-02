@@ -114,3 +114,53 @@ export function drawIllustratedGround(ctx, px, py, cellPx, seed, moisture, tempe
     ctx.restore();
     return true;
 }
+
+
+// Fine crown accents bring the existing species silhouettes into the same
+// illustrated atlas language without replacing their ecology-specific shapes.
+// This pass is limited to close and mid zoom; the far canopy mottle keeps its
+// own cheaper LOD. All accents are derived from the tree's stable point seeds.
+export function drawIllustratedTreeFinish(ctx, px, py, cellPx, s1, s2, s3, zoom, stand = null) {
+    if (!ctx || !(cellPx >= 22) || !(zoom >= 0.58)) return false;
+    const seed = hash32(Math.floor((Number(s1) || 0) * 0x7fffffff), Math.floor((Number(s2) || 0) * 0x7fffffff));
+    const scale = cellPx / 48;
+    const crownX = px;
+    const crownY = py - 4.0 * scale;
+    const radiusX = (4.4 + unit(seed, 31) * 1.4) * scale;
+    const radiusY = (3.5 + unit(seed, 37) * 1.2) * scale;
+    const hue = stand?.forest ? (unit(seed, 41) > 0.5 ? "221,211,145" : "177,194,111") : "214,194,125";
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    // Broken rim marks suggest a hand-inked crown edge, not a closed vector
+    // outline. Their sparse placement leaves the existing leaf painting clear.
+    for (let i = 0; i < 3; i++) {
+        const angle = unit(seed, 47 + i * 7) * Math.PI * 2;
+        const start = 0.78 + unit(seed, 53 + i * 7) * 0.08;
+        const end = start + 0.08 + unit(seed, 59 + i * 7) * 0.06;
+        const x1 = crownX + Math.cos(angle) * radiusX * start;
+        const y1 = crownY + Math.sin(angle) * radiusY * start;
+        const x2 = crownX + Math.cos(angle + 0.11) * radiusX * end;
+        const y2 = crownY + Math.sin(angle + 0.11) * radiusY * end;
+        ctx.strokeStyle = "rgba(48,63,38,0.28)";
+        ctx.lineWidth = Math.max(0.65, 0.55 * scale);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo((x1 + x2) * 0.5, (y1 + y2) * 0.5 - scale * 0.35, x2, y2);
+        ctx.stroke();
+    }
+    // Two tiny pigment glints add leaf variation without becoming a repeated
+    // dot texture. The world point seed makes them stable across camera pans.
+    for (let i = 0; i < 2; i++) {
+        const angle = unit(seed, 67 + i * 11) * Math.PI * 2;
+        const distance = 0.22 + unit(seed, 71 + i * 11) * 0.34;
+        const x = crownX + Math.cos(angle) * radiusX * distance;
+        const y = crownY + Math.sin(angle) * radiusY * distance;
+        ctx.fillStyle = `rgba(${hue},0.34)`;
+        ctx.beginPath();
+        ctx.ellipse(x, y, Math.max(0.65, scale * 0.72), Math.max(0.45, scale * 0.42), angle, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+    return true;
+}
