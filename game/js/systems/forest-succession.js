@@ -126,26 +126,54 @@ function mapSample(x, y) {
     };
 }
 
+// The habitat build and the succession pass ask for the same tile within one
+// tick, and a stand is the largest record the world builds. Keep the last
+// result per tile, but only hand it back when every input that changes it is
+// unchanged: the stock ratio moves with every harvest and regrowth tick, and
+// drainage moves with a player action. Seed, climate, forest density and the
+// terrain rasters set the rest, so a new realm clears the whole cache. The
+// records are read-only for these callers, which is what makes sharing safe.
+const STAND_CACHE_LIMIT = 20000;
+let standCacheStamp = "";
+let standCache = new Map();
+
+function standCacheKey() {
+    return `${Number(state.worldSeed) || 1}|${state.worldOptions?.climate || "temperate"}`
+        + `|${state.worldOptions?.forests ?? 52}|${Number(state.terrainResolution) || 1}`
+        + `|${Number(state.terrainPixW) || 0}x${Number(state.terrainPixH) || 0}`;
+}
+
 function standAtTile(geo, x, y) {
     const width = Number(state.worldW) || 0;
     if (!width) return null;
     const index = Math.floor(y) * width + Math.floor(x);
     const capacity = Number(geo.forestCapacity?.[index]) || 0;
     if (!capacity) return null;
-    const sample = mapSample(x, y);
+    const stockRatio = Number(geo.forestStock?.[index] || 0) / capacity;
     const model = state.forestSuccession;
     const drained = validModel(model) && Boolean(model.drainage?.[tileKey(x, y)]);
-    return forestStandAt(x + 0.5, y + 0.5, {
+    const stamp = standCacheKey();
+    if (stamp !== standCacheStamp) {
+        standCacheStamp = stamp;
+        standCache = new Map();
+    }
+    const cached = standCache.get(index);
+    if (cached && cached.stockRatio === stockRatio && cached.drained === drained) return cached.stand;
+    const sample = mapSample(x, y);
+    const stand = forestStandAt(x + 0.5, y + 0.5, {
         seed: Number(state.worldSeed) || 1,
         moisture: sample.moisture,
         temperature: sample.temperature,
         height: sample.height,
         climate: state.worldOptions?.climate || "temperate",
         forests: state.worldOptions?.forests ?? 52,
-        stockRatio: Number(geo.forestStock?.[index] || 0) / capacity,
+        stockRatio,
         rockLine: 0.92,
         drainage: drained ? 1 : 0,
     });
+    if (standCache.size >= STAND_CACHE_LIMIT) standCache.clear();
+    standCache.set(index, { stockRatio, drained, stand });
+    return stand;
 }
 
 // Build the initial disturbance roster from the deterministic landscape. The
