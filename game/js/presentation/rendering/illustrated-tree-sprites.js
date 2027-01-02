@@ -32,6 +32,33 @@ const TREE_ART = Object.freeze({
     }),
 });
 
+const GROUND_ART = Object.freeze({
+    grass: Object.freeze({
+        spring: { file: "grass-spring.png", frameW: 40, height: 36, pivotX: 17, pivotY: 24, frames: 8 },
+        summer: { file: "grass-summer.png", frameW: 40, height: 36, pivotX: 17, pivotY: 24, frames: 8 },
+        autumn: { file: "grass-autumn.png", frameW: 40, height: 36, pivotX: 17, pivotY: 24, frames: 8 },
+        winter: { file: "grass-winter.png", frameW: 40, height: 36, pivotX: 17, pivotY: 24, frames: 8 },
+    }),
+    daisies: Object.freeze({
+        spring: { file: "daisies-spring.png", frameW: 28, height: 24, pivotX: 11, pivotY: 16, frames: 8 },
+        summer: { file: "daisies-summer.png", frameW: 28, height: 24, pivotX: 11, pivotY: 16, frames: 8 },
+        autumn: { file: "daisies-autumn.png", frameW: 28, height: 24, pivotX: 11, pivotY: 16, frames: 8 },
+        winter: { file: "daisies-winter.png", frameW: 28, height: 24, pivotX: 11, pivotY: 16, frames: 8 },
+    }),
+    lavender: Object.freeze({
+        spring: { file: "lavender-spring.png", frameW: 42, height: 38, pivotX: 16, pivotY: 26, frames: 8 },
+        summer: { file: "lavender-summer.png", frameW: 42, height: 38, pivotX: 16, pivotY: 26, frames: 8 },
+        autumn: { file: "lavender-autumn.png", frameW: 42, height: 38, pivotX: 16, pivotY: 26, frames: 8 },
+        winter: { file: "lavender-winter.png", frameW: 42, height: 38, pivotX: 16, pivotY: 26, frames: 8 },
+    }),
+    clover: Object.freeze({
+        spring: { file: "clover-spring.png", frameW: 23, height: 19, pivotX: 10, pivotY: 12, frames: 8 },
+        summer: { file: "clover-summer.png", frameW: 23, height: 19, pivotX: 10, pivotY: 12, frames: 8 },
+        autumn: { file: "clover-autumn.png", frameW: 23, height: 19, pivotX: 10, pivotY: 12, frames: 8 },
+        winter: { file: "clover-winter.png", frameW: 23, height: 19, pivotX: 10, pivotY: 12, frames: 8 },
+    }),
+});
+
 const imageCache = new Map();
 let assetRevision = 0;
 let imageLoadCount = 0;
@@ -104,6 +131,46 @@ export function drawIllustratedTreeSprite(ctx, {
             anchorX - spec.pivotX * scale,
             anchorY - spec.pivotY * scale,
             width, height,
+        );
+    } catch {
+        return false;
+    } finally {
+        ctx.restore();
+    }
+    return true;
+}
+
+export function illustratedGroundAssetSpec(kind, dayOfYear) {
+    const seasons = GROUND_ART[String(kind || "").toLowerCase()];
+    if (!seasons) return null;
+    const season = illustratedSeasonForDay(dayOfYear);
+    return { ...seasons[season], file: "assets/grove/ground/" + seasons[season].file, season };
+}
+
+export function drawIllustratedGroundSprite(ctx, {
+    kind, px, py, size = 1, dayOfYear = 150, seed = 0, alpha = 0.9,
+}) {
+    const spec = illustratedGroundAssetSpec(kind, dayOfYear);
+    if (!spec || !ctx || typeof ctx.drawImage !== "function") return false;
+    const image = imageFor(spec.file);
+    if (!image) return false;
+    const frames = Math.max(1, Number(spec.frames) || 1);
+    const seedValue = Math.abs(Math.floor((Number(seed) || 0) * 100003));
+    const frame = seedValue % frames;
+    const scale = Math.max(0.04, Math.min(1.2, Number(size) || 1));
+    const anchorX = Number(px) || 0;
+    const anchorY = Number(py) || 0;
+    ctx.save();
+    try {
+        ctx.globalAlpha *= Math.max(0, Math.min(1, Number(alpha) || 0));
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(
+            image,
+            frame * spec.frameW, 0, spec.frameW, spec.height,
+            anchorX - spec.pivotX * scale,
+            anchorY - spec.pivotY * scale,
+            spec.frameW * scale, spec.height * scale,
         );
     } catch {
         return false;
