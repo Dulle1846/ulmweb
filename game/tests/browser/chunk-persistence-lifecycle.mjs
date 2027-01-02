@@ -3757,6 +3757,13 @@ try {
     // entity inventories between the save and the reload comparison. At 4x a
     // 250ms settle wait is long enough for a 750ms-day tick to land.
     await setSpeed1();
+    // Pause before reading the baseline the reload is compared against. The
+    // baseline used to be captured while the realm ran, and the save that
+    // follows it is committed a moment later: on a slow CI host a simulation
+    // day landed in that gap, so the saved world held fresher inventories than
+    // the baseline and the reload comparison reported a persistence loss that
+    // never happened. With the realm paused the gap cannot move.
+    await pauseRealm();
     const legacyAfterExplore = await legacyStateSummary();
     const legacyAfterExploreTerrain = await readTerrainFingerprint();
     check(legacyAfterExplore.world?.mode === "legacy" && legacyAfterExplore.world?.generatorVersion === 1 && legacyAfterExplore.world?.worldId === legacyWorldId,
