@@ -8,6 +8,7 @@ import { state } from '../../core/state.js';
 import { waterDetailVisibleForCell } from './water-detail.js';
 import { isLowEndPan, isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
 import { drawTabletopStripFinish } from './tabletop-finish.js';
+import { drawIllustratedGround } from './illustrated-ground.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, isExploredAt, worldWidth, worldHeight } from '../../world/world.js';
@@ -3905,6 +3906,7 @@ function drawGroundPen(ctx, px, py, cellPx, a, b, moisture, temperature, season 
         : autumn ? "204,166,94"
             : dry ? "206,190,132" : "142,176,96";
     const clusters = cellPx >= 30 ? 3 : 1;
+    drawIllustratedGround(ctx, px, py, cellPx, ((Math.imul(Math.floor(px / Math.max(1, cellPx)) + 1, 2654435761) ^ Math.imul(Math.floor(py / Math.max(1, cellPx)) + 1, 40503)) >>> 0), moisture, temperature, season);
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
