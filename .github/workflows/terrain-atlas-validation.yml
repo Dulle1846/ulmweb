@@ -1,4 +1,5 @@
 name: Terrain atlas rebuild validation
+# Re-run this validation at the latest tested source head.
 
 on:
   push:
