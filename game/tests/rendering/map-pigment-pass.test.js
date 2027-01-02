@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { BIOME_IDENTITY_IDS, SPECIAL_BIOME_LOOKS } from "../../js/world/biome-generation-data.js";
 import {
     drawMapPigment,
     mapPigmentMaterial,
@@ -65,6 +66,7 @@ test("pigment pass is zoom-gated and has a distinct water treatment", () => {
 });
 
 test("every registered biome has a distinct illustrated ground treatment", () => {
+    assert.deepEqual(mapPigmentPaletteNames().sort(), BIOME_IDENTITY_IDS.slice().sort());
     const expected = ["water", "beach", "snow", "rock", "tundra", "taiga", "swamp", "desert", "steppe", "meadow", "forest"];
     assert.deepEqual(mapPigmentPaletteNames().sort(), expected.slice().sort());
     for (const biome of expected) {
@@ -77,6 +79,7 @@ test("every registered biome has a distinct illustrated ground treatment", () =>
 });
 
 test("every rare biome family receives its own painted ground layer", () => {
+    assert.deepEqual(specialBiomePaletteNames().sort(), Object.keys(SPECIAL_BIOME_LOOKS).sort());
     const expected = [
         "enchanted-wood", "crystal-land", "fungal-wilds", "blighted-land",
         "glass-desert", "mist-moor", "ash-shadow", "hollow-depths", "magic-mountains",
