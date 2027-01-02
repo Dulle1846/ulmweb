@@ -8,6 +8,7 @@ All assets in this directory are bundled with the game and loaded from the same 
 |---|---|---|---|
 | `royal-title-illustration.svg` | Founding-screen panorama | SVG | Original muted dusk castle illustration |
 | `grove/nature/*` | Seasonal illustrated oak, willow, pine and spruce sprites reused by the world-map tree pass at rooftop and close zoom | PNG sprite sheets | Nature Free Sample by mmorwynn; commercial use permitted, no asset-pack redistribution; credit retained in Grove Atelier |
+| `grove/ground/*` | Seasonal hand-drawn grass, daisy, lavender and clover accents in the world-map meadow pass | PNG sprite sheets | Nature Free Sample by mmorwynn; commercial use permitted, no asset-pack redistribution; credit retained in Grove Atelier |
 | `royal-portraits.svg` | Character roster, sovereign banner, dossiers and dynasty cards | SVG sprite atlas | Seven presentation archetypes; not unique portraits for every person |
 | `royal-building-atlas.svg` | Building register | SVG sprite atlas | Fifteen dedicated symbols for current building types |
 | `royal-card-atlas.svg` | Hand cards, card inspector and management card list | SVG sprite atlas | Original category art with aliases for the existing catalogue |
