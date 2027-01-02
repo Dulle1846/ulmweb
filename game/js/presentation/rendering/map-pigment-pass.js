@@ -179,7 +179,7 @@ export function drawSpecialBiomePigment(ctx,cx,cy,radius,family,seed,zoom=1){
       for(let i=0;i<15;i++){const x=cx+(unit(seed,230+i)-.5)*r*1.7,y=cy+(unit(seed,250+i)-.5)*r;ctx.fillStyle=rgba(p[3],.55);ctx.beginPath();ctx.arc(x,y,r*.009,0,TAU);ctx.fill();}
     }else if(family==="blighted-land"||family==="ash-shadow"){
       for(let i=0;i<13;i++){const x=cx+(unit(seed,270+i)-.5)*r*1.65,y=cy+(unit(seed,290+i)-.5)*r*.95,len=r*(.08+unit(seed,310+i)*.16);stroke(ctx,[[x,y],[x+len*.28,y-len*.16],[x+len*.55,y+len*.06],[x+len,y-len*.22]],ink,Math.max(.7,r*.01));}
-      for(let i=0;i<8;i++){const x=cx+(unit(seed,330+i)-.5)*r*1.6,y=cy+(unit(seed,350+i)-.5)*r*.9;ctx.fillStyle=rgba(p[3],family==="ash-shadow"?.55:.25);ctx.beginPath();ctx.arc(x,y,r*(.008+unit(seed,370+i)*.012),0,TAU);ctx.fill();}
+      for(let i=0;i<8;i++){const x=cx+(unit(seed,330+i)-.5)*r*1.6,y=cy+(unit(seed,350+i)-.5)*r*.9;ctx.fillStyle=rgba(p[3],family==="ash-shadow" ? .55 : .25);ctx.beginPath();ctx.arc(x,y,r*(.008+unit(seed,370+i)*.012),0,TAU);ctx.fill();}
     }else if(family==="mist-moor"){
       for(let i=0;i<7;i++){const y=cy+(unit(seed,390+i)-.5)*r*.9,x=cx+(unit(seed,410+i)-.5)*r*.5,w=r*(.3+unit(seed,430+i)*.5);stroke(ctx,[[x-w,y],[x-w*.4,y-r*.035],[x+w*.25,y+r*.02],[x+w,y-r*.018]],rgba(p[3],.42),Math.max(1,r*.025));}
       for(let i=0;i<5;i++){const x=cx+(unit(seed,450+i)-.5)*r*1.2,y=cy+(unit(seed,470+i)-.5)*r*.75;ctx.fillStyle=rgba(p[2],.24);ctx.beginPath();ctx.ellipse(x,y,r*.1,r*.045,unit(seed,490+i),0,TAU);ctx.fill();}
@@ -192,3 +192,4 @@ export function drawSpecialBiomePigment(ctx,cx,cy,radius,family,seed,zoom=1){
 }
 
 export function mapPigmentPaletteNames(){return Object.keys(PALETTES);}
+export function specialBiomePaletteNames(){return Object.keys(SPECIAL_PALETTES);}
