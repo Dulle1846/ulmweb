@@ -57,3 +57,49 @@ test("tree sprite rendering safely falls back when browser image decoding is una
         revision: 0, loaded: 0, failed: 0, requested: 0,
     });
 });
+
+test("decoded local artwork is drawn from deterministic sprite-sheet frames", () => {
+    const previousImage = globalThis.Image;
+    class FakeImage {
+        constructor() { this.complete = false; this.naturalWidth = 0; this.naturalHeight = 0; }
+        set src(value) {
+            this._src = value;
+            this.complete = true;
+            this.naturalWidth = 4096;
+            this.naturalHeight = 512;
+            this.onload?.();
+        }
+        get src() { return this._src; }
+    }
+    globalThis.Image = FakeImage;
+    try {
+        clearIllustratedTreeAssetCacheForTest();
+        const calls = [];
+        const ctx = {
+            globalAlpha: 1,
+            save() {},
+            restore() {},
+            drawImage(...args) { calls.push(args); },
+        };
+        assert.equal(drawIllustratedTreeSprite(ctx, {
+            species: "oak", px: 40, py: 50, size: 1, ageScale: 1,
+            dayOfYear: 150, seed: 7,
+        }), true);
+        assert.equal(drawIllustratedGroundSprite(ctx, {
+            kind: "daisies", px: 60, py: 70, size: 0.7,
+            dayOfYear: 50, seed: 3,
+        }), true);
+        assert.equal(calls.length, 2);
+        assert.equal(calls[0].length, 9);
+        assert.equal(calls[0][3], 329);
+        assert.equal(calls[0][4], 254);
+        assert.equal(calls[1][3], 28);
+        assert.equal(calls[1][4], 24);
+        assert.equal(illustratedTreeAssetStatsForTest().loaded, 2);
+        assert.equal(illustratedTreeAssetStatsForTest().revision, 2);
+    } finally {
+        clearIllustratedTreeAssetCacheForTest();
+        if (previousImage === undefined) delete globalThis.Image;
+        else globalThis.Image = previousImage;
+    }
+});
