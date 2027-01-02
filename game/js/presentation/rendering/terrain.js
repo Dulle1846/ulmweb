@@ -8,6 +8,7 @@ import { state } from '../../core/state.js';
 import { waterDetailVisibleForCell } from './water-detail.js';
 import { isLowEndPan, isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
 import { drawTabletopStripFinish } from './tabletop-finish.js';
+import { drawIllustratedGround, drawIllustratedTreeFinish, drawIllustratedRockFinish, drawIllustratedCoastFinish } from './illustrated-ground.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, isExploredAt, worldWidth, worldHeight } from '../../world/world.js';
@@ -3758,6 +3759,9 @@ function drawCoastCell(ctx, x, y, stride, cellPx, cam, sea) {
     ctx.strokeStyle = "rgba(26,40,27,0.66)";
     ctx.lineWidth = Math.max(1.05, cellPx * 0.065);
     ctx.stroke();
+    // Fine, irregular bank hatching gives the coast a hand-inked atlas edge.
+    const coastSeed = (Math.imul(x + 1, 2654435761) ^ Math.imul(y + 1, 40503)) >>> 0;
+    drawIllustratedCoastFinish(ctx, points, cellPx, coastSeed);
 }
 
 // A contour-cell segment at one exact height level. Neighbouring cells share
@@ -3886,7 +3890,7 @@ function drawGroundInk(ctx, zoom, cam, canvas, cursor = null, deadline = Infinit
 // give the green wash an authored hand-drawn texture; occasional flowers and
 // stones break up the lattice. Everything is deterministic and only drawn in
 // the cached detail raster.
-function drawGroundPen(ctx, px, py, cellPx, a, b, moisture, temperature, season = null) {
+function drawGroundPen(ctx, px, py, cellPx, a, b, moisture, temperature, season = null, seed = 0) {
     const snowCover = Number(season?.snowCover) || 0;
     const snow = snowCover > 0.2 || temperature < 0.3;
     const dormant = season?.season === 3 && (season.foliageTurn > 0.22 || temperature < 0.48);
@@ -3905,6 +3909,7 @@ function drawGroundPen(ctx, px, py, cellPx, a, b, moisture, temperature, season 
         : autumn ? "204,166,94"
             : dry ? "206,190,132" : "142,176,96";
     const clusters = cellPx >= 30 ? 3 : 1;
+    drawIllustratedGround(ctx, px, py, cellPx, seed >>> 0, moisture, temperature, season);
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -4008,7 +4013,7 @@ function drawGroundGrain(ctx, zoom, cam, canvas, cursor = null, deadline = Infin
             const px = x * cellPx - cam.x;
             const py = y * cellPx - cam.y;
 
-            if (lodZoom >= 0.85) drawGroundPen(ctx, px, py, cellPx, a, b, m, temp, season);
+            if (lodZoom >= 0.85) drawGroundPen(ctx, px, py, cellPx, a, b, m, temp, season, seed);
         }
         if (cursor) cursor.x = x + 1;
         y = startY;
@@ -4233,7 +4238,7 @@ function drawBareCrown(ctx, px, py, s, sway, seed, foliage, ink = "#6b5138", sca
 // ellipse is filled, so reusing it avoids one allocation per canopy pool.
 const treeShadowScratch = { reach: 0, offsetX: 0, offsetY: 0, radiusX: 0, radiusY: 0, angle: 0, alpha: 0 };
 
-function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, dayOfYear, climateKey = "temperate", shore = null, stand = null, sun = null, sizeScale = 1, light = null) {
+function drawTreeBase(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, dayOfYear, climateKey = "temperate", shore = null, stand = null, sun = null, sizeScale = 1, light = null) {
     const s = cellPx / 48 * Math.max(0.6, Math.min(1.6, Number(sizeScale) || 1));
     const treeForm = stand?.forest ? forestTreeForm(stand, s2) : null;
     const species = stand?.forest ? pickSpecies(stand, s3 ?? s2) : "oak";
@@ -4301,6 +4306,12 @@ function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, d
     }
     drawBroadleaf(ctx, px, py, s, sway, tick, s2, dayOfYear, Math.floor(s3 * 4) % 4, species, climateKey, ageScale, stand, treeForm);
     drawTemperateStructure(ctx, px, py, s, s2, stand, zoom);
+}
+
+
+function drawTree(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, dayOfYear, climateKey = "temperate", shore = null, stand = null, sun = null, sizeScale = 1, light = null) {
+    drawTreeBase(ctx, px, py, cellPx, tick, s1, s2, s3, zoom, temp, moisture, dayOfYear, climateKey, shore, stand, sun, sizeScale, light);
+    drawIllustratedTreeFinish(ctx, px, py, cellPx, s1, s2, s3, zoom, stand);
 }
 
 // Lianas and epiphytes are structure, not a separate ground texture. At close
@@ -8526,7 +8537,7 @@ function drawDeadTree(ctx, px, py, s, sway) {
     ctx.stroke();
 }
 
-function drawRock(ctx, px, py, cellPx, zoom, snowy) {
+function drawRockBase(ctx, px, py, cellPx, zoom, snowy) {
     const s = cellPx / 48;
     ctx.fillStyle = snowy ? "#9aa2a4" : "#6e6e64";
     ctx.beginPath();
@@ -8552,6 +8563,14 @@ function drawRock(ctx, px, py, cellPx, zoom, snowy) {
         ctx.ellipse(px, py - 5 * s, 5 * s, 2 * s, 0, 0, Math.PI * 2);
         ctx.fill();
     }
+}
+
+
+function drawRock(ctx, px, py, cellPx, zoom, snowy) {
+    drawRockBase(ctx, px, py, cellPx, zoom, snowy);
+    const seed = (Math.imul(Math.floor(px / Math.max(1, cellPx)) + 1, 2654435761)
+        ^ Math.imul(Math.floor(py / Math.max(1, cellPx)) + 1, 40503)) >>> 0;
+    drawIllustratedRockFinish(ctx, px, py, cellPx, zoom, snowy, seed);
 }
 
 function drawCactus(ctx, px, py, cellPx, s1) {
