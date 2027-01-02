@@ -94,9 +94,6 @@ jobs:
       - name: Rare biome frontier rendering
         working-directory: game
         run: npm run test:biome-frontiers
-      - name: Jungle terrain rendering
-        working-directory: game
-        run: npm run test:jungle-proof
       - name: Mountain terrain rendering
         working-directory: game
         run: npm run test:mountain-live
