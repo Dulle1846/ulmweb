@@ -8,8 +8,7 @@ import { state } from '../../core/state.js';
 import { waterDetailVisibleForCell } from './water-detail.js';
 import { isLowEndPan, isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
 import { drawTabletopStripFinish } from './tabletop-finish.js';
-import { drawIllustratedGround } from './illustrated-ground.js';
-import { drawIllustratedTreeFinish } from './illustrated-ground.js';
+import { drawIllustratedGround, drawIllustratedTreeFinish, drawIllustratedRockFinish } from './illustrated-ground.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, isExploredAt, worldWidth, worldHeight } from '../../world/world.js';
@@ -8535,7 +8534,7 @@ function drawDeadTree(ctx, px, py, s, sway) {
     ctx.stroke();
 }
 
-function drawRock(ctx, px, py, cellPx, zoom, snowy) {
+function drawRockBase(ctx, px, py, cellPx, zoom, snowy) {
     const s = cellPx / 48;
     ctx.fillStyle = snowy ? "#9aa2a4" : "#6e6e64";
     ctx.beginPath();
@@ -8561,6 +8560,14 @@ function drawRock(ctx, px, py, cellPx, zoom, snowy) {
         ctx.ellipse(px, py - 5 * s, 5 * s, 2 * s, 0, 0, Math.PI * 2);
         ctx.fill();
     }
+}
+
+
+function drawRock(ctx, px, py, cellPx, zoom, snowy) {
+    drawRockBase(ctx, px, py, cellPx, zoom, snowy);
+    const seed = (Math.imul(Math.floor(px / Math.max(1, cellPx)) + 1, 2654435761)
+        ^ Math.imul(Math.floor(py / Math.max(1, cellPx)) + 1, 40503)) >>> 0;
+    drawIllustratedRockFinish(ctx, px, py, cellPx, zoom, snowy, seed);
 }
 
 function drawCactus(ctx, px, py, cellPx, s1) {
