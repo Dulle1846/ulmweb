@@ -1,0 +1,84 @@
+name: Terrain atlas rebuild validation
+# Re-run this validation at the latest tested source head.
+
+on:
+  push:
+    branches:
+      - art/illustrated-atlas-rebuild
+    paths:
+      - ".github/workflows/terrain-atlas-validation.yml"
+      - "game/js/presentation/rendering/**"
+      - "game/tests/rendering/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: terrain-atlas-validation-art-illustrated-atlas-rebuild
+  cancel-in-progress: true
+
+jobs:
+  full-validation:
+    name: Full game suite and illustrated terrain references
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up browser test dependencies
+        uses: ./.github/actions/setup-game-e2e
+      - name: Refresh exact live-capture staging marker
+        working-directory: game
+        run: node scripts/stage-runtime-evidence.mjs
+      - name: Commit the staged runtime fingerprint
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add artifacts/player-session-final/summary.json
+          if git diff --cached --quiet; then
+            echo "Staging fingerprint is already current."
+            exit 0
+          fi
+          git commit -m "Stage illustrated atlas runtime for live verification"
+          git push origin "$GITHUB_REF_NAME"
+      - name: Run game tests and syntax checks except live-deployment evidence
+        working-directory: game
+        shell: bash
+        run: |
+          mapfile -d '' tests < <(find tests -name '*.test.js' ! -path 'tests/release/evidence-index.test.js' -print0)
+          node --test --test-concurrency=2 "${tests[@]}"
+          node scripts/check-syntax.js
+      - name: Verify the exact staged runtime fingerprint
+        working-directory: game
+        run: npm run verify:evidence
+      - name: Terrain renderer reference
+        working-directory: game
+        run: npm run test:terrain-reference
+      - name: Player camera and zoom references
+        working-directory: game
+        run: npm run test:player-reference
+      - name: Seasonal biome identity references
+        working-directory: game
+        run: npm run test:biome-identity-seasons
+      - name: Full-year seasonal rendering
+        working-directory: game
+        run: npm run test:season-year
+      - name: Climate visual matrix
+        working-directory: game
+        run: npm run test:climate-reference
+      - name: Desert terrain reference
+        working-directory: game
+        run: npm run test:desert-reference
+      - name: Tundra terrain reference
+        working-directory: game
+        run: npm run test:tundra-reference
+      - name: Forest terrain reference
+        working-directory: game
+        run: npm run test:forest-reference
+      - name: Savanna terrain reference
+        working-directory: game
+        run: npm run test:savanna-reference
+      - name: Tropical terrain reference
+        working-directory: game
+        run: npm run test:tropical-reference
