@@ -146,4 +146,49 @@ export function drawMapPigment(ctx,px,py,cellPx,seed,material,zoom=1,seasonIndex
   }finally{ctx.restore();}
   return true;
 }
+
+const SPECIAL_PALETTES = Object.freeze({
+  "enchanted-wood": ["#456b57","#a1c99b","#27483c","#d1d9a1"],
+  "crystal-land": ["#8eb4c6","#e0f0f3","#527b91","#d8ffff"],
+  "fungal-wilds": ["#66516f","#b69bc2","#3e334b","#f1c5d8"],
+  "blighted-land": ["#68644f","#9a916b","#3f4338","#c2a16b"],
+  "glass-desert": ["#c4b38d","#f0e2bd","#8d8065","#c6e7dc"],
+  "mist-moor": ["#71847a","#b5c3b4","#465b53","#d3d5c6"],
+  "ash-shadow": ["#514d4a","#8a8175","#302d2b","#d47b51"],
+  "hollow-depths": ["#484750","#898391","#292a33","#d6b77a"],
+  "magic-mountains": ["#626b86","#b5b4d2","#3d455f","#d8c6f5"],
+});
+export function drawSpecialBiomePigment(ctx,cx,cy,radius,family,seed,zoom=1){
+  const p=SPECIAL_PALETTES[family];
+  if(!ctx||!p||!(radius>=12)||!(zoom>=.62))return false;
+  const r=radius,ink=rgba(p[2],.54),light=rgba(p[3],.62);
+  ctx.save();
+  try{
+    ctx.lineCap="round";ctx.lineJoin="round";
+    wash(ctx,cx,cy,r*.98,r*.66,seed,rgba(p[0],.16),rgba(p[2],.18),Math.max(.7,r*.006),4);
+    wash(ctx,cx+r*(unit(seed,1)-.5)*.24,cy+r*(unit(seed,2)-.5)*.2,r*.66,r*.44,seed+7,rgba(p[1],.13),null,0,15);
+    if(family==="enchanted-wood"){
+      for(let i=0;i<18;i++){const a=unit(seed,10+i)*TAU,rr=r*(.18+unit(seed,30+i)*.72),x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*.68;ctx.fillStyle=i%3?rgba(p[3],.42):rgba(p[1],.5);ctx.beginPath();ctx.ellipse(x,y,r*.018,r*.032,a,0,TAU);ctx.fill();}
+      for(let i=0;i<5;i++){const x=cx+(unit(seed,50+i)-.5)*r*1.3,y=cy+(unit(seed,60+i)-.5)*r*.8;stroke(ctx,[[x,y],[x+r*.05,y-r*.05],[x+r*.1,y-r*.02]],ink,Math.max(.7,r*.008));}
+    }else if(family==="crystal-land"||family==="glass-desert"||family==="magic-mountains"){
+      const count=family==="glass-desert"?9:12;
+      for(let i=0;i<count;i++){const a=unit(seed,70+i)*TAU,rr=r*(.2+unit(seed,90+i)*.62),x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*.64,len=r*(.07+unit(seed,110+i)*.12);stroke(ctx,[[x-len*.35,y+len*.35],[x,y-len*.55],[x+len*.45,y+len*.3]],light,Math.max(.7,r*.009));stroke(ctx,[[x,y-len*.55],[x+len*.08,y+len*.18]],ink,Math.max(.6,r*.006));}
+      for(let i=0;i<4;i++){const x=cx+(unit(seed,130+i)-.5)*r,y=cy+(unit(seed,140+i)-.5)*r*.6;ctx.fillStyle=rgba(p[3],.34);ctx.beginPath();ctx.arc(x,y,r*.025,0,TAU);ctx.fill();}
+    }else if(family==="fungal-wilds"){
+      for(let i=0;i<11;i++){const a=unit(seed,150+i)*TAU,rr=r*(.16+unit(seed,170+i)*.68),x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*.66,cap=r*(.035+unit(seed,190+i)*.045);ctx.fillStyle=rgba(p[1],.48);ctx.beginPath();ctx.ellipse(x,y,cap,cap*.62,unit(seed,210+i),Math.PI,TAU);ctx.fill();stroke(ctx,[[x-cap,y],[x,y+cap*.9],[x+cap*.35,y+cap]],ink,Math.max(.7,r*.008));}
+      for(let i=0;i<15;i++){const x=cx+(unit(seed,230+i)-.5)*r*1.7,y=cy+(unit(seed,250+i)-.5)*r;ctx.fillStyle=rgba(p[3],.55);ctx.beginPath();ctx.arc(x,y,r*.009,0,TAU);ctx.fill();}
+    }else if(family==="blighted-land"||family==="ash-shadow"){
+      for(let i=0;i<13;i++){const x=cx+(unit(seed,270+i)-.5)*r*1.65,y=cy+(unit(seed,290+i)-.5)*r*.95,len=r*(.08+unit(seed,310+i)*.16);stroke(ctx,[[x,y],[x+len*.28,y-len*.16],[x+len*.55,y+len*.06],[x+len,y-len*.22]],ink,Math.max(.7,r*.01));}
+      for(let i=0;i<8;i++){const x=cx+(unit(seed,330+i)-.5)*r*1.6,y=cy+(unit(seed,350+i)-.5)*r*.9;ctx.fillStyle=rgba(p[3],family==="ash-shadow"?.55:.25);ctx.beginPath();ctx.arc(x,y,r*(.008+unit(seed,370+i)*.012),0,TAU);ctx.fill();}
+    }else if(family==="mist-moor"){
+      for(let i=0;i<7;i++){const y=cy+(unit(seed,390+i)-.5)*r*.9,x=cx+(unit(seed,410+i)-.5)*r*.5,w=r*(.3+unit(seed,430+i)*.5);stroke(ctx,[[x-w,y],[x-w*.4,y-r*.035],[x+w*.25,y+r*.02],[x+w,y-r*.018]],rgba(p[3],.42),Math.max(1,r*.025));}
+      for(let i=0;i<5;i++){const x=cx+(unit(seed,450+i)-.5)*r*1.2,y=cy+(unit(seed,470+i)-.5)*r*.75;ctx.fillStyle=rgba(p[2],.24);ctx.beginPath();ctx.ellipse(x,y,r*.1,r*.045,unit(seed,490+i),0,TAU);ctx.fill();}
+    }else if(family==="hollow-depths"){
+      for(let i=0;i<15;i++){const x=cx+(unit(seed,510+i)-.5)*r*1.7,y=cy+(unit(seed,530+i)-.5)*r,len=r*(.05+unit(seed,550+i)*.14);stroke(ctx,[[x,y],[x+len*.3,y-len*.35],[x+len,y-len*.1]],ink,Math.max(.7,r*.012));}
+      for(let i=0;i<6;i++){const x=cx+(unit(seed,570+i)-.5)*r*1.3,y=cy+(unit(seed,590+i)-.5)*r*.75;ctx.fillStyle=light;ctx.beginPath();ctx.arc(x,y,r*.012,0,TAU);ctx.fill();}
+    }
+  }finally{ctx.restore();}
+  return true;
+}
+
 export function mapPigmentPaletteNames(){return Object.keys(PALETTES);}
