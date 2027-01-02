@@ -211,6 +211,7 @@ export function createCourtState() {
         lastUpdateYear: 0,
         offices: Object.fromEntries(OFFICE_IDS.map(id => [id, null])),
         demand: null,
+        sincePetitions: [],
         advisor: null,
         history: [],
         lastAudit: null
@@ -221,6 +222,7 @@ export function normalizeCourtState(input = state.court) {
     const source = input && typeof input === "object" && !Array.isArray(input) ? input : {};
     const rawOffices = source.offices && typeof source.offices === "object" && !Array.isArray(source.offices) ? source.offices : {};
     const rawDemand = source.demand && typeof source.demand === "object" && !Array.isArray(source.demand) ? source.demand : null;
+    const rawSince = Array.isArray(source.sincePetitions) ? source.sincePetitions : [];
     const demandFaction = rawDemand && POLITICAL_FACTIONS.includes(rawDemand.faction) ? rawDemand.faction : null;
     const normalized = {
         version: 1,
@@ -231,6 +233,7 @@ export function normalizeCourtState(input = state.court) {
             createdYear: Math.max(1, integer(rawDemand.createdYear, 1)),
             expiresYear: Math.max(1, integer(rawDemand.expiresYear, 1))
         } : null,
+        sincePetitions: [...new Set(rawSince.filter(faction => POLITICAL_FACTIONS.includes(faction)))].slice(0, POLITICAL_FACTIONS.length),
         advisor: normalizeAdvisorRecord(source.advisor),
         history: (Array.isArray(source.history) ? source.history : []).map(normalizeHistoryEntry).filter(Boolean).slice(0, COURT_HISTORY_LIMIT),
         lastAudit: normalizeAudit(source.lastAudit)
@@ -531,9 +534,19 @@ function expireDemand(court, year) {
 
 function createDemand(court, year) {
     const politics = getPoliticalSnapshot();
-    const faction = POLITICAL_FACTIONS.reduce((lowest, candidate) => politics.factions[candidate] < politics.factions[lowest] ? candidate : lowest, POLITICAL_FACTIONS[0]);
+    // The faction with the least support asks first. It is heard once per
+    // round, though: guilds stay the weakest faction for decades in a mature
+    // realm, and without this rotation a player sees the same petition every
+    // single year and never meets the other three. When every faction has been
+    // heard, the round starts over with the weakest one again.
+    const heard = Array.isArray(court.sincePetitions)
+        ? court.sincePetitions.filter(faction => POLITICAL_FACTIONS.includes(faction)) : [];
+    const unheard = POLITICAL_FACTIONS.filter(faction => !heard.includes(faction));
+    const pool = unheard.length ? unheard : POLITICAL_FACTIONS;
+    const faction = pool.reduce((lowest, candidate) => politics.factions[candidate] < politics.factions[lowest] ? candidate : lowest, pool[0]);
     const definition = COURT_DEMANDS[faction];
     court.demand = { faction, createdYear: year, expiresYear: year + 1 };
+    court.sincePetitions = unheard.length ? [...heard, faction] : [faction];
     record(court, "petition", FACTION_LABELS[faction] + " petition: " + definition.title);
 }
 

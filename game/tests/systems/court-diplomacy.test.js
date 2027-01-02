@@ -135,6 +135,21 @@ test("a petition costs its exact goods and raises the petitioning faction", () =
     assert.ok(villagers.length > 0);
 });
 
+test("a long reign meets every faction petition instead of one repeated title", () => {
+    const startYear = state.year;
+    const seen = [];
+    for (let offset = 0; offset < 4; offset++) {
+        state.year = startYear + offset;
+        updateCourt();
+        const demand = state.court.demand;
+        assert.ok(demand, "every court year must produce a petition");
+        seen.push(demand.faction);
+        state.resources = { wood: 400, stone: 400, gold: 400, food: 400 };
+        assert.equal(addressFactionDemand(demand.faction).ok, true);
+    }
+    assert.equal(new Set(seen).size, 4, "four court years must bring four different petitions, saw " + seen.join(","));
+});
+
 test("an ignored petition lowers faction support and is recorded", () => {
     state.year = 5;
     updateCourt();
