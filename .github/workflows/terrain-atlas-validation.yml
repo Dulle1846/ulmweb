@@ -88,6 +88,21 @@ jobs:
       - name: Tropical terrain reference
         working-directory: game
         run: npm run test:tropical-reference
+      - name: Rare biome seasonal illustration
+        working-directory: game
+        run: npm run test:biome-seasonal
+      - name: Rare biome frontier rendering
+        working-directory: game
+        run: npm run test:biome-frontiers
+      - name: Jungle terrain rendering
+        working-directory: game
+        run: npm run test:jungle-proof
+      - name: Mountain terrain rendering
+        working-directory: game
+        run: npm run test:mountain-live
+      - name: Swamp terrain rendering
+        working-directory: game
+        run: npm run test:swamp-live
 
       - name: Upload illustrated atlas visual proof
         if: always()
