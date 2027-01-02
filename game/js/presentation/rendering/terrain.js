@@ -8,6 +8,7 @@ import { state } from '../../core/state.js';
 import { waterDetailVisibleForCell } from './water-detail.js';
 import { isLowEndPan, isLowEndRenderProfile, isWeakPan } from '../weak-pan.js';
 import { drawTabletopStripFinish } from './tabletop-finish.js';
+import { drawMapPigment, mapPigmentMaterial } from './map-pigment-pass.js';
 import { drawSpecialBiomeOverlay } from './special-biome-render.js';
 import { windMultiplierFor } from './wind.js';
 import { getHeightAt, getMoistureAt, getTemperatureAt, isExploredAt, worldWidth, worldHeight } from '../../world/world.js';
@@ -3999,7 +4000,6 @@ function drawGroundGrain(ctx, zoom, cam, canvas, cursor = null, deadline = Infin
             }
             if (!isExploredAt(x, y)) continue;
             const h = getHeightAt(x + 0.5, y + 0.5);
-            if (h < sea) continue;
             const m = getMoistureAt(x + 0.5, y + 0.5);
             const temp = getTemperatureAt(x + 0.5, y + 0.5);
             const seed = ((x * 2654435761) ^ (y * 40503)) >>> 0;
@@ -4008,7 +4008,11 @@ function drawGroundGrain(ctx, zoom, cam, canvas, cursor = null, deadline = Infin
             const px = x * cellPx - cam.x;
             const py = y * cellPx - cam.y;
 
-            if (lodZoom >= 0.85) drawGroundPen(ctx, px, py, cellPx, a, b, m, temp, season);
+            if (lodZoom >= 0.85) {
+                const material = mapPigmentMaterial({ height: h, moisture: m, temperature: temp, seaLevel: sea });
+                drawMapPigment(ctx, px, py, cellPx, seed, material, zoom);
+                if (h >= sea) drawGroundPen(ctx, px, py, cellPx, a, b, m, temp, season);
+            }
         }
         if (cursor) cursor.x = x + 1;
         y = startY;
