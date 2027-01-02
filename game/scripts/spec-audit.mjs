@@ -2054,10 +2054,29 @@ function gitOutput(args, fallback) {
     }
 }
 
+function readStagedRuntimeCommit() {
+    // During the explicitly marked first-deploy stage, the runtime commit is
+    // stable while the final merge/evidence commit is being assembled. Anchor
+    // the generated audit to that exact source commit so npm test remains
+    // reproducible on the merge commit. The release evidence gate independently
+    // verifies that the staged runtime fingerprint still matches every byte.
+    try {
+        const summaryPath = path.resolve(ROOT, "../artifacts/player-session-final/summary.json");
+        const summary = JSON.parse(fs.readFileSync(summaryPath, "utf8"));
+        const packageData = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+        const staging = summary.liveCaptureStaging;
+        const commit = String(staging?.stagedCommit || "").trim().toLowerCase();
+        if (staging?.version === packageData.version && /^[0-9a-f]{40}$/.test(commit)) return commit;
+    } catch {
+        // No staging marker means this is an ordinary source/evidence commit.
+    }
+    return "";
+}
+
 function readCommit() {
-    // A release build stamps the audit with the commit it is packaging, not
-    // with a parent or a documentation head. Keep the override strict so a
-    // typo cannot publish a malformed audit.
+    // An explicit release override remains authoritative. Otherwise a staged
+    // first deploy uses the immutable runtime source commit; normal releases
+    // use HEAD as before.
     const override = String(process.env.SPEC_AUDIT_COMMIT || "").trim().toLowerCase();
     if (override) {
         if (!/^[0-9a-f]{40}$/.test(override)) throw new Error("SPEC_AUDIT_COMMIT must be a full 40-character SHA.");
@@ -2067,11 +2086,11 @@ function readCommit() {
         }
         return override;
     }
-    return gitOutput(["rev-parse", "HEAD"], "unknown").slice(0, 80);
+    return readStagedRuntimeCommit() || gitOutput(["rev-parse", "HEAD"], "unknown").slice(0, 80);
 }
 
 function readCommitDate() {
-    return gitOutput(["show", "-s", "--format=%cI", "HEAD"], "unknown");
+    return gitOutput(["show", "-s", "--format=%cI", readCommit()], "unknown");
 }
 
 // The report is normally generated immediately before the release commit. Its
