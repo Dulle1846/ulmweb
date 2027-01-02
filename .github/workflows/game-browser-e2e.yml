@@ -493,7 +493,7 @@ jobs:
   terrain:
     name: Terrain and seasonal reference
     needs: low-end-performance
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     # Software WebGL captures vary with runner load (observed 4:36-8:00+). The
     # generous step budget prevents a false timeout; all assertions stay.
