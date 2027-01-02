@@ -133,9 +133,14 @@ export function drawMapPigment(ctx,px,py,cellPx,seed,material,zoom=1,seasonIndex
     // A broad, translucent, irregular underpainting ties the pen details into
     // the existing terrain pigment instead of floating above it as stickers.
     if(key!=="water"){
-      const cx=px+s*(.48+(unit(seed,1)-.5)*.12),cy=py+s*(.5+(unit(seed,2)-.5)*.12);
-      wash(ctx,cx,cy,s*.48,s*.34,seed,rgba(p[0],.075),null,0,0);
-      if(seasonIndex===2&&key!=="snow")wash(ctx,cx+s*.08,cy-s*.04,s*.35,s*.22,seed+7,rgba("#b87b42",.075),null,0,12);
+      const cx=px+s*(.48+(unit(seed,1)-.5)*.24),cy=py+s*(.5+(unit(seed,2)-.5)*.20);
+      // The washes deliberately overhang tile bounds and overlap neighbours.
+      // This suppresses the old checkerboard/tile-stamp read and builds one
+      // continuous painted landmass from irregular translucent pigment pools.
+      wash(ctx,cx,cy,s*.68,s*.48,seed,rgba(p[0],.085),rgba(p[2],.075),Math.max(.55,s*.006),0);
+      wash(ctx,cx+s*(unit(seed,3)-.5)*.34,cy+s*(unit(seed,4)-.5)*.28,s*.49,s*.36,seed+7,rgba(p[1],.105),null,0,12);
+      wash(ctx,cx-s*(unit(seed,5)-.5)*.30,cy+s*(unit(seed,6)-.5)*.24,s*.37,s*.29,seed+13,rgba(p[0],.065),null,0,24);
+      if(seasonIndex===2&&key!=="snow")wash(ctx,cx+s*.08,cy-s*.04,s*.42,s*.29,seed+19,rgba("#b87b42",.075),null,0,32);
       DRAW[key](ctx,px,py,s,seed,p);
     }else DRAW.water(ctx,px,py,s,seed,p);
   }finally{ctx.restore();}
