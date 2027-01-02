@@ -898,7 +898,9 @@ function completeExpedition(ex, expedition) {
     const revealedSites = chartRegionContent(ex, region, expedition.kind);
     recomputeTotals(ex);
     const summary = expedition.kind === "chart"
-        ? "The cartographers map " + region.name + " and log " + revealedSites + " site" + (revealedSites === 1 ? "" : "s") + "."
+        ? (revealedSites > 0
+            ? "The cartographers map " + region.name + " and log " + revealedSites + " site" + (revealedSites === 1 ? "" : "s") + "."
+            : "The cartographers map every approach to " + region.name + " and chart the ground. No site is in reach from the road; a scout patrol walks the valleys and names them.")
         : expedition.kind === "scout"
             ? "The scouts walk every valley of " + region.name + ". All " + region.siteCount + " sites are now known and its routes are charted."
             : "A watch is kept on " + region.name + ". Its sites are known and the ground is being observed.";
@@ -907,7 +909,9 @@ function completeExpedition(ex, expedition) {
     ex.totals.expeditionsCompleted = (Number(ex.totals.expeditionsCompleted) || 0) + 1;
     bumpRevision(ex);
     addLog(kind.label.toUpperCase() + " RETURNED · " + region.name.toUpperCase(), "#a5d6a7", "exploration");
-    queueMessage(kind.label.toUpperCase() + " RETURNED", region.name.toUpperCase() + " · " + revealedSites + " SITE" + (revealedSites === 1 ? "" : "S"), 2600);
+    queueMessage(kind.label.toUpperCase() + " RETURNED", region.name.toUpperCase() + (revealedSites > 0
+        ? " · " + revealedSites + " SITE" + (revealedSites === 1 ? "" : "S")
+        : " · GROUND CHARTED"), 2600);
 }
 
 export function updateExploration() {

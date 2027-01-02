@@ -59,7 +59,7 @@ function staffAndTargetsBlock(snapshot) {
         return '<div class="exploration-target" data-region="' + esc(target.key) + '">' +
             '<div class="exploration-target__head"><strong>' + esc(target.name) + '</strong><small>REGION ' + target.rx + ', ' + target.ry + ' · ' + esc(String(target.status).replace(/([A-Z])/g, " $1").toUpperCase()) + (target.focus ? " · HERE" : "") + '</small></div>' +
             '<div class="exploration-btn-row">' +
-                button("exploration-chart", target.key, "CHART · " + target.travelDays.chart + "d", { disabled: active.includes("chart"), title: "Charting expedition: 18 gold + 10 food. Reveals ground and charts sites." }) +
+                button("exploration-chart", target.key, "CHART · " + target.travelDays.chart + "d", { disabled: active.includes("chart"), title: "Charting expedition: 18 gold + 10 food. Reveals and charts the ground; a scout patrol is what names the sites in a region." }) +
                 button("exploration-scout", target.key, "SCOUT · " + target.travelDays.scout + "d", { disabled: active.includes("scout") || target.status === "scouted", title: "Scout patrol: 10 gold + 14 food. Reveals all sites and routes in the region." }) +
                 button("exploration-observe", target.key, "WATCH · " + target.travelDays.observe + "d", { disabled: active.includes("observe") || target.status === "observed", title: "Observation watch: 8 gold + 6 food. Long-term watch reveals sites and keeps a tier on the map." }) +
                 button("exploration-travel-region", target.key, "TRAVEL", { title: "Move the camera to this region and survey its landing circle." }) +
