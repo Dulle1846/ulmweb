@@ -2089,8 +2089,25 @@ function readCommit() {
     return readStagedRuntimeCommit() || gitOutput(["rev-parse", "HEAD"], "unknown").slice(0, 80);
 }
 
+function readStagedRuntimeCommitDate() {
+    try {
+        const summaryPath = path.resolve(ROOT, "../artifacts/player-session-final/summary.json");
+        const summary = JSON.parse(fs.readFileSync(summaryPath, "utf8"));
+        const packageData = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+        const staging = summary.liveCaptureStaging;
+        const commit = String(staging?.stagedCommit || "").trim().toLowerCase();
+        const date = String(staging?.stagedCommitDate || "").trim();
+        if (staging?.version === packageData.version && /^[0-9a-f]{40}$/.test(commit)
+            && !Number.isNaN(Date.parse(date))) return date;
+    } catch {
+        // No complete staging marker means use the ordinary git commit date.
+    }
+    return "";
+}
+
 function readCommitDate() {
-    return gitOutput(["show", "-s", "--format=%cI", readCommit()], "unknown");
+    return readStagedRuntimeCommitDate()
+        || gitOutput(["show", "-s", "--format=%cI", readCommit()], "unknown");
 }
 
 // The report is normally generated immediately before the release commit. Its
