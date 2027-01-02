@@ -4010,7 +4010,7 @@ function drawGroundGrain(ctx, zoom, cam, canvas, cursor = null, deadline = Infin
 
             if (lodZoom >= 0.85) {
                 const material = mapPigmentMaterial(h, m, temp, sea);
-                drawMapPigment(ctx, px, py, cellPx, seed, material, zoom);
+                drawMapPigment(ctx, px, py, cellPx, seed, material, lodZoom);
                 if (h >= sea) drawGroundPen(ctx, px, py, cellPx, a, b, m, temp, season);
             }
         }
