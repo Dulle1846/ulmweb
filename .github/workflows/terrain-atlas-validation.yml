@@ -11,6 +11,7 @@ on:
       - "game/tests/rendering/**"
       - "game/scripts/stage-runtime-evidence.mjs"
       - "game/scripts/spec-audit.mjs"
+      - "game/docs/TERRAIN_ART_CHECKLIST.md"
 
 permissions:
   contents: write
