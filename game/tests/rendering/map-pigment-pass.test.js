@@ -55,8 +55,8 @@ test("pigment pass is zoom-gated and has a distinct water treatment", () => {
 
     const water = makeContext();
     assert.equal(drawMapPigment(water.ctx, 0, 0, 48, 7, "water", 1), true);
-    assert.equal(water.calls.filter(call => call[0] === "stroke").length, 2);
-    assert.equal(water.calls.filter(call => call[0] === "fill").length, 0);
+    assert.equal(water.calls.filter(call => call[0] === "stroke").length, 5);
+    assert.equal(water.calls.filter(call => call[0] === "fill").length, 1);
     assert.deepEqual(mapPigmentPaletteNames().sort(), [
         "beach", "desert", "forest", "meadow", "rock", "snow", "steppe", "swamp", "taiga", "tundra", "water",
     ]);
