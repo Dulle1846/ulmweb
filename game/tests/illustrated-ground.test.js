@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { drawIllustratedGround, illustratedGroundProfile } from "../js/presentation/rendering/illustrated-ground.js";
+import { drawIllustratedGround, drawIllustratedTreeFinish, illustratedGroundProfile } from "../js/presentation/rendering/illustrated-ground.js";
 
 test("illustrated ground profile is deterministic for a world tile", () => {
     const first = illustratedGroundProfile(123456, 0.72, 0.61, { season: 1, snowCover: 0 });
@@ -27,4 +27,16 @@ test("illustrated ground painter stays inside the supplied canvas state", () => 
     assert.equal(drawIllustratedGround(ctx, 10, 20, 48, 987, 0.55, 0.6, { season: 1, snowCover: 0 }), true);
     assert.equal(calls.filter(call => call === "save").length, calls.filter(call => call === "restore").length);
     assert.equal(drawIllustratedGround(ctx, 10, 20, 12, 987, 0.55, 0.6, null), false);
+});
+
+
+test("illustrated tree finish is deterministic and respects the close-detail LOD", () => {
+    const calls = [];
+    const ctx = new Proxy({
+        save() { calls.push("save"); }, restore() { calls.push("restore"); },
+        beginPath() {}, moveTo() {}, quadraticCurveTo() {}, stroke() {}, ellipse() {}, fill() {},
+    }, { set(target, key, value) { target[key] = value; return true; } });
+    assert.equal(drawIllustratedTreeFinish(ctx, 40, 50, 48, 0.21, 0.43, 0.82, 1.2, { forest: true }), true);
+    assert.equal(drawIllustratedTreeFinish(ctx, 40, 50, 12, 0.21, 0.43, 0.82, 1.2, { forest: true }), false);
+    assert.equal(calls.filter(call => call === "save").length, calls.filter(call => call === "restore").length);
 });
