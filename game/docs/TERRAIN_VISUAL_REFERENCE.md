@@ -121,3 +121,10 @@ The Playwright environment variables described in [tests/browser/README.md](../t
 - The climate matrix reuses one generated world and camera; it is a direct seasonal comparison, not a population sample. The live sheet uses one realm per climate at the fixed seed and captures clear weather after the audit so the ground snow stays legible; falling-snow particles are not part of these images. Neither climate sheet measures frame time or proves real-GPU appearance.
 - The player-view sheet is a single seeded woodland edge, not a census of every realm. It proves the production Canvas2D route at the actual default zoom and modest zoom steps; it is not a frame-time benchmark. The HUD is real, but transient event overlays are hidden so they cannot cover the terrain.
 - The reference does not record frame time. Use [TERRAIN_PERFORMANCE.md](TERRAIN_PERFORMANCE.md) for performance measurements.
+
+
+## Original illustrated ground finish
+
+The Canvas2D terrain bake now includes an additional original brushwork pass in `js/presentation/rendering/illustrated-ground.js`. It lays down a small number of deterministic, irregular pigment washes, broken dry-brush strokes and sparse ground flecks beneath the existing grass pen marks. The palette responds to moisture, temperature, snow cover and season. Its seed is derived from the existing world-tile detail values, so the marks remain fixed while the camera pans and the result is repeatable across reloads. The pass is limited to the close terrain-detail tier and creates no simulation state or external image dependency.
+
+This is an independently authored rendering treatment. No 2-Minute Tabletop downloads, sprites, textures or source images are included in the repository. The browser reference command remains `npm run test:terrain-reference`; the new profile and Canvas-state contract are covered by `tests/illustrated-ground.test.js`.
