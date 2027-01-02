@@ -3331,7 +3331,11 @@ function drawTerrainDecorations(ctx, zoom, cam, canvas, cursor = null, deadline 
                 if (stand && h > 0.74) {
                     const t = Math.min(1, Math.max(0, (h - 0.74) / 0.10));
                     const treeLine = 1 - t * t * (3 - 2 * t);
-                    stand = { ...stand, treeChance: (Number(stand.treeChance) || 0) * treeLine };
+                    // forestStandAt() hands this tile its own fresh record, so the
+                    // thinning belt can fade the tree chance in place. Spreading
+                    // the whole stand here copied every field of it again on each
+                    // belt tile, which is pure garbage in a landscape rebuild.
+                    stand.treeChance = (Number(stand.treeChance) || 0) * treeLine;
                 }
             }
             const clearingMeadow = Boolean(stand?.forest && stand.clearing > 0.22);
