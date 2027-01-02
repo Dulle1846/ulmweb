@@ -5,6 +5,7 @@
 // The work is bounded by the visible regions and their 5–10 feature anchors.
 // There is no tile scan and no per-frame allocation of large objects.
 import { state } from "../../core/state.js";
+import { drawSpecialBiomePigment } from "./map-pigment-pass.js";
 import { CELL } from "../../core/config.js";
 
 const TAU = Math.PI * 2;
@@ -469,6 +470,14 @@ export function drawSpecialBiomeOverlay(ctx, zoom, cam, canvas) {
         const centerY = region.y * cellPx - cam.y;
         const span = Math.max(4, region.radius + region.transition) * cellPx;
         if (centerX < -span || centerY < -span || centerX > canvas.width + span || centerY > canvas.height + span) continue;
+        // Rare biome families get their own painted ground underlay. The
+        // landmarks/features remain a separate top layer, but the ground now
+        // reads as crystal, fungal, blighted, moor, ash or enchanted terrain.
+        if (zoom >= 0.62) {
+            const seed = Math.imul(Math.floor(region.x * 17 + region.y * 31 + region.radius * 13), 0x9e3779b1) >>> 0;
+            drawSpecialBiomePigment(ctx, centerX, centerY, Math.max(12, region.radius * cellPx),
+                region.family, seed, zoom);
+        }
         if (region.discovered && !region.cleansed) {
             ctx.save();
             ctx.globalAlpha = region.family === "blighted-land" ? 0.08 : 0.035;
