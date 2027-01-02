@@ -7,6 +7,8 @@ on:
       - art/illustrated-atlas-rebuild
     paths:
       - ".github/workflows/terrain-atlas-validation.yml"
+      - "game/js/presentation/rendering/**"
+      - "game/tests/rendering/**"
 
 permissions:
   contents: read
