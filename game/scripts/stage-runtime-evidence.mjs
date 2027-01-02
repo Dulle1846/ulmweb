@@ -61,6 +61,7 @@ if (!staging || staging.version !== packageData.version || !staging.tree) {
 }
 staging.stagedRuntimeHash = runtimeHash;
 staging.stagedCommit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO, encoding: "utf8" }).trim();
+staging.stagedCommitDate = execFileSync("git", ["show", "-s", "--format=%cI", "HEAD"], { cwd: REPO, encoding: "utf8" }).trim();
 staging.startedAt = new Date().toISOString();
 writeFileSync(SUMMARY_PATH, JSON.stringify(summary, null, 2) + "\n");
 console.log(JSON.stringify({ version: staging.version, tree: staging.tree, stagedCommit: staging.stagedCommit, runtimeHash, runtimeFileCount: names.length }, null, 2));
